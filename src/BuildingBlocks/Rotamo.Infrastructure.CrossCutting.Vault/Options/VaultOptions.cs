@@ -24,6 +24,12 @@ public sealed class VaultOptions
     /// <summary>Gets or sets the secret paths to load, for example <c>rotamo/rides</c>. Each key in a secret is a configuration key (use <c>:</c> for nesting).</summary>
     public IList<string> Paths { get; } = [];
 
+    /// <summary>Gets or sets how many times the first load is tried before the start fails. The vault may still be seeding when a service starts.</summary>
+    public int StartupAttempts { get; set; } = 30;
+
+    /// <summary>Gets or sets the wait between two attempts of the first load.</summary>
+    public TimeSpan StartupRetryDelay { get; set; } = TimeSpan.FromSeconds(1);
+
     /// <summary>Gets or sets how often the secrets are read again. <see cref="TimeSpan.Zero"/> disables the reload.</summary>
     public TimeSpan ReloadInterval { get; set; } = TimeSpan.FromMinutes(5);
 }

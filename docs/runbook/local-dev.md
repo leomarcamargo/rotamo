@@ -188,6 +188,14 @@ developer machine.
 | `keycloak-client-notifications-secret` | `rotamo-notifications-dev-secret` |
 | `keycloak-client-simulator-secret` | `rotamo-simulator-dev-secret` |
 | `keycloak-client-backoffice-secret` | `rotamo-backoffice-dev-secret` |
+| `openbao-approle-accounts-secret-id` | `rotamo-accounts-dev-secret-id` |
+| `openbao-approle-fleet-secret-id` | `rotamo-fleet-dev-secret-id` |
+| `openbao-approle-rides-secret-id` | `rotamo-rides-dev-secret-id` |
+| `openbao-approle-billing-secret-id` | `rotamo-billing-dev-secret-id` |
+| `openbao-approle-payments-secret-id` | `rotamo-payments-dev-secret-id` |
+| `openbao-approle-notifications-secret-id` | `rotamo-notifications-dev-secret-id` |
+| `openbao-approle-simulator-secret-id` | `rotamo-simulator-dev-secret-id` |
+| `openbao-approle-backoffice-secret-id` | `rotamo-backoffice-dev-secret-id` |
 
 They come from `src/Platform/Rotamo.AppHost/appsettings.Development.json`. A value in the AppHost user secrets wins:
 
@@ -266,8 +274,12 @@ its environment, so the file holds no secret.
 
 UI and API: <http://localhost:8200>, logging in with the `openbao-root-token` value. The server runs in dev mode
 (in-memory, unsealed) and `infra/openbao/seed.sh` runs on every start. It enables KV v2 at `secret/`, writes the
-policy and AppRole `rotamo-sample`, stores a fictitious secret and the Keycloak client secret of each client at
-`secret/rotamo/<name>/keycloak`:
+policy and AppRole `rotamo-sample`, one policy and one AppRole `rotamo-<name>` per service, and the Keycloak client
+secret of each client at `secret/rotamo/<name>/keycloak`. The fictitious sample secret is written last, and the
+healthcheck reads it to know that the seed finished. An AppRole reads only `secret/rotamo/<name>/*`: its role id is
+`rotamo-<name>` and its secret id is the `openbao-approle-<name>-secret-id` parameter, which the AppHost also gives to
+the service (`Vault__RoleId`, `Vault__SecretId`). Fleet and Rides load `secret/rotamo/<name>/keycloak` this way, as `Keycloak:ClientId` and `Keycloak:ClientSecret`; the first load is
+retried for up to 30 seconds while the seed runs. To read a secret as root:
 
 ```shell
 curl --header "X-Vault-Token: rotamo-dev-root-token" http://localhost:8200/v1/secret/data/rotamo/sample/example

@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\..\Platform\Rotamo.ServiceDefaults\Rotamo.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Rotamo.Fleet.Application\Rotamo.Fleet.Application.csproj" />
     <ProjectReference Include="..\Rotamo.Fleet.Infrastructure.Data\Rotamo.Fleet.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Vault\Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
   </ItemGroup>
 
 </Project>

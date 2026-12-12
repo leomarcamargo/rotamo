@@ -44,6 +44,12 @@ public static class VaultConfigurationExtensions
         if (TimeSpan.TryParse(section["ReloadInterval"], System.Globalization.CultureInfo.InvariantCulture, out var interval))
             vaultOptions.ReloadInterval = interval;
 
+        if (int.TryParse(section["StartupAttempts"], System.Globalization.CultureInfo.InvariantCulture, out var attempts) && attempts > 0)
+            vaultOptions.StartupAttempts = attempts;
+
+        if (TimeSpan.TryParse(section["StartupRetryDelay"], System.Globalization.CultureInfo.InvariantCulture, out var retryDelay))
+            vaultOptions.StartupRetryDelay = retryDelay;
+
         foreach (var path in section.GetSection("Paths").GetChildren().Select(child => child.Value))
         {
             if (!string.IsNullOrWhiteSpace(path))

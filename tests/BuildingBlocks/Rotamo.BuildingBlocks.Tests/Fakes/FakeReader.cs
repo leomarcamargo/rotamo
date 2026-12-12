@@ -9,6 +9,9 @@ internal sealed class FakeReader : IVaultSecretReader
 
     public Exception? Failure { get; set; }
 
+    /// <summary>Gets or sets how many reads fail before the reads start to work.</summary>
+    public int FailuresBeforeSuccess { get; set; }
+
     public void Set(
         string path,
         params (string Key, string Value)[] values) =>
@@ -19,6 +22,12 @@ internal sealed class FakeReader : IVaultSecretReader
         string path,
         CancellationToken cancellationToken)
     {
+        if (FailuresBeforeSuccess > 0)
+        {
+            FailuresBeforeSuccess--;
+            return Task.FromException<IReadOnlyDictionary<string, string?>>(new InvalidOperationException("not ready"));
+        }
+
         if (Failure is not null)
             return Task.FromException<IReadOnlyDictionary<string, string?>>(Failure);
 

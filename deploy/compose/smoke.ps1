@@ -78,7 +78,19 @@ try {
 
     $clientSecret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/rides/keycloak' `
         -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }
-    Assert-Equal 'OpenBao rides client secret' $settings.KEYCLOAK_CLIENT_RIDES_SECRET $clientSecret.data.data.'client-secret'
+    Assert-Equal 'OpenBao rides client secret' $settings.KEYCLOAK_CLIENT_RIDES_SECRET $clientSecret.data.data.'Keycloak:ClientSecret'
+
+    $login = Invoke-RestMethod -Method Post -Uri 'http://localhost:8200/v1/auth/approle/login' `
+        -ContentType 'application/json' `
+        -Body (@{ role_id = 'rotamo-rides'; secret_id = $settings.OPENBAO_APPROLE_RIDES_SECRET_ID } | ConvertTo-Json)
+    $ridesHeaders = @{ 'X-Vault-Token' = $login.auth.client_token }
+
+    $own = Invoke-WebRequest -Uri 'http://localhost:8200/v1/secret/data/rotamo/rides/keycloak' -Headers $ridesHeaders
+    Assert-Equal 'OpenBao rides AppRole reads its own secret' 200 $own.StatusCode
+
+    $other = Invoke-WebRequest -Uri 'http://localhost:8200/v1/secret/data/rotamo/payments/keycloak' `
+        -Headers $ridesHeaders -SkipHttpErrorCheck
+    Assert-Equal 'OpenBao rides AppRole is denied the payments secret' 403 $other.StatusCode
 
     Write-Host 'Smoke test passed.'
 }

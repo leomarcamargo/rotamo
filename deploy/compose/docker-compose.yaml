@@ -198,6 +198,14 @@ services:
       KEYCLOAK_CLIENT_NOTIFICATIONS_SECRET: "${KEYCLOAK_CLIENT_NOTIFICATIONS_SECRET}"
       KEYCLOAK_CLIENT_SIMULATOR_SECRET: "${KEYCLOAK_CLIENT_SIMULATOR_SECRET}"
       KEYCLOAK_CLIENT_BACKOFFICE_SECRET: "${KEYCLOAK_CLIENT_BACKOFFICE_SECRET}"
+      OPENBAO_APPROLE_ACCOUNTS_SECRET_ID: "${OPENBAO_APPROLE_ACCOUNTS_SECRET_ID}"
+      OPENBAO_APPROLE_FLEET_SECRET_ID: "${OPENBAO_APPROLE_FLEET_SECRET_ID}"
+      OPENBAO_APPROLE_RIDES_SECRET_ID: "${OPENBAO_APPROLE_RIDES_SECRET_ID}"
+      OPENBAO_APPROLE_BILLING_SECRET_ID: "${OPENBAO_APPROLE_BILLING_SECRET_ID}"
+      OPENBAO_APPROLE_PAYMENTS_SECRET_ID: "${OPENBAO_APPROLE_PAYMENTS_SECRET_ID}"
+      OPENBAO_APPROLE_NOTIFICATIONS_SECRET_ID: "${OPENBAO_APPROLE_NOTIFICATIONS_SECRET_ID}"
+      OPENBAO_APPROLE_SIMULATOR_SECRET_ID: "${OPENBAO_APPROLE_SIMULATOR_SECRET_ID}"
+      OPENBAO_APPROLE_BACKOFFICE_SECRET_ID: "${OPENBAO_APPROLE_BACKOFFICE_SECRET_ID}"
     ports:
       - "127.0.0.1:8200:8200"
     expose:
@@ -255,6 +263,11 @@ services:
       HTTP_PORTS: "${FLEET_PORT}"
       ConnectionStrings__fleet-db: "Server=sql,1433;Database=fleet-db;User ID=fleet;Password=${SQL_LOGIN_FLEET_PASSWORD};TrustServerCertificate=true"
       ConnectionStrings__fleet_db: "Server=sql,1433;Database=fleet-db;User ID=fleet;Password=${SQL_LOGIN_FLEET_PASSWORD};TrustServerCertificate=true"
+      Vault__Enabled: "true"
+      Vault__Address: "http://openbao:8200"
+      Vault__RoleId: "rotamo-fleet"
+      Vault__SecretId: "${OPENBAO_APPROLE_FLEET_SECRET_ID}"
+      Vault__Paths__0: "rotamo/fleet/keycloak"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
       OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
       OTEL_SERVICE_NAME: "fleet"
@@ -265,6 +278,8 @@ services:
     depends_on:
       setup:
         condition: "service_completed_successfully"
+      openbao:
+        condition: "service_healthy"
     networks:
       - "aspire"
     healthcheck:
@@ -293,6 +308,11 @@ services:
       FLEET_HTTP: "http://fleet:${FLEET_PORT}"
       services__fleet__http__0: "http://fleet:${FLEET_PORT}"
       FLEET_HTTPS: "https://fleet:${FLEET_PORT}"
+      Vault__Enabled: "true"
+      Vault__Address: "http://openbao:8200"
+      Vault__RoleId: "rotamo-rides"
+      Vault__SecretId: "${OPENBAO_APPROLE_RIDES_SECRET_ID}"
+      Vault__Paths__0: "rotamo/rides/keycloak"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
       OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
       OTEL_SERVICE_NAME: "rides"
@@ -303,6 +323,8 @@ services:
     depends_on:
       setup:
         condition: "service_completed_successfully"
+      openbao:
+        condition: "service_healthy"
       redis:
         condition: "service_healthy"
       fleet:

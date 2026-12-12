@@ -5,8 +5,9 @@ using Rotamo.Infrastructure.CrossCutting.Vault.Options;
 namespace Rotamo.Infrastructure.CrossCutting.Vault.Configurations;
 
 /// <summary>
-/// Loads the configured vault secrets as configuration values and reloads them periodically. The first load fails the
-/// application start when the vault is unreachable; later failures keep the previous values.
+/// Loads the configured vault secrets as configuration values and reloads them periodically. The first load is tried
+/// <see cref="VaultOptions.StartupAttempts"/> times, because the vault may still be seeding when a service starts, and
+/// fails the application start when none works; later failures keep the previous values.
 /// </summary>
 public sealed class VaultConfigurationProvider : ConfigurationProvider, IDisposable
 {
@@ -36,7 +37,7 @@ public sealed class VaultConfigurationProvider : ConfigurationProvider, IDisposa
     /// <inheritdoc />
     public override void Load()
     {
-        Data = ReadAllAsync(_stop.Token).GetAwaiter().GetResult();
+        Data = ReadFirstTimeAsync(_stop.Token).GetAwaiter().GetResult();
 
         if (!_reloadStarted && _vaultOptions.ReloadInterval > TimeSpan.Zero)
         {
@@ -51,6 +52,21 @@ public sealed class VaultConfigurationProvider : ConfigurationProvider, IDisposa
         _stop.Cancel();
         _stop.Dispose();
         _vaultSecretReader.Dispose();
+    }
+
+    private async Task<Dictionary<string, string?>> ReadFirstTimeAsync(CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await ReadAllAsync(cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException && attempt < _vaultOptions.StartupAttempts)
+            {
+                await Task.Delay(_vaultOptions.StartupRetryDelay, cancellationToken);
+            }
+        }
     }
 
     private async Task<Dictionary<string, string?>> ReadAllAsync(CancellationToken cancellationToken)

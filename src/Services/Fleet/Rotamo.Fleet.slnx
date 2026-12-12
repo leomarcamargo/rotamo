@@ -1,26 +1,29 @@
 <Solution>
-  <Folder Name="/dependencies/">
-    <Project Path="../Rides/Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
-    <Project Path="../Rides/Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
-  </Folder>
-  <Folder Name="/shared/">
+  <Folder Name="/src/BuildingBlocks/">
     <Project Path="../../BuildingBlocks/Rotamo.Application.Core/Rotamo.Application.Core.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
+    <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Vault/Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/src/Platform/">
     <Project Path="../../Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
     <Project Path="../../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
     <Project Path="../../Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
   </Folder>
-  <Folder Name="/src/">
+  <Folder Name="/src/Services/Fleet/">
     <Project Path="Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
     <Project Path="Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
     <Project Path="Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
     <Project Path="Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
   </Folder>
-  <Folder Name="/tests/">
-    <Project Path="../../../tests/Services/Fleet/Rotamo.Fleet.UnitTests/Rotamo.Fleet.UnitTests.csproj" />
+  <Folder Name="/src/Services/Rides/">
+    <Project Path="../Rides/Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
+    <Project Path="../Rides/Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Fleet/">
     <Project Path="../../../tests/Services/Fleet/Rotamo.Fleet.IntegrationTests/Rotamo.Fleet.IntegrationTests.csproj" />
+    <Project Path="../../../tests/Services/Fleet/Rotamo.Fleet.UnitTests/Rotamo.Fleet.UnitTests.csproj" />
   </Folder>
 </Solution>
