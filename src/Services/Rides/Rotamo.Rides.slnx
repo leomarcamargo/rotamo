@@ -1,31 +1,34 @@
 <Solution>
-  <Folder Name="/dependencies/">
-    <Project Path="../Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
-    <Project Path="../Fleet/Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
-    <Project Path="../Fleet/Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
-    <Project Path="../Fleet/Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
-  </Folder>
-  <Folder Name="/shared/">
+  <Folder Name="/src/BuildingBlocks/">
     <Project Path="../../BuildingBlocks/Rotamo.Application.Core/Rotamo.Application.Core.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
+    <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Vault/Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/src/Platform/">
     <Project Path="../../Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
     <Project Path="../../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
     <Project Path="../../Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
   </Folder>
-  <Folder Name="/src/">
+  <Folder Name="/src/Services/Fleet/">
+    <Project Path="../Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
+    <Project Path="../Fleet/Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
+    <Project Path="../Fleet/Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
+    <Project Path="../Fleet/Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Rides/">
     <Project Path="Rotamo.Rides.API/Rotamo.Rides.API.csproj" />
     <Project Path="Rotamo.Rides.Application/Rotamo.Rides.Application.csproj" />
     <Project Path="Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
     <Project Path="Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
   </Folder>
-  <Folder Name="/tests/">
+  <Folder Name="/tests/Services/Rides/">
+    <Project Path="../../../tests/Services/Rides/Rotamo.Rides.IntegrationTests/Rotamo.Rides.IntegrationTests.csproj" />
     <Project Path="../../../tests/Services/Rides/Rotamo.Rides.TestSupport/Rotamo.Rides.TestSupport.csproj" />
     <Project Path="../../../tests/Services/Rides/Rotamo.Rides.UnitTests/Rotamo.Rides.UnitTests.csproj" />
-    <Project Path="../../../tests/Services/Rides/Rotamo.Rides.IntegrationTests/Rotamo.Rides.IntegrationTests.csproj" />
   </Folder>
 </Solution>

@@ -102,9 +102,15 @@ if (profile.Includes(AppHostResource.MailPit))
 // exactly what Keycloak expects.
 var clientSecrets = new Dictionary<string, IResourceBuilder<ParameterResource>>();
 
+// Each client also has an OpenBao AppRole that reads only secret/rotamo/<client>/*. The secret id is the only secret a
+// service receives outside the vault: the same parameter goes to the seed, which registers it, and to the service,
+// which logs in with it. The role id is not secret and is rotamo-<client>.
+var approleSecretIds = new Dictionary<string, IResourceBuilder<ParameterResource>>();
+
 foreach (var client in new[] { "accounts", "fleet", "rides", "billing", "payments", "notifications", "simulator", "backoffice" })
 {
     clientSecrets.Add(client, builder.AddParameter($"keycloak-client-{client}-secret", secret: true));
+    approleSecretIds.Add(client, builder.AddParameter($"openbao-approle-{client}-secret-id", secret: true));
 }
 
 if (profile.Includes(AppHostResource.Keycloak))
@@ -134,11 +140,13 @@ if (profile.Includes(AppHostResource.Keycloak))
         service => service.Build = new Build { Context = "../../infra/keycloak" });
 }
 
+IResourceBuilder<ContainerResource>? openBao = null;
+
 if (profile.Includes(AppHostResource.OpenBao))
 {
     var openBaoRootToken = builder.AddParameter("openbao-root-token", secret: true);
 
-    var openBao = builder.AddDockerfile("openbao", "../../../infra/openbao")
+    openBao = builder.AddDockerfile("openbao", "../../../infra/openbao")
         .WithHttpEndpoint(port: 8200, targetPort: 8200, name: "http")
         .WithEnvironment("BAO_DEV_ROOT_TOKEN_ID", openBaoRootToken)
         .WithHttpHealthCheck("/v1/sys/health");
@@ -146,6 +154,11 @@ if (profile.Includes(AppHostResource.OpenBao))
     foreach (var (client, secret) in clientSecrets)
     {
         openBao.WithEnvironment($"KEYCLOAK_CLIENT_{client.ToUpperInvariant()}_SECRET", secret);
+    }
+
+    foreach (var (client, secretId) in approleSecretIds)
+    {
+        openBao.WithEnvironment($"OPENBAO_APPROLE_{client.ToUpperInvariant()}_SECRET_ID", secretId);
     }
 
     openBao.PublishToCompose(
@@ -188,7 +201,9 @@ for (var index = 0; index < profile.Services.Count; index++)
 var fleet = profile.Runs("fleet")
     ? builder.AddDotnetProject("fleet", "../../Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
         .WithReference(ServiceDatabase("fleet"))
+        .WithVault(openBao!, "fleet", approleSecretIds["fleet"])
         .WaitForCompletion(setup)
+        .WaitFor(openBao!)
         .WithHttpHealthCheck("/health")
         .PublishToCompose(ComposeHealthchecks.Http("${FLEET_PORT}", "/health"), ["5102:${FLEET_PORT}"])
     : null;
@@ -199,7 +214,9 @@ if (profile.Runs("rides"))
         .WithReference(ServiceDatabase("rides"))
         .WithReference(redis!)
         .WithReference(fleet!)
+        .WithVault(openBao!, "rides", approleSecretIds["rides"])
         .WaitForCompletion(setup)
+        .WaitFor(openBao!)
         .WaitFor(redis!)
         .WaitFor(fleet!)
         .WithHttpHealthCheck("/health")

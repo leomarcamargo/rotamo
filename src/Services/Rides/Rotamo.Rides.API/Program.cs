@@ -1,5 +1,6 @@
 using Rotamo.Infrastructure.Api.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Redis.Extensions;
+using Rotamo.Infrastructure.CrossCutting.Vault.Extensions;
 using Rotamo.Rides.API.Endpoints;
 using Rotamo.Rides.Application.Clients.Fleet;
 using Rotamo.Rides.Application.Extensions;
@@ -10,6 +11,8 @@ using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Reads secret/rotamo/rides/* with the AppRole of this service when Vault:Enabled is true.
+builder.Configuration.AddVault();
 builder.AddServiceDefaults();
 builder.AddRidesData();
 

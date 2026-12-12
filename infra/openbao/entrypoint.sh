@@ -11,7 +11,7 @@ server_pid=$!
 
 # The seed runs in the background so the server stays PID-tracked; a seed failure stops the container.
 (
-  /opt/rotamo/seed.sh || kill "${server_pid}"
+  sh /opt/rotamo/seed.sh || kill "${server_pid}"
 ) &
 
 trap 'kill "${server_pid}" 2>/dev/null' TERM INT

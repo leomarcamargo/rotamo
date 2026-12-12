@@ -21,6 +21,23 @@ public sealed class ClientListTests
         ClientsInComposeExample().ShouldBe(expected, ignoreOrder: true);
     }
 
+    [Fact]
+    public void ClientsWithAnAppRoleSecretId_ShouldBeTheClientsWithASecret()
+    {
+        var expected = ClientsInRealm();
+
+        Matches(
+            RepositoryFiles.ReadText("src", "Platform", "Rotamo.AppHost", "appsettings.Development.json"),
+            "\"openbao-approle-([a-z]+)-secret-id\"",
+            name => name).ShouldBe(expected, ignoreOrder: true);
+
+        Matches(
+            RepositoryFiles.ReadText("deploy", "compose", ".env.example"),
+            "^OPENBAO_APPROLE_([A-Z]+)_SECRET_ID=",
+            name => name.ToLowerInvariant(),
+            RegexOptions.Multiline).ShouldBe(expected, ignoreOrder: true);
+    }
+
     private static List<string> ClientsInRealm() => Matches(
         RepositoryFiles.ReadText("infra", "keycloak", "realm-rotamo.json"),
         @"\$\{KEYCLOAK_CLIENT_([A-Z]+)_SECRET\}",

@@ -4,10 +4,13 @@ using Rotamo.Fleet.Application.Extensions;
 using Rotamo.Fleet.Application.Options;
 using Rotamo.Fleet.Infrastructure.Data.Extensions;
 using Rotamo.Infrastructure.Api.Extensions;
+using Rotamo.Infrastructure.CrossCutting.Vault.Extensions;
 using Rotamo.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Reads secret/rotamo/fleet/* with the AppRole of this service when Vault:Enabled is true.
+builder.Configuration.AddVault();
 builder.AddServiceDefaults();
 builder.AddFleetData();
 builder.Services.AddFleetApplication();
