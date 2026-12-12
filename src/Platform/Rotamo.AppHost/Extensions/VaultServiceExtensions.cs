@@ -5,7 +5,9 @@ internal static class VaultServiceExtensions
 {
     /// <summary>
     /// Enables the Vault configuration source of a service. The service receives its role id (not secret) and its
-    /// secret id, the only secret delivered outside the vault, and loads <c>secret/rotamo/&lt;service&gt;/*</c>.
+    /// secret id, the only secret delivered outside the vault, and loads <c>secret/rotamo/&lt;service&gt;/keycloak</c>.
+    /// The AppRole can read the rest of <c>secret/rotamo/&lt;service&gt;/*</c>, but a secret has to be listed in <c>Vault:Paths</c> to
+    /// reach the configuration.
     /// </summary>
     /// <typeparam name="TResource">The resource type.</typeparam>
     /// <param name="resource">The service resource builder.</param>

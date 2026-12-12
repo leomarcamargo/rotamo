@@ -78,7 +78,7 @@ try {
 
     $clientSecret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/rides/keycloak' `
         -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }
-    Assert-Equal 'OpenBao rides client secret' $settings.KEYCLOAK_CLIENT_RIDES_SECRET $clientSecret.data.data.'client-secret'
+    Assert-Equal 'OpenBao rides client secret' $settings.KEYCLOAK_CLIENT_RIDES_SECRET $clientSecret.data.data.'Keycloak:ClientSecret'
 
     $login = Invoke-RestMethod -Method Post -Uri 'http://localhost:8200/v1/auth/approle/login' `
         -ContentType 'application/json' `

@@ -37,6 +37,30 @@ public sealed class VaultConfigurationProviderTests
     }
 
     [Fact]
+    public void Load_WhenTheVaultIsNotReadyAtFirst_ShouldRetryAndLoad()
+    {
+        var fakeReader = new FakeReader { FailuresBeforeSuccess = 3 };
+        fakeReader.Set("rotamo/rides", ("Jwt:Key", "k1"));
+
+        using var vaultConfigurationProvider = CreateProvider(fakeReader, TimeSpan.Zero, "rotamo/rides");
+        vaultConfigurationProvider.Load();
+
+        vaultConfigurationProvider.TryGet("Jwt:Key", out var value).ShouldBeTrue();
+        value.ShouldBe("k1");
+    }
+
+    [Fact]
+    public void Load_WhenTheVaultStaysUnavailableForEveryAttempt_ShouldFail()
+    {
+        var fakeReader = new FakeReader { FailuresBeforeSuccess = 5 };
+        fakeReader.Set("rotamo/rides", ("Jwt:Key", "k1"));
+
+        using var vaultConfigurationProvider = CreateProvider(fakeReader, TimeSpan.Zero, "rotamo/rides");
+
+        Should.Throw<InvalidOperationException>(vaultConfigurationProvider.Load);
+    }
+
+    [Fact]
     public async Task Load_WhenASecretChangesLater_ShouldReloadItAndSignalTheChange()
     {
         var fakeReader = new FakeReader();
@@ -97,7 +121,13 @@ public sealed class VaultConfigurationProviderTests
         TimeSpan reload,
         params string[] paths)
     {
-        var vaultOptions = new VaultOptions { Enabled = true, ReloadInterval = reload };
+        var vaultOptions = new VaultOptions
+        {
+            Enabled = true,
+            ReloadInterval = reload,
+            StartupAttempts = 4,
+            StartupRetryDelay = TimeSpan.Zero
+        };
         foreach (var path in paths)
         {
             vaultOptions.Paths.Add(path);

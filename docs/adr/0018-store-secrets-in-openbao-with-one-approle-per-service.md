@@ -29,8 +29,11 @@ is stored at `secret/rotamo/<service>/keycloak`.
 The role id is fixed (`rotamo-<service>`) and is not a secret. The secret id is an Aspire parameter
 (`openbao-approle-<service>-secret-id`): the same value goes to the seed, which registers it as a custom secret id, and to
 the service, which logs in with it. It is the single secret zero a service receives from the platform. A service that
-runs in the AppHost also receives `Vault:Enabled`, `Vault:Address` and `Vault:Paths`, and loads its secrets through the
-Vault configuration source of the building blocks. A failure of the first load stops the start.
+runs in the AppHost also receives `Vault:Enabled`, `Vault:Address` and `Vault:Paths`, and loads `secret/rotamo/<service>/keycloak`
+through the Vault configuration source of the building blocks. The keys of that secret are `Keycloak:ClientId` and
+`Keycloak:ClientSecret`, so they bind as a configuration section. The AppRole can read the whole prefix of its service,
+but a secret reaches the configuration only when its path is listed in `Vault:Paths`. The first load is tried up to 30
+times, one second apart, and a failure of all of them stops the start.
 
 Integration tests start the project image and check, with the HTTP API, that each AppRole reads its own secret and gets
 403 for the secret of every other service, including `secret/rotamo/payments/*` for Rides.
@@ -38,11 +41,12 @@ Integration tests start the project image and check, with the HTTP API, that eac
 ## Consequences
 
 Cross-service secret reads are denied by the vault, not by convention in the code. Adding a service means adding it to
-the client list, which the `ClientListTests` architecture test checks across the realm, the AppHost, the seed, the
+the client list, which the `ClientListTests` consistency test checks across the realm, the AppHost, the seed, the
 development parameters and the Compose example.
 
 The development secret ids are public, as are the other development values, and the dev server keeps nothing between
 runs. A production setup would need an unsealed, persistent server and a way to deliver the secret id that is not an
 environment variable, such as response wrapping; this repository does not cover it. The seed registers a secret id at
-the time it starts, so a service started before the seed ends fails its first load: the OpenBao healthcheck reads the
-last secret the seed writes, and services wait for it.
+the time it starts, so a service started before the seed ends cannot log in yet. The Compose healthcheck reads the last
+secret the seed writes and services wait for it; under `aspire run` the retries of the first load cover the gap. Running
+the seed again is safe: it registers a secret id only when it is missing.

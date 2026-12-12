@@ -81,7 +81,7 @@ assert_equal 'OpenBao seed secret' fake-development-key "$api_key"
 rides_secret=$(curl --fail --silent --show-error \
   --header "X-Vault-Token: $(setting OPENBAO_ROOT_TOKEN)" \
   http://localhost:8200/v1/secret/data/rotamo/rides/keycloak |
-  sed -n 's/.*"client-secret":"\([^"]*\)".*/\1/p')
+  sed -n 's/.*"Keycloak:ClientSecret":"\([^"]*\)".*/\1/p')
 assert_equal 'OpenBao rides client secret' "$(setting KEYCLOAK_CLIENT_RIDES_SECRET)" "$rides_secret"
 
 rides_login=$(curl --fail --silent --show-error \

@@ -23,8 +23,8 @@ public sealed class SecretIsolationTests(OpenBaoFixture openBaoFixture)
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
         var data = body.GetProperty("data").GetProperty("data");
-        data.GetProperty("client-id").GetString().ShouldBe($"rotamo-{service}");
-        data.GetProperty("client-secret").GetString().ShouldBe(OpenBaoFixture.ClientSecretOf(service));
+        data.GetProperty("Keycloak:ClientId").GetString().ShouldBe($"rotamo-{service}");
+        data.GetProperty("Keycloak:ClientSecret").GetString().ShouldBe(OpenBaoFixture.ClientSecretOf(service));
     }
 
     [Fact]

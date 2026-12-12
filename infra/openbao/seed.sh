@@ -4,7 +4,7 @@
 # and AppRole, and a fake secret. The client secrets and the AppRole secret ids come from Aspire parameters: the same
 # values go to the Keycloak realm import (client secrets) and to the service that logs in (secret ids), so the only secret
 # a service receives outside the vault is its own secret id. The role id is not secret and is fixed at rotamo-<client>.
-# The fake sample secret is written last: the Compose healthcheck reads it as the signal that the seed finished.
+# Running it again is safe. # The fake sample secret is written last: the Compose healthcheck reads it as the signal that the seed finished.
 set -eu
 
 export BAO_ADDR="${BAO_ADDR:-http://127.0.0.1:8200}"
@@ -45,8 +45,8 @@ for client in accounts fleet rides billing payments notifications simulator back
   eval "approle_secret_id=\"\${${variable}:?${variable} must be set}\""
 
   bao kv put "secret/rotamo/${client}/keycloak" \
-    client-id="rotamo-${client}" \
-    client-secret="${client_secret}"
+    Keycloak:ClientId="rotamo-${client}" \
+    Keycloak:ClientSecret="${client_secret}"
 
   # The policy reads only the secrets of this service, so a service cannot read the secrets of another.
   bao policy write "rotamo-${client}" - <<POLICY
@@ -63,7 +63,12 @@ POLICY
     token_ttl=1h \
     token_max_ttl=4h
   bao write "auth/approle/role/rotamo-${client}/role-id" role_id="rotamo-${client}"
-  bao write "auth/approle/role/rotamo-${client}/custom-secret-id" secret_id="${approle_secret_id}"
+
+  # A secret id can be registered once, so a second run of the seed registers it only when it is missing.
+  if ! bao write -format=json "auth/approle/role/rotamo-${client}/secret-id/lookup" secret_id="${approle_secret_id}" |
+    grep -q '"secret_id_accessor"'; then
+    bao write "auth/approle/role/rotamo-${client}/custom-secret-id" secret_id="${approle_secret_id}"
+  fi
 done
 
 bao kv put secret/rotamo/sample/example \

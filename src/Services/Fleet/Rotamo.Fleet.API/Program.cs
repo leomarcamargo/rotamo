@@ -9,7 +9,8 @@ using Rotamo.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Reads secret/rotamo/fleet/* with the AppRole of this service when Vault:Enabled is true.
+// Reads secret/rotamo/fleet/keycloak with the AppRole of this service when Vault:Enabled is true. Another secret
+// of the service needs its path added to Vault:Paths in the AppHost.
 builder.Configuration.AddVault();
 builder.AddServiceDefaults();
 builder.AddFleetData();

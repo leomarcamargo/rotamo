@@ -278,7 +278,8 @@ policy and AppRole `rotamo-sample`, one policy and one AppRole `rotamo-<name>` p
 secret of each client at `secret/rotamo/<name>/keycloak`. The fictitious sample secret is written last, and the
 healthcheck reads it to know that the seed finished. An AppRole reads only `secret/rotamo/<name>/*`: its role id is
 `rotamo-<name>` and its secret id is the `openbao-approle-<name>-secret-id` parameter, which the AppHost also gives to
-the service (`Vault__RoleId`, `Vault__SecretId`). Fleet and Rides load their own secrets this way. To read a secret as root:
+the service (`Vault__RoleId`, `Vault__SecretId`). Fleet and Rides load `secret/rotamo/<name>/keycloak` this way, as `Keycloak:ClientId` and `Keycloak:ClientSecret`; the first load is
+retried for up to 30 seconds while the seed runs. To read a secret as root:
 
 ```shell
 curl --header "X-Vault-Token: rotamo-dev-root-token" http://localhost:8200/v1/secret/data/rotamo/sample/example
