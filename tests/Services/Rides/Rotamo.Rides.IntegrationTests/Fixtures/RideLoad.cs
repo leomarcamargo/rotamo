@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rotamo.Rides.Domain.Enums;
 using Rotamo.Rides.Infrastructure.Data.Contexts;
+using Rotamo.Rides.IntegrationTests.Extensions;
 
 namespace Rotamo.Rides.IntegrationTests.Fixtures;
 
@@ -61,7 +62,7 @@ public static class RideLoad
         {
             Content = JsonContent.Create(new { vehicleId = start.VehicleId }),
         };
-        request.Headers.Add("X-Rider-Id", start.RiderId.ToString());
+        request.WithRider(start.RiderId);
 
         using var response = await httpClient.SendAsync(request, cancellationToken);
         return response.StatusCode;

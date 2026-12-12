@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Rotamo.Domain.Core.Exceptions;
+using Rotamo.Infrastructure.CrossCutting.Security.Constants;
+using Rotamo.Infrastructure.CrossCutting.Security.Extensions;
 using Rotamo.Rides.Application.Clients.Fleet.Models;
 
 namespace Rotamo.Rides.Application.Clients.Fleet;
@@ -20,7 +22,10 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
         CancellationToken cancellationToken)
     {
         var uri = new Uri($"/api/v1/vehicles/{vehicleId}/telemetry/latest", UriKind.Relative);
-        using var response = await httpClient.GetAsync(uri, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri)
+            .WithTokenScope(Audiences.FleetApi, Scopes.FleetTelemetryRead);
+
+        using var response = await httpClient.SendAsync(request, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
             throw new EntityNotFoundException("Vehicle", vehicleId);
 
@@ -39,7 +44,9 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
     {
         // The ride id is the idempotency key. The call is never retried automatically: a repeat is safe, but the
         // caller decides when to repeat.
-        using var request = new HttpRequestMessage(HttpMethod.Post, ReservationsUri(vehicleId));
+        using var request = new HttpRequestMessage(HttpMethod.Post, ReservationsUri(vehicleId))
+            .WithTokenScope(Audiences.FleetApi, Scopes.FleetReservationsWrite);
+
         request.Headers.Add("Idempotency-Key", rideId.ToString());
 
         using var response = await httpClient.SendAsync(request, cancellationToken);
@@ -65,10 +72,10 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
         Guid rideId,
         CancellationToken cancellationToken)
     {
-        using var response = await httpClient.PutAsync(
-            ReservationUri(vehicleId, rideId, "/confirmation"),
-            content: null,
-            cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Put, ReservationUri(vehicleId, rideId, "/confirmation"))
+            .WithTokenScope(Audiences.FleetApi, Scopes.FleetReservationsWrite);
+
+        using var response = await httpClient.SendAsync(request, cancellationToken);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
             throw new EntityNotFoundException("Reservation", rideId);
@@ -92,7 +99,10 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
         Guid rideId,
         CancellationToken cancellationToken)
     {
-        using var response = await httpClient.DeleteAsync(ReservationUri(vehicleId, rideId, string.Empty), cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, ReservationUri(vehicleId, rideId, string.Empty))
+            .WithTokenScope(Audiences.FleetApi, Scopes.FleetReservationsWrite);
+
+        using var response = await httpClient.SendAsync(request, cancellationToken);
 
         // Releasing is idempotent: a vehicle that is gone holds nothing.
         if (response.StatusCode == HttpStatusCode.NotFound)

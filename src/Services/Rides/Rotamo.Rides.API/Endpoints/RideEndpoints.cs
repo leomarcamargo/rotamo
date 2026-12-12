@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using Rotamo.Application.Core.Pagination;
+using Rotamo.Infrastructure.CrossCutting.Security.Constants;
+using Rotamo.Infrastructure.CrossCutting.Security.Extensions;
 using Rotamo.Rides.API.Requests;
 using Rotamo.Rides.Application.Commands.CancelRide;
 using Rotamo.Rides.Application.Commands.FinishRide;
@@ -17,8 +19,6 @@ namespace Rotamo.Rides.API.Endpoints;
 /// <summary>The ride routes.</summary>
 internal static class RideEndpoints
 {
-    // Stands in for the token subject until Accounts and the gateway arrive.
-    private const string RiderIdHeader = "X-Rider-Id";
     private const int DefaultPageSize = 20;
 
     /// <summary>Maps <c>/api/v1/rides</c>.</summary>
@@ -26,7 +26,10 @@ internal static class RideEndpoints
     /// <returns>The same route builder, for chaining.</returns>
     public static IEndpointRouteBuilder MapRideEndpoints(this IEndpointRouteBuilder app)
     {
-        var rides = app.MapGroup("/api/v1/rides");
+        var rides = app.MapGroup("/api/v1/rides")
+            .RequireAuthorization(SecurityPolicies.Rider)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         rides.MapGet("/", GetMineAsync)
             .ProducesValidationProblem();
@@ -57,58 +60,55 @@ internal static class RideEndpoints
     }
 
     private static async Task<Ok<PagedResult<RideDto>>> GetMineAsync(
-        [FromHeader(Name = RiderIdHeader)] string? riderId,
+        ClaimsPrincipal user,
         RideStatus? status,
         int? page,
         int? pageSize,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var query = new GetMyRidesQuery(ParseRiderId(riderId), status, page ?? 1, pageSize ?? DefaultPageSize);
+        var query = new GetMyRidesQuery(user.GetSubjectId(), status, page ?? 1, pageSize ?? DefaultPageSize);
         return TypedResults.Ok(await mediator.Send(query, cancellationToken));
     }
 
     private static async Task<Ok<IReadOnlyList<RideDto>>> GetByVehicleAsync(
         Guid vehicleId,
-        [FromHeader(Name = RiderIdHeader)] string? riderId,
+        ClaimsPrincipal user,
         IMediator mediator,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await mediator.Send(
-            new GetRidesByVehicleQuery(vehicleId, ParseRiderId(riderId)),
+            new GetRidesByVehicleQuery(vehicleId, user.GetSubjectId()),
             cancellationToken));
 
     private static async Task<Ok<RideDto>> GetByIdAsync(
         Guid id,
-        [FromHeader(Name = RiderIdHeader)] string? riderId,
+        ClaimsPrincipal user,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id, ParseRiderId(riderId)), cancellationToken));
+        TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id, user.GetSubjectId()), cancellationToken));
 
     private static async Task<Created<RideDto>> StartAsync(
         StartRideRequest request,
-        [FromHeader(Name = RiderIdHeader)] string? riderId,
+        ClaimsPrincipal user,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var command = new StartRideCommand(request.VehicleId, ParseRiderId(riderId));
+        var command = new StartRideCommand(request.VehicleId, user.GetSubjectId());
         var ride = await mediator.Send(command, cancellationToken);
         return TypedResults.Created($"/api/v1/rides/{ride.Id}", ride);
     }
 
     private static async Task<Ok<RideDto>> FinishAsync(
         Guid id,
-        [FromHeader(Name = RiderIdHeader)] string? riderId,
+        ClaimsPrincipal user,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new FinishRideCommand(id, ParseRiderId(riderId)), cancellationToken));
+        TypedResults.Ok(await mediator.Send(new FinishRideCommand(id, user.GetSubjectId()), cancellationToken));
 
     private static async Task<Ok<RideDto>> CancelAsync(
         Guid id,
-        [FromHeader(Name = RiderIdHeader)] string? riderId,
+        ClaimsPrincipal user,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new CancelRideCommand(id, ParseRiderId(riderId)), cancellationToken));
-
-    // A missing or malformed header becomes an empty id, which the validator refuses with a 400.
-    private static Guid ParseRiderId(string? riderId) => Guid.TryParse(riderId, out var parsed) ? parsed : Guid.Empty;
+        TypedResults.Ok(await mediator.Send(new CancelRideCommand(id, user.GetSubjectId()), cancellationToken));
 }

@@ -13,10 +13,10 @@ The latest release, `v0.2 · Single Active Ride`, builds on the platform of `v0.
 infrastructure, CI and the project conventions) and delivers the core business rule: **one active ride per vehicle and
 one per rider**. The database holds the rule with filtered unique indexes, and a Redis lock only serializes the starts.
 Fleet reserves vehicles with idempotent reservations that expire, and a ride start reserves the vehicle, stores the ride
-and compensates when something fails. Authentication on the APIs, messaging, telemetry, billing, payments,
+and compensates when something fails. Rides and Fleet validate JWT tokens from Keycloak with the shared security library, and Rides calls Fleet with its own
+token. Messaging, telemetry, billing, payments,
 notifications, the API gateway and the backoffice come in the next releases, tracked in the
-[roadmap](https://github.com/users/leomarcamargo/projects/1). Until the token arrives, the rider comes from the
-`X-Rider-Id` header.
+[roadmap](https://github.com/users/leomarcamargo/projects/1). The rider is the `sub` claim of the token.
 
 ```mermaid
 flowchart LR

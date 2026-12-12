@@ -6,6 +6,7 @@
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
+    <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Security/Rotamo.Infrastructure.CrossCutting.Security.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.StorageAccount/Rotamo.Infrastructure.CrossCutting.StorageAccount.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Vault/Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
@@ -29,6 +30,7 @@
   </Folder>
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/Rotamo.BuildingBlocks.Tests/Rotamo.BuildingBlocks.Tests.csproj" />
+    <Project Path="tests/BuildingBlocks/Rotamo.Security.TestSupport/Rotamo.Security.TestSupport.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
     <Project Path="tests/Platform/Rotamo.AppHost.Tests/Rotamo.AppHost.Tests.csproj" />

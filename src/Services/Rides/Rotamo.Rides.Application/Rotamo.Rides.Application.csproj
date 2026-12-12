@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Application.Core\Rotamo.Application.Core.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.Core\Rotamo.Infrastructure.Core.csproj" />
     <ProjectReference Include="..\Rotamo.Rides.Domain\Rotamo.Rides.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Security\Rotamo.Infrastructure.CrossCutting.Security.csproj" />
   </ItemGroup>
 
 </Project>

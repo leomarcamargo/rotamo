@@ -113,12 +113,14 @@ foreach (var client in new[] { "accounts", "fleet", "rides", "billing", "payment
     approleSecretIds.Add(client, builder.AddParameter($"openbao-approle-{client}-secret-id", secret: true));
 }
 
+IResourceBuilder<ContainerResource>? keycloak = null;
+
 if (profile.Includes(AppHostResource.Keycloak))
 {
     var keycloakAdminUser = builder.AddParameter("keycloak-admin-user", secret: true);
     var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", secret: true);
 
-    var keycloak = builder.AddDockerfile("keycloak", "../../../infra/keycloak")
+    keycloak = builder.AddDockerfile("keycloak", "../../../infra/keycloak")
         .WithHttpEndpoint(port: 18080, targetPort: 8080, name: "http")
         .WithHttpEndpoint(port: 19000, targetPort: 9000, name: "management")
         .WithArgs("start-dev", "--import-realm")
@@ -202,6 +204,7 @@ var fleet = profile.Runs("fleet")
     ? builder.AddDotnetProject("fleet", "../../Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
         .WithReference(ServiceDatabase("fleet"))
         .WithVault(openBao!, "fleet", approleSecretIds["fleet"])
+        .WithAuthentication(keycloak!)
         .WaitForCompletion(setup)
         .WaitFor(openBao!)
         .WithHttpHealthCheck("/health")
@@ -215,6 +218,7 @@ if (profile.Runs("rides"))
         .WithReference(redis!)
         .WithReference(fleet!)
         .WithVault(openBao!, "rides", approleSecretIds["rides"])
+        .WithAuthentication(keycloak!)
         .WaitForCompletion(setup)
         .WaitFor(openBao!)
         .WaitFor(redis!)

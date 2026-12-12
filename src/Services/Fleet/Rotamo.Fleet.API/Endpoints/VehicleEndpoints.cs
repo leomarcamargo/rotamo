@@ -11,6 +11,7 @@ using Rotamo.Fleet.Application.Queries.GetVehicleById;
 using Rotamo.Fleet.Application.Queries.GetVehicleStatus;
 using Rotamo.Fleet.Application.Queries.ListVehicles;
 using Rotamo.Fleet.Domain.Enums;
+using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 
 namespace Rotamo.Fleet.API.Endpoints;
 
@@ -24,34 +25,41 @@ internal static class VehicleEndpoints
     /// <returns>The same route builder, for chaining.</returns>
     public static IEndpointRouteBuilder MapVehicleEndpoints(this IEndpointRouteBuilder app)
     {
-        var vehicles = app.MapGroup("/api/v1/vehicles");
+        var vehicles = app.MapGroup("/api/v1/vehicles")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
-        vehicles.MapGet("/", ListAsync)
+        // The routes of the operator. Telemetry is read by other services with a scope, so it stays outside.
+        var operatorRoutes = vehicles.MapGroup(string.Empty)
+            .RequireAuthorization(SecurityPolicies.Operator);
+
+        operatorRoutes.MapGet("/", ListAsync)
             .ProducesValidationProblem();
 
-        vehicles.MapGet("/{id:guid}", GetByIdAsync)
+        operatorRoutes.MapGet("/{id:guid}", GetByIdAsync)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        vehicles.MapGet("/{id:guid}/status", GetStatusAsync)
+        operatorRoutes.MapGet("/{id:guid}/status", GetStatusAsync)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         vehicles.MapGet("/{id:guid}/telemetry/latest", GetLatestTelemetryAsync)
+            .RequireAuthorization(Scopes.FleetTelemetryRead)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        vehicles.MapPost("/", CreateAsync)
+        operatorRoutes.MapPost("/", CreateAsync)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        vehicles.MapPut("/{id:guid}", UpdateAsync)
+        operatorRoutes.MapPut("/{id:guid}", UpdateAsync)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        vehicles.MapPost("/{id:guid}/maintenance", PutInMaintenanceAsync)
+        operatorRoutes.MapPost("/{id:guid}/maintenance", PutInMaintenanceAsync)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        vehicles.MapDelete("/{id:guid}/maintenance", ActivateAsync)
+        operatorRoutes.MapDelete("/{id:guid}/maintenance", ActivateAsync)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 

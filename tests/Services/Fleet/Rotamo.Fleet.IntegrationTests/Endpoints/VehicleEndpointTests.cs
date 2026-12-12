@@ -8,7 +8,8 @@ namespace Rotamo.Fleet.IntegrationTests.Endpoints;
 
 public sealed class VehicleEndpointTests(FleetApiFactory fleetApiFactory) : IClassFixture<FleetApiFactory>
 {
-    private readonly HttpClient _httpClient = fleetApiFactory.CreateClient();
+    private readonly HttpClient _httpClient = fleetApiFactory.CreateOperatorClient();
+    private readonly HttpClient _ridesClient = fleetApiFactory.CreateRidesClient();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -211,7 +212,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory fleetApiFactory) : ICla
     {
         var id = await CreatedIdAsync();
 
-        var telemetry = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/vehicles/{id}/telemetry/latest", Cancellation);
+        var telemetry = await _ridesClient.GetFromJsonAsync<JsonElement>($"/api/v1/vehicles/{id}/telemetry/latest", Cancellation);
 
         telemetry.GetProperty("vehicleId").GetGuid().ShouldBe(id);
         telemetry.GetProperty("odometerKm").GetDecimal().ShouldBe(1000m);
@@ -221,7 +222,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory fleetApiFactory) : ICla
     [Fact]
     public async Task GetLatestTelemetry_WhenTheVehicleDoesNotExist_ShouldReturnNotFound()
     {
-        var response = await _httpClient.GetAsync($"/api/v1/vehicles/{Guid.NewGuid()}/telemetry/latest", Cancellation);
+        var response = await _ridesClient.GetAsync($"/api/v1/vehicles/{Guid.NewGuid()}/telemetry/latest", Cancellation);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
     }

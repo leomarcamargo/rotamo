@@ -4,10 +4,13 @@ using System.Text.Json;
 using Medallion.Threading;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 using Rotamo.Rides.Application.Locking;
+using Rotamo.Rides.IntegrationTests.Extensions;
 using Rotamo.Rides.IntegrationTests.Fakes;
 using Rotamo.Rides.IntegrationTests.Fixtures;
 using Rotamo.Rides.TestSupport.Fakes;
+using Rotamo.Security.TestSupport.Tokens;
 using Shouldly;
 
 namespace Rotamo.Rides.IntegrationTests.Endpoints;
@@ -141,7 +144,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         {
             Content = JsonContent.Create(new { vehicleId }),
         };
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
 
         var response = await client.SendAsync(request, Cancellation);
 
@@ -165,7 +168,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         {
             Content = JsonContent.Create(new { vehicleId }),
         };
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
 
         try
         {
@@ -196,29 +199,69 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     }
 
     [Fact]
-    public async Task StartRide_WhenNoRiderHeaderIsGiven_ShouldReturnBadRequestWithTheField()
+    public async Task StartRide_WhenThereIsNoToken_ShouldReturnUnauthorized()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
 
         var response = await _httpClient.PostAsJsonAsync("/api/v1/rides", new { vehicleId }, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task StartRide_WhenTheTokenSubjectIsNotAGuid_ShouldReturnBadRequestWithTheField()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/rides")
+        {
+            Content = JsonContent.Create(new { vehicleId = ridesApiFactory.FleetHandler.AddVehicle() }),
+        };
+        request.WithToken(TestTokenIssuer.ForSubject("not-a-guid", Audiences.RidesApi, Roles.Rider));
+
+        var response = await _httpClient.SendAsync(request, Cancellation);
 
         var problem = await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest);
         problem.GetProperty("errors").GetProperty("riderId")[0].GetString().ShouldBe("'Rider Id' must not be empty.");
     }
 
     [Fact]
-    public async Task StartRide_WhenTheRiderHeaderIsNotAGuid_ShouldReturnBadRequestWithTheField()
+    public async Task StartRide_WhenTheUserIsNotARider_ShouldReturnForbidden()
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/rides")
         {
             Content = JsonContent.Create(new { vehicleId = ridesApiFactory.FleetHandler.AddVehicle() }),
         };
-        request.Headers.Add("X-Rider-Id", "not-a-guid");
+        request.WithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.RidesApi, Roles.FleetOperator));
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
-        var problem = await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").GetProperty("riderId")[0].GetString().ShouldBe("'Rider Id' must not be empty.");
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task StartRide_WhenTheTokenIsForAnotherApi_ShouldReturnUnauthorized()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/rides")
+        {
+            Content = JsonContent.Create(new { vehicleId = ridesApiFactory.FleetHandler.AddVehicle() }),
+        };
+        request.WithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.FleetApi, Roles.Rider));
+
+        var response = await _httpClient.SendAsync(request, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task StartRide_ShouldCallFleetWithTheTokenOfTheRidesClientAndTheReservationScope()
+    {
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        ridesApiFactory.TokenProvider.RequestedScopes.Clear();
+
+        var response = await StartAsync(vehicleId);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        ridesApiFactory.TokenProvider.RequestedScopes.ShouldContain($"{Audiences.FleetApi} {Scopes.FleetReservationsWrite}");
+        ridesApiFactory.FleetHandler.LastAuthorization.ShouldBe($"Bearer {FakeClientCredentialsTokenProvider.Token}");
     }
 
     [Fact]
@@ -252,7 +295,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     public async Task GetRideById_WhenTheRideDoesNotExist_ShouldReturnNotFound()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/rides/{Guid.NewGuid()}");
-        request.Headers.Add("X-Rider-Id", Guid.NewGuid().ToString());
+        request.WithRider(Guid.NewGuid());
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
@@ -278,7 +321,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         var started = await (await StartAsync(vehicleId, ownerId)).Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         var rideId = started.GetProperty("id").GetGuid();
         using var request = new HttpRequestMessage(new HttpMethod(method), $"/api/v1/rides/{rideId}{suffix}");
-        request.Headers.Add("X-Rider-Id", Guid.NewGuid().ToString());
+        request.WithRider(Guid.NewGuid());
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
@@ -293,7 +336,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     [InlineData("GET", "/vehicle/00000000-0000-0000-0000-000000000001")]
     [InlineData("PATCH", "/00000000-0000-0000-0000-000000000001/finish")]
     [InlineData("PATCH", "/00000000-0000-0000-0000-000000000001/cancel")]
-    public async Task RideEndpoints_WhenNoRiderHeaderIsGiven_ShouldReturnBadRequest(
+    public async Task RideEndpoints_WhenThereIsNoToken_ShouldReturnUnauthorized(
         string method,
         string path)
     {
@@ -301,7 +344,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
-        await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest);
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -329,8 +372,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         {
             Content = JsonContent.Create(new { vehicleId }),
         };
-        var riderHeader = (riderId ?? Guid.NewGuid()).ToString();
-        request.Headers.Add("X-Rider-Id", riderHeader);
+        request.WithRider(riderId ?? Guid.NewGuid());
 
         return await _httpClient.SendAsync(request, Cancellation);
     }
@@ -340,7 +382,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         Guid riderId)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, route);
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
         var response = await _httpClient.SendAsync(request, Cancellation);
         response.EnsureSuccessStatusCode();
 
@@ -352,7 +394,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         Guid riderId)
     {
         using var request = new HttpRequestMessage(HttpMethod.Patch, route);
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
 
         return await _httpClient.SendAsync(request, Cancellation);
     }

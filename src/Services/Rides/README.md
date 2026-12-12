@@ -23,14 +23,19 @@ A `Ride` is a state machine: `Pending`, `InProgress`, `Finished`, `Cancelled` an
 
 | Method | Route | Errors |
 |---|---|---|
-| `GET` | `/api/v1/rides?status=&page=&pageSize=` (header `X-Rider-Id`) | 400 (no rider id, invalid status or page) |
-| `GET` | `/api/v1/rides/{id}` (header `X-Rider-Id`) | 400 (no rider id), 404 (also a ride of another rider) |
-| `GET` | `/api/v1/rides/vehicle/{vehicleId}` (header `X-Rider-Id`) | 400 (no rider id) |
-| `POST` | `/api/v1/rides` (header `X-Rider-Id`) | 400 (no vehicle id or rider id), 404 (unknown vehicle), 409 (vehicle not available, vehicle or rider with an active ride, or a start for the same vehicle or rider in progress) |
-| `PATCH` | `/api/v1/rides/{id}/finish` (header `X-Rider-Id`) | 400 (no rider id), 404 (also a ride of another rider), 409 (ride not in progress, or changed at the same time) |
-| `PATCH` | `/api/v1/rides/{id}/cancel` (header `X-Rider-Id`) | 400 (no rider id), 404 (also a ride of another rider), 409 (ride not active, or changed at the same time) |
+| `GET` | `/api/v1/rides?status=&page=&pageSize=` | 400 (invalid status or page) |
+| `GET` | `/api/v1/rides/{id}` | 404 (also a ride of another rider) |
+| `GET` | `/api/v1/rides/vehicle/{vehicleId}` | — |
+| `POST` | `/api/v1/rides` | 400 (no vehicle id), 404 (unknown vehicle), 409 (vehicle not available, vehicle or rider with an active ride, or a start for the same vehicle or rider in progress) |
+| `PATCH` | `/api/v1/rides/{id}/finish` | 404 (also a ride of another rider), 409 (ride not in progress, or changed at the same time) |
+| `PATCH` | `/api/v1/rides/{id}/cancel` | 404 (also a ride of another rider), 409 (ride not active, or changed at the same time) |
 
-The list returns the rides of the rider in `X-Rider-Id`, the most recent first, 20 per page by default and 100 at most.
+Every route needs the access token of a user with the role `rider` and the audience `rotamo-rides-api`: 401 without a
+valid token, 403 for another role. The rider is the `sub` claim. Rides calls Fleet with the token of its own client
+(`rotamo-rides`), asking in each call only for the audience and the scope that call needs (`fleet.reservations.write` to
+reserve, confirm and release, `fleet.telemetry.read` to read telemetry). The client secret comes from OpenBao.
+
+The list returns the rides of the rider in the token (`sub`), the most recent first, 20 per page by default and 100 at most.
 
 Errors are returned as ProblemDetails; a 400 from validation lists the errors by field.
 
