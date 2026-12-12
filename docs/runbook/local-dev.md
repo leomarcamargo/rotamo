@@ -120,7 +120,8 @@ containers that `aspire run` leaves running. The Aspire dashboard is at <http://
 is in `docker compose logs compose-dashboard`.
 
 To run it, build the service images with the .NET SDK, then copy the development values over `.env` (`aspire publish`
-writes that file with empty values):
+writes that file with empty values). Copy it again after a change that adds names to
+`.env.example`: a missing client secret stops the OpenBao seed and the stack never becomes healthy:
 
 ```shell
 dotnet publish src/Platform/Rotamo.Setup -c Release -t:PublishContainer -p:LocalRegistry=Docker
@@ -232,10 +233,11 @@ Admin console: <http://localhost:18080> (user and password from the parameters a
 | `operator@demo` | `Operator#Dev1` | `fleet-operator` |
 
 Service clients use the client credentials flow. Their secret is the `keycloak-client-<name>-secret` parameter, which
-also goes into OpenBao at `secret/rotamo/<name>/keycloak`. A client gets a token only for the scopes in the table, and
-the audience of the API it calls. Asking for another scope fails with `invalid_scope`.
+also goes into OpenBao at `secret/rotamo/<name>/keycloak`. A token request names what the call needs: the scope named
+after the audience of the API (`rotamo-fleet-api`) and the permission scopes. The token carries only those, and asking
+for anything not in the table fails with `invalid_scope`. A request with no scope gets a token with no audience.
 
-| Client | Audience | Optional scopes |
+| Client | Audience scopes | Permission scopes |
 |---|---|---|
 | `rotamo-rides` | `rotamo-fleet-api` | `fleet.reservations.write`, `fleet.telemetry.read` |
 | `rotamo-payments` | `rotamo-accounts-api` | `accounts.payment-methods.read` |
@@ -253,7 +255,7 @@ User clients use the authorization code flow with PKCE and receive the audience 
 Get a token as Rides:
 
 ```shell
-curl --data grant_type=client_credentials --data client_id=rotamo-rides --data client_secret=rotamo-rides-dev-secret --data-urlencode "scope=fleet.reservations.write fleet.telemetry.read" http://localhost:18080/realms/rotamo/protocol/openid-connect/token
+curl --data grant_type=client_credentials --data client_id=rotamo-rides --data client_secret=rotamo-rides-dev-secret --data-urlencode "scope=rotamo-fleet-api fleet.reservations.write fleet.telemetry.read" http://localhost:18080/realms/rotamo/protocol/openid-connect/token
 ```
 
 The realm is imported from `infra/keycloak/realm-rotamo.json` on every start and Keycloak keeps no volume, so changes

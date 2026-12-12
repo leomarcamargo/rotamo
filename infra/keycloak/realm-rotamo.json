@@ -105,10 +105,9 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "defaultClientScopes": [
-        "rotamo-fleet-api"
-      ],
+      "defaultClientScopes": [],
       "optionalClientScopes": [
+        "rotamo-fleet-api",
         "fleet.reservations.write",
         "fleet.telemetry.read"
       ]
@@ -142,10 +141,9 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "defaultClientScopes": [
-        "rotamo-accounts-api"
-      ],
+      "defaultClientScopes": [],
       "optionalClientScopes": [
+        "rotamo-accounts-api",
         "accounts.payment-methods.read"
       ]
     },
@@ -162,10 +160,9 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "defaultClientScopes": [
-        "rotamo-accounts-api"
-      ],
+      "defaultClientScopes": [],
       "optionalClientScopes": [
+        "rotamo-accounts-api",
         "accounts.contacts.read"
       ]
     },
@@ -182,11 +179,10 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "defaultClientScopes": [
-        "rotamo-fleet-api",
-        "rotamo-payments-api"
-      ],
+      "defaultClientScopes": [],
       "optionalClientScopes": [
+        "rotamo-fleet-api",
+        "rotamo-payments-api",
         "fleet.telemetry.ingest",
         "payments.webhooks.write"
       ]

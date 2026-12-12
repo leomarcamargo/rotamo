@@ -57,7 +57,7 @@ try {
             grant_type    = 'client_credentials'
             client_id     = 'rotamo-rides'
             client_secret = $settings.KEYCLOAK_CLIENT_RIDES_SECRET
-            scope         = 'fleet.reservations.write fleet.telemetry.read'
+            scope         = 'rotamo-fleet-api fleet.reservations.write fleet.telemetry.read'
         }).access_token
 
     $payload = $token.Split('.')[1].Replace('-', '+').Replace('_', '/')

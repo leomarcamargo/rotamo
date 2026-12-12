@@ -5,55 +5,67 @@ using Shouldly;
 namespace Rotamo.Keycloak.IntegrationTests.Tokens;
 
 // Checks what each service client receives from the imported realm. Requires Docker.
+// A service asks for the audience of the API it calls (a scope named after it) and for the permission scopes of that
+// call, so a token carries nothing more than the call needs.
 [Collection(KeycloakDefinition.Name)]
 public sealed class ServiceTokenTests(KeycloakFixture keycloakFixture)
 {
     private const string AllPermissionScopes =
         "fleet.reservations.write fleet.telemetry.read accounts.payment-methods.read accounts.contacts.read fleet.telemetry.ingest payments.webhooks.write";
 
-    public static TheoryData<string, string, string> GrantedTokens => new()
+    public static TheoryData<string, string, string, string> GrantedTokens => new()
     {
-        { "rides", "fleet.reservations.write fleet.telemetry.read", "rotamo-fleet-api" },
-        { "payments", "accounts.payment-methods.read", "rotamo-accounts-api" },
-        { "notifications", "accounts.contacts.read", "rotamo-accounts-api" },
-        { "simulator", "fleet.telemetry.ingest payments.webhooks.write", "rotamo-fleet-api rotamo-payments-api" },
-        { "accounts", "", "" },
-        { "fleet", "", "" },
-        { "billing", "", "" }
+        { "rides", "rotamo-fleet-api fleet.reservations.write fleet.telemetry.read", "fleet.reservations.write fleet.telemetry.read", "rotamo-fleet-api" },
+        { "rides", "rotamo-fleet-api fleet.telemetry.read", "fleet.telemetry.read", "rotamo-fleet-api" },
+        { "payments", "rotamo-accounts-api accounts.payment-methods.read", "accounts.payment-methods.read", "rotamo-accounts-api" },
+        { "notifications", "rotamo-accounts-api accounts.contacts.read", "accounts.contacts.read", "rotamo-accounts-api" },
+        { "simulator", "rotamo-fleet-api fleet.telemetry.ingest", "fleet.telemetry.ingest", "rotamo-fleet-api" },
+        { "simulator", "rotamo-payments-api payments.webhooks.write", "payments.webhooks.write", "rotamo-payments-api" },
+        { "simulator", "rotamo-fleet-api rotamo-payments-api fleet.telemetry.ingest payments.webhooks.write", "fleet.telemetry.ingest payments.webhooks.write", "rotamo-fleet-api rotamo-payments-api" }
     };
 
     [Theory]
     [MemberData(nameof(GrantedTokens))]
-    public async Task GetToken_ShouldContainOnlyTheGrantedScopesAndTheTargetAudience(
+    public async Task GetToken_ShouldContainOnlyTheRequestedScopesAndAudience(
         string client,
+        string requested,
         string expectedScopes,
         string expectedAudiences)
     {
-        var requested = expectedScopes.Length == 0 ? null : expectedScopes;
-
         var token = await keycloakFixture.GetTokenAsync(client, requested);
 
         token.AuthorizedParty.ShouldBe($"rotamo-{client}");
-        token.Scopes.ShouldBe(expectedScopes.Split(' ', StringSplitOptions.RemoveEmptyEntries), ignoreOrder: true);
-        token.Audiences.ShouldBe(expectedAudiences.Split(' ', StringSplitOptions.RemoveEmptyEntries), ignoreOrder: true);
+        token.Scopes.ShouldBe(expectedScopes.Split(' '), ignoreOrder: true);
+        token.Audiences.ShouldBe(expectedAudiences.Split(' '), ignoreOrder: true);
     }
 
-    [Fact]
-    public async Task GetToken_WhenNoScopeIsRequested_ShouldContainNoPermissionScope()
+    [Theory]
+    [InlineData("rides")]
+    [InlineData("payments")]
+    [InlineData("simulator")]
+    [InlineData("accounts")]
+    [InlineData("fleet")]
+    [InlineData("billing")]
+    public async Task GetToken_WhenNothingIsRequested_ShouldContainNoScopeAndNoAudience(string client)
     {
-        var token = await keycloakFixture.GetTokenAsync("rides", scopes: null);
+        var token = await keycloakFixture.GetTokenAsync(client, scopes: null);
 
         token.Scopes.ShouldBeEmpty();
-        token.Audiences.ShouldBe(["rotamo-fleet-api"]);
+        token.Audiences.ShouldBeEmpty();
     }
 
     [Theory]
     [InlineData("rides", "payments.webhooks.write")]
     [InlineData("rides", "accounts.contacts.read")]
+    [InlineData("rides", "rotamo-payments-api")]
     [InlineData("payments", "fleet.reservations.write")]
+    [InlineData("payments", "rotamo-fleet-api")]
     [InlineData("simulator", "fleet.reservations.write")]
+    [InlineData("simulator", "rotamo-accounts-api")]
     [InlineData("fleet", "fleet.reservations.write")]
-    public async Task GetToken_WhenAScopeIsNotGranted_ShouldBeRefused(
+    [InlineData("fleet", "rotamo-accounts-api")]
+    [InlineData("billing", "rotamo-payments-api")]
+    public async Task GetToken_WhenAScopeOrAudienceIsNotGranted_ShouldBeRefused(
         string client,
         string scope)
     {

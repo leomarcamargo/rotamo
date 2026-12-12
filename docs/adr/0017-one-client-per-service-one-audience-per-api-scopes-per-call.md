@@ -18,10 +18,11 @@ plain configuration: client scopes, audience mappers and optional scopes.
 
 We will register one confidential client per microservice (`rotamo-<service>`) that uses the client credentials flow,
 so the `azp` claim names the caller. Each API has its own audience (`rotamo-<api>-api`), added by a client scope with an
-audience mapper, and an API accepts only tokens issued for it. Permissions between services are optional client scopes
-named `<api>.<resource>.<action>`. A client is allowed only the scopes it needs and has to ask for them in each token
-request. Users sign in through two separate clients, the back office and Scalar, with the authorization code flow and
-PKCE.
+audience mapper, and an API accepts only tokens issued for it. Permissions between services are client scopes named
+`<api>.<resource>.<action>`. A client is allowed only the audiences and scopes it needs, all of them optional, and has
+to ask for the ones a call needs in each token request. A request with no scope gets a
+token with no audience. Users sign in through two separate clients, the back office and Scalar, with the authorization
+code flow and PKCE.
 
 The secret of each client is an Aspire parameter. The realm import and the OpenBao seed read the same value, so a
 service finds in OpenBao what Keycloak expects. The realm file holds only placeholders, and the development values live

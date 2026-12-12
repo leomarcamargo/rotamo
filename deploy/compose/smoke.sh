@@ -53,7 +53,7 @@ token=$(curl --fail --silent --show-error \
   --data grant_type=client_credentials \
   --data client_id=rotamo-rides \
   --data client_secret="$(setting KEYCLOAK_CLIENT_RIDES_SECRET)" \
-  --data-urlencode 'scope=fleet.reservations.write fleet.telemetry.read' |
+  --data-urlencode 'scope=rotamo-fleet-api fleet.reservations.write fleet.telemetry.read' |
   sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
 
 payload=$(cut -d. -f2 <<<"$token" | tr '_-' '/+')
