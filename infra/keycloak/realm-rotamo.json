@@ -7,9 +7,18 @@
   "duplicateEmailsAllowed": false,
   "roles": {
     "realm": [
-      { "name": "rider", "description": "Person who rents vehicles." },
-      { "name": "fleet-operator", "description": "Operator who manages the fleet in the backoffice." },
-      { "name": "admin", "description": "Administrator of the platform." }
+      {
+        "name": "rider",
+        "description": "Person who rents vehicles."
+      },
+      {
+        "name": "fleet-operator",
+        "description": "Operator who manages the fleet in the backoffice."
+      },
+      {
+        "name": "admin",
+        "description": "Administrator of the platform."
+      }
     ]
   },
   "users": [
@@ -20,8 +29,16 @@
       "lastName": "Rider",
       "enabled": true,
       "emailVerified": true,
-      "credentials": [ { "type": "password", "value": "Rider#Dev1", "temporary": false } ],
-      "realmRoles": [ "rider" ]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Rider#Dev1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "rider"
+      ]
     },
     {
       "username": "operator@demo",
@@ -30,24 +47,380 @@
       "lastName": "Operator",
       "enabled": true,
       "emailVerified": true,
-      "credentials": [ { "type": "password", "value": "Operator#Dev1", "temporary": false } ],
-      "realmRoles": [ "fleet-operator" ]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Operator#Dev1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "fleet-operator"
+      ]
     }
   ],
   "clients": [
     {
-      "clientId": "rotamo-test",
-      "name": "Rotamo test client",
-      "description": "Development-only client for the client credentials flow. Replaced by per-service clients in stage 2.",
+      "clientId": "rotamo-accounts",
+      "name": "Rotamo accounts",
+      "description": "Identity of the accounts service (client credentials).",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "rotamo-test-dev-secret",
+      "secret": "${KEYCLOAK_CLIENT_ACCOUNTS_SECRET}",
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": true
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "rotamo-fleet",
+      "name": "Rotamo fleet",
+      "description": "Identity of the fleet service (client credentials).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_FLEET_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "rotamo-rides",
+      "name": "Rotamo rides",
+      "description": "Identity of the rides service (client credentials).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_RIDES_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "rotamo-fleet-api",
+        "fleet.reservations.write",
+        "fleet.telemetry.read"
+      ]
+    },
+    {
+      "clientId": "rotamo-billing",
+      "name": "Rotamo billing",
+      "description": "Identity of the billing service (client credentials).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_BILLING_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "rotamo-payments",
+      "name": "Rotamo payments",
+      "description": "Identity of the payments service (client credentials).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_PAYMENTS_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "rotamo-accounts-api",
+        "accounts.payment-methods.read"
+      ]
+    },
+    {
+      "clientId": "rotamo-notifications",
+      "name": "Rotamo notifications",
+      "description": "Identity of the notifications service (client credentials).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_NOTIFICATIONS_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "rotamo-accounts-api",
+        "accounts.contacts.read"
+      ]
+    },
+    {
+      "clientId": "rotamo-simulator",
+      "name": "Rotamo simulator",
+      "description": "Identity of the simulator service (client credentials).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_SIMULATOR_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [],
+      "optionalClientScopes": [
+        "rotamo-fleet-api",
+        "rotamo-payments-api",
+        "fleet.telemetry.ingest",
+        "payments.webhooks.write"
+      ]
+    },
+    {
+      "clientId": "rotamo-backoffice",
+      "name": "Rotamo back office",
+      "description": "Back office, authorization code with PKCE.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_BACKOFFICE_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:5100",
+      "redirectUris": [
+        "http://localhost:5100/signin-oidc"
+      ],
+      "webOrigins": [
+        "http://localhost:5100"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "roles",
+        "rotamo-accounts-api",
+        "rotamo-fleet-api",
+        "rotamo-rides-api",
+        "rotamo-billing-api"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
+      ]
+    },
+    {
+      "clientId": "rotamo-scalar",
+      "name": "Rotamo Scalar",
+      "description": "API reference client, authorization code with PKCE.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:5000",
+      "redirectUris": [
+        "http://localhost:5000/scalar/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "roles",
+        "rotamo-accounts-api",
+        "rotamo-fleet-api",
+        "rotamo-rides-api",
+        "rotamo-billing-api",
+        "rotamo-payments-api"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "rotamo-accounts-api",
+      "description": "Audience of the accounts API.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "rotamo-accounts-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rotamo-fleet-api",
+      "description": "Audience of the fleet API.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "rotamo-fleet-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rotamo-rides-api",
+      "description": "Audience of the rides API.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "rotamo-rides-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rotamo-billing-api",
+      "description": "Audience of the billing API.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "rotamo-billing-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rotamo-payments-api",
+      "description": "Audience of the payments API.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "rotamo-payments-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "fleet.reservations.write",
+      "description": "Permission fleet.reservations.write.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "fleet.telemetry.read",
+      "description": "Permission fleet.telemetry.read.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "accounts.payment-methods.read",
+      "description": "Permission accounts.payment-methods.read.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "accounts.contacts.read",
+      "description": "Permission accounts.contacts.read.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "fleet.telemetry.ingest",
+      "description": "Permission fleet.telemetry.ingest.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "payments.webhooks.write",
+      "description": "Permission payments.webhooks.write.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     }
   ]
 }

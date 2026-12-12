@@ -55,14 +55,17 @@ try {
             -Uri 'http://localhost:18080/realms/rotamo/protocol/openid-connect/token' `
             -Body @{
             grant_type    = 'client_credentials'
-            client_id     = 'rotamo-test'
-            client_secret = 'rotamo-test-dev-secret'
+            client_id     = 'rotamo-rides'
+            client_secret = $settings.KEYCLOAK_CLIENT_RIDES_SECRET
+            scope         = 'rotamo-fleet-api fleet.reservations.write fleet.telemetry.read'
         }).access_token
 
     $payload = $token.Split('.')[1].Replace('-', '+').Replace('_', '/')
     $payload = $payload.PadRight($payload.Length + (4 - $payload.Length % 4) % 4, '=')
     $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
     Assert-Equal 'Keycloak token issuer' 'http://localhost:18080/realms/rotamo' $claims.iss
+    Assert-Equal 'Keycloak token audience' 'rotamo-fleet-api' $claims.aud
+    Assert-Equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' (($claims.scope -split ' ' | Sort-Object) -join ' ')
 
     foreach ($service in @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }) {
         $status = (Invoke-WebRequest -Uri "http://localhost:$($service.Port)/health").StatusCode
@@ -72,6 +75,10 @@ try {
     $secret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/sample/example' `
         -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }
     Assert-Equal 'OpenBao seed secret' 'fake-development-key' $secret.data.data.'api-key'
+
+    $clientSecret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/rides/keycloak' `
+        -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }
+    Assert-Equal 'OpenBao rides client secret' $settings.KEYCLOAK_CLIENT_RIDES_SECRET $clientSecret.data.data.'client-secret'
 
     Write-Host 'Smoke test passed.'
 }

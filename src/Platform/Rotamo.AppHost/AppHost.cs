@@ -97,12 +97,22 @@ if (profile.Includes(AppHostResource.MailPit))
 //
 // KC_HOSTNAME fixes the public issuer, while the backchannel stays dynamic so services in containers can reach
 // Keycloak by its internal address. The management endpoint (host port 19000) serves the health checks.
+// Every client of the Keycloak realm has a secret parameter. The same value goes into the realm import (placeholders in
+// realm-rotamo.json) and into the OpenBao seed (secret/rotamo/<client>/keycloak), so a service reads from OpenBao
+// exactly what Keycloak expects.
+var clientSecrets = new Dictionary<string, IResourceBuilder<ParameterResource>>();
+
+foreach (var client in new[] { "accounts", "fleet", "rides", "billing", "payments", "notifications", "simulator", "backoffice" })
+{
+    clientSecrets.Add(client, builder.AddParameter($"keycloak-client-{client}-secret", secret: true));
+}
+
 if (profile.Includes(AppHostResource.Keycloak))
 {
     var keycloakAdminUser = builder.AddParameter("keycloak-admin-user", secret: true);
     var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", secret: true);
 
-    builder.AddDockerfile("keycloak", "../../../infra/keycloak")
+    var keycloak = builder.AddDockerfile("keycloak", "../../../infra/keycloak")
         .WithHttpEndpoint(port: 18080, targetPort: 8080, name: "http")
         .WithHttpEndpoint(port: 19000, targetPort: 9000, name: "management")
         .WithArgs("start-dev", "--import-realm")
@@ -111,25 +121,37 @@ if (profile.Includes(AppHostResource.Keycloak))
         .WithEnvironment("KC_HEALTH_ENABLED", "true")
         .WithEnvironment("KC_HOSTNAME", "http://localhost:18080")
         .WithEnvironment("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true")
-        .WithHttpHealthCheck("/health/ready", endpointName: "management")
-        .PublishToCompose(
-            ComposeHealthchecks.Keycloak,
-            ["18080:8080", "19000:9000"],
-            service => service.Build = new Build { Context = "../../infra/keycloak" });
+        .WithHttpHealthCheck("/health/ready", endpointName: "management");
+
+    foreach (var (client, secret) in clientSecrets)
+    {
+        keycloak.WithEnvironment($"KEYCLOAK_CLIENT_{client.ToUpperInvariant()}_SECRET", secret);
+    }
+
+    keycloak.PublishToCompose(
+        ComposeHealthchecks.Keycloak,
+        ["18080:8080", "19000:9000"],
+        service => service.Build = new Build { Context = "../../infra/keycloak" });
 }
 
 if (profile.Includes(AppHostResource.OpenBao))
 {
     var openBaoRootToken = builder.AddParameter("openbao-root-token", secret: true);
 
-    builder.AddDockerfile("openbao", "../../../infra/openbao")
+    var openBao = builder.AddDockerfile("openbao", "../../../infra/openbao")
         .WithHttpEndpoint(port: 8200, targetPort: 8200, name: "http")
         .WithEnvironment("BAO_DEV_ROOT_TOKEN_ID", openBaoRootToken)
-        .WithHttpHealthCheck("/v1/sys/health")
-        .PublishToCompose(
-            ComposeHealthchecks.OpenBao,
-            ["8200:8200"],
-            service => service.Build = new Build { Context = "../../infra/openbao" });
+        .WithHttpHealthCheck("/v1/sys/health");
+
+    foreach (var (client, secret) in clientSecrets)
+    {
+        openBao.WithEnvironment($"KEYCLOAK_CLIENT_{client.ToUpperInvariant()}_SECRET", secret);
+    }
+
+    openBao.PublishToCompose(
+        ComposeHealthchecks.OpenBao,
+        ["8200:8200"],
+        service => service.Build = new Build { Context = "../../infra/openbao" });
 }
 
 // Rotamo.Setup runs once per start and exits: it creates one database and one SQL login per service, applies the
