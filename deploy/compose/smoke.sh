@@ -51,14 +51,21 @@ trap cleanup EXIT
 token=$(curl --fail --silent --show-error \
   http://localhost:18080/realms/rotamo/protocol/openid-connect/token \
   --data grant_type=client_credentials \
-  --data client_id=rotamo-test \
-  --data client_secret=rotamo-test-dev-secret |
+  --data client_id=rotamo-rides \
+  --data client_secret="$(setting KEYCLOAK_CLIENT_RIDES_SECRET)" \
+  --data-urlencode 'scope=fleet.reservations.write fleet.telemetry.read' |
   sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
 
 payload=$(cut -d. -f2 <<<"$token" | tr '_-' '/+')
 while ((${#payload} % 4)); do payload+='='; done
 issuer=$(base64 --decode <<<"$payload" | sed -n 's/.*"iss":"\([^"]*\)".*/\1/p')
 assert_equal 'Keycloak token issuer' http://localhost:18080/realms/rotamo "$issuer"
+
+claims=$(base64 --decode <<<"$payload")
+audience=$(sed -n 's/.*"aud":"\([^"]*\)".*/\1/p' <<<"$claims")
+assert_equal 'Keycloak token audience' rotamo-fleet-api "$audience"
+scopes=$(sed -n 's/.*"scope":"\([^"]*\)".*/\1/p' <<<"$claims" | tr ' ' '\n' | sort | paste -sd' ' -)
+assert_equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' "$scopes"
 
 for service in fleet:5102 rides:5103; do
   status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:${service#*:}/health")
@@ -70,5 +77,11 @@ api_key=$(curl --fail --silent --show-error \
   http://localhost:8200/v1/secret/data/rotamo/sample/example |
   sed -n 's/.*"api-key":"\([^"]*\)".*/\1/p')
 assert_equal 'OpenBao seed secret' fake-development-key "$api_key"
+
+rides_secret=$(curl --fail --silent --show-error \
+  --header "X-Vault-Token: $(setting OPENBAO_ROOT_TOKEN)" \
+  http://localhost:8200/v1/secret/data/rotamo/rides/keycloak |
+  sed -n 's/.*"client-secret":"\([^"]*\)".*/\1/p')
+assert_equal 'OpenBao rides client secret' "$(setting KEYCLOAK_CLIENT_RIDES_SECRET)" "$rides_secret"
 
 echo 'Smoke test passed.'

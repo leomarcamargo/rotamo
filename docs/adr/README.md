@@ -14,7 +14,7 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0004](0004-permissive-open-source-libraries-only.md) | Accept only permissive open source libraries, with documented infrastructure exceptions | Accepted | | 0005, 0007, 0010, 0014 |
 | [0005](0005-one-database-and-login-per-service.md) | Keep one SQL Server database and login per service | Accepted | 0001, 0004 | 0008, 0013 |
 | [0006](0006-aspire-as-the-source-of-truth-for-compose.md) | Use Aspire as the single source of truth and generate the Compose file | Accepted | 0003 | 0007, 0009 |
-| [0007](0007-keycloak-project-image-and-public-issuer.md) | Run Keycloak from a project image with a versioned realm and a public issuer | Accepted | 0004, 0006 | |
+| [0007](0007-keycloak-project-image-and-public-issuer.md) | Run Keycloak from a project image with a versioned realm and a public issuer | Accepted | 0004, 0006 | 0017 |
 | [0008](0008-one-shot-setup-project.md) | Run setup tasks in a one-shot Setup project | Accepted | 0005 | 0009 |
 | [0009](0009-run-profiles-and-topology-declared-up-front.md) | Run a subset of services with AppHost profiles and declare the broker topology up front | Accepted | 0002, 0006, 0008 | |
 | [0010](0010-xunit-v3-testing-platform-and-testcontainers.md) | Adopt xUnit v3, Microsoft Testing Platform and Testcontainers | Accepted | 0004 | 0015 |
@@ -24,3 +24,4 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0014](0014-cqrs-with-mediator-fluentvalidation-and-manual-mapping.md) | Use CQRS with Mediator, validate commands with FluentValidation and map by hand | Accepted | 0004 | |
 | [0015](0015-clients-of-external-apis-live-in-the-application.md) | Keep the client of each external API in a Clients folder of the Application, behind an interface | Accepted | 0001, 0014 | |
 | [0016](0016-start-rides-without-locks-when-redis-fails.md) | Start rides without locks when Redis fails | Accepted | 0012 | |
+| [0017](0017-one-client-per-service-one-audience-per-api-scopes-per-call.md) | Give each microservice its own client id, each API its own audience, and grant scopes per call | Accepted | 0004, 0007 | |

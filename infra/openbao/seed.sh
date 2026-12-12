@@ -1,6 +1,7 @@
 #!/bin/sh
-# Seeds a fresh OpenBao dev server: KV v2 at secret/, a sample policy and AppRole, and one fake secret.
-# Safe to run more than once. The real per-service policies and AppRoles arrive in stage 2.
+# Seeds a fresh OpenBao dev server: KV v2 at secret/, a sample policy and AppRole, one fake secret and the Keycloak client
+# secret of each client at secret/rotamo/<client>/keycloak. The values come from the same Aspire parameters that the
+# Keycloak realm import uses. Safe to run more than once. The per-service policies and AppRoles arrive in #23.
 set -eu
 
 export BAO_ADDR="${BAO_ADDR:-http://127.0.0.1:8200}"
@@ -36,5 +37,14 @@ bao write auth/approle/role/rotamo-sample \
 bao kv put secret/rotamo/sample/example \
   api-key=fake-development-key \
   note="Fictitious secret seeded for local development"
+
+for client in accounts fleet rides billing payments notifications simulator backoffice; do
+  variable="KEYCLOAK_CLIENT_$(echo "${client}" | tr '[:lower:]' '[:upper:]')_SECRET"
+  eval "client_secret=\"\${${variable}:?${variable} must be set}\""
+
+  bao kv put "secret/rotamo/${client}/keycloak" \
+    client-id="rotamo-${client}" \
+    client-secret="${client_secret}"
+done
 
 echo "OpenBao seed complete"

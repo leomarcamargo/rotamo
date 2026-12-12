@@ -17,6 +17,7 @@
     <Project Path="src/Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
     <Project Path="src/Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
     <Project Path="tests/Platform/Rotamo.Setup.Tests/Rotamo.Setup.Tests.csproj" />
+    <Project Path="tests/Platform/Rotamo.Keycloak.IntegrationTests/Rotamo.Keycloak.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Services/" />
   <Folder Name="/Services/Fleet/">

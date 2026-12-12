@@ -179,6 +179,14 @@ developer machine.
 | `keycloak-admin-user` | `admin` |
 | `keycloak-admin-password` | `Admin#Dev1` |
 | `openbao-root-token` | `rotamo-dev-root-token` |
+| `keycloak-client-accounts-secret` | `rotamo-accounts-dev-secret` |
+| `keycloak-client-fleet-secret` | `rotamo-fleet-dev-secret` |
+| `keycloak-client-rides-secret` | `rotamo-rides-dev-secret` |
+| `keycloak-client-billing-secret` | `rotamo-billing-dev-secret` |
+| `keycloak-client-payments-secret` | `rotamo-payments-dev-secret` |
+| `keycloak-client-notifications-secret` | `rotamo-notifications-dev-secret` |
+| `keycloak-client-simulator-secret` | `rotamo-simulator-dev-secret` |
+| `keycloak-client-backoffice-secret` | `rotamo-backoffice-dev-secret` |
 
 They come from `src/Platform/Rotamo.AppHost/appsettings.Development.json`. A value in the AppHost user secrets wins:
 
@@ -223,24 +231,41 @@ Admin console: <http://localhost:18080> (user and password from the parameters a
 | `rider@demo` | `Rider#Dev1` | `rider` |
 | `operator@demo` | `Operator#Dev1` | `fleet-operator` |
 
-| Client | Secret | Flow |
-|---|---|---|
-| `rotamo-test` | `rotamo-test-dev-secret` | client credentials |
+Service clients use the client credentials flow. Their secret is the `keycloak-client-<name>-secret` parameter, which
+also goes into OpenBao at `secret/rotamo/<name>/keycloak`. A client gets a token only for the scopes in the table, and
+the audience of the API it calls. Asking for another scope fails with `invalid_scope`.
 
-Get a token with the test client:
+| Client | Audience | Optional scopes |
+|---|---|---|
+| `rotamo-rides` | `rotamo-fleet-api` | `fleet.reservations.write`, `fleet.telemetry.read` |
+| `rotamo-payments` | `rotamo-accounts-api` | `accounts.payment-methods.read` |
+| `rotamo-notifications` | `rotamo-accounts-api` | `accounts.contacts.read` |
+| `rotamo-simulator` | `rotamo-fleet-api`, `rotamo-payments-api` | `fleet.telemetry.ingest`, `payments.webhooks.write` |
+| `rotamo-accounts`, `rotamo-fleet`, `rotamo-billing` | none | none |
+
+User clients use the authorization code flow with PKCE and receive the audience of every API they use:
+
+| Client | Type | Redirect URI |
+|---|---|---|
+| `rotamo-backoffice` | confidential (secret `keycloak-client-backoffice-secret`) | `http://localhost:5100/signin-oidc` |
+| `rotamo-scalar` | public | `http://localhost:5000/scalar/*` |
+
+Get a token as Rides:
 
 ```shell
-curl --data grant_type=client_credentials --data client_id=rotamo-test --data client_secret=rotamo-test-dev-secret http://localhost:18080/realms/rotamo/protocol/openid-connect/token
+curl --data grant_type=client_credentials --data client_id=rotamo-rides --data client_secret=rotamo-rides-dev-secret --data-urlencode "scope=fleet.reservations.write fleet.telemetry.read" http://localhost:18080/realms/rotamo/protocol/openid-connect/token
 ```
 
 The realm is imported from `infra/keycloak/realm-rotamo.json` on every start and Keycloak keeps no volume, so changes
-made in the console are lost on restart. Edit the JSON file instead. Stage 2 replaces this minimal realm.
+made in the console are lost on restart. Edit the JSON file instead. Client secrets are `${KEYCLOAK_CLIENT_<NAME>_SECRET}` placeholders that Keycloak fills from
+its environment, so the file holds no secret.
 
 ### OpenBao
 
 UI and API: <http://localhost:8200>, logging in with the `openbao-root-token` value. The server runs in dev mode
 (in-memory, unsealed) and `infra/openbao/seed.sh` runs on every start. It enables KV v2 at `secret/`, writes the
-policy and AppRole `rotamo-sample`, and stores a fictitious secret:
+policy and AppRole `rotamo-sample`, stores a fictitious secret and the Keycloak client secret of each client at
+`secret/rotamo/<name>/keycloak`:
 
 ```shell
 curl --header "X-Vault-Token: rotamo-dev-root-token" http://localhost:8200/v1/secret/data/rotamo/sample/example
