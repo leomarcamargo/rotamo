@@ -243,8 +243,9 @@ services:
       Setup__Logins__billing__Password: "${SQL_LOGIN_BILLING_PASSWORD}"
       Setup__Logins__payments__Password: "${SQL_LOGIN_PAYMENTS_PASSWORD}"
       Setup__Logins__notifications__Password: "${SQL_LOGIN_NOTIFICATIONS_PASSWORD}"
-      Setup__ActiveServices__0: "fleet"
-      Setup__ActiveServices__1: "rides"
+      Setup__ActiveServices__0: "accounts"
+      Setup__ActiveServices__1: "fleet"
+      Setup__ActiveServices__2: "rides"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
       OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
       OTEL_SERVICE_NAME: "setup"
@@ -255,6 +256,53 @@ services:
         condition: "service_healthy"
     networks:
       - "aspire"
+  accounts:
+    image: "${ACCOUNTS_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${ACCOUNTS_PORT}"
+      ConnectionStrings__accounts-db: "Server=sql,1433;Database=accounts-db;User ID=accounts;Password=${SQL_LOGIN_ACCOUNTS_PASSWORD};TrustServerCertificate=true"
+      ConnectionStrings__accounts_db: "Server=sql,1433;Database=accounts-db;User ID=accounts;Password=${SQL_LOGIN_ACCOUNTS_PASSWORD};TrustServerCertificate=true"
+      ConnectionStrings__blobs: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://storage:10000/devstoreaccount1;"
+      Photos__PublicBlobEndpoint: "http://localhost:10000"
+      Vault__Enabled: "true"
+      Vault__Address: "http://openbao:8200"
+      Vault__RoleId: "rotamo-accounts"
+      Vault__SecretId: "${OPENBAO_APPROLE_ACCOUNTS_SECRET_ID}"
+      Vault__Paths__0: "rotamo/accounts/keycloak"
+      Authentication__ValidIssuer: "http://localhost:18080/realms/rotamo"
+      Authentication__RequireHttpsMetadata: "false"
+      Authentication__MetadataAddress: "http://keycloak:8080/realms/rotamo/.well-known/openid-configuration"
+      Keycloak__TokenEndpoint: "http://keycloak:8080/realms/rotamo/protocol/openid-connect/token"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "accounts"
+    ports:
+      - "127.0.0.1:5101:${ACCOUNTS_PORT}"
+    expose:
+      - "${ACCOUNTS_PORT}"
+    depends_on:
+      keycloak:
+        condition: "service_healthy"
+      setup:
+        condition: "service_completed_successfully"
+      openbao:
+        condition: "service_healthy"
+      storage:
+        condition: "service_healthy"
+    networks:
+      - "aspire"
+    healthcheck:
+      test:
+        - "CMD"
+        - "bash"
+        - "-c"
+        - "exec 3<>/dev/tcp/127.0.0.1/${ACCOUNTS_PORT} && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"
+      interval: "5s"
+      timeout: "5s"
+      retries: 30
+      start_period: "10s"
   fleet:
     image: "${FLEET_IMAGE}"
     environment:
@@ -314,6 +362,9 @@ services:
       FLEET_HTTP: "http://fleet:${FLEET_PORT}"
       services__fleet__http__0: "http://fleet:${FLEET_PORT}"
       FLEET_HTTPS: "https://fleet:${FLEET_PORT}"
+      ACCOUNTS_HTTP: "http://accounts:${ACCOUNTS_PORT}"
+      services__accounts__http__0: "http://accounts:${ACCOUNTS_PORT}"
+      ACCOUNTS_HTTPS: "https://accounts:${ACCOUNTS_PORT}"
       Vault__Enabled: "true"
       Vault__Address: "http://openbao:8200"
       Vault__RoleId: "rotamo-rides"
@@ -340,6 +391,8 @@ services:
       redis:
         condition: "service_healthy"
       fleet:
+        condition: "service_healthy"
+      accounts:
         condition: "service_healthy"
     networks:
       - "aspire"

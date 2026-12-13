@@ -16,7 +16,7 @@ public sealed class RideConcurrencyTests(RidesApiFactory ridesApiFactory) : ICla
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task StartRide_WhenManyRidersStartTheSameVehicleAtOnce_ShouldCreateExactlyOneActiveRide()
+    public async Task StartRide_WhenManyAccountsStartTheSameVehicleAtOnce_ShouldCreateExactlyOneActiveRide()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var starts = Enumerable.Range(0, ParallelStarts).Select(_ => (vehicleId, Guid.NewGuid())).ToArray();
@@ -30,17 +30,17 @@ public sealed class RideConcurrencyTests(RidesApiFactory ridesApiFactory) : ICla
     }
 
     [Fact]
-    public async Task StartRide_WhenOneRiderStartsManyVehiclesAtOnce_ShouldCreateExactlyOneActiveRide()
+    public async Task StartRide_WhenOneAccountStartsManyVehiclesAtOnce_ShouldCreateExactlyOneActiveRide()
     {
-        var riderId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
         var vehicleIds = Enumerable.Range(0, ParallelStarts).Select(_ => ridesApiFactory.FleetHandler.AddVehicle()).ToArray();
-        var starts = vehicleIds.Select(vehicleId => (vehicleId, riderId)).ToArray();
+        var starts = vehicleIds.Select(vehicleId => (vehicleId, accountId)).ToArray();
 
         var statusCodes = await RideLoad.StartAllAsync(_httpClient, starts, Cancellation);
 
         statusCodes.Count(code => code == HttpStatusCode.Created).ShouldBe(1);
         statusCodes.Count(code => code == HttpStatusCode.Conflict).ShouldBe(ParallelStarts - 1);
-        (await RideLoad.CountActiveAsync(ridesApiFactory, null, riderId, Cancellation)).ShouldBe(1);
+        (await RideLoad.CountActiveAsync(ridesApiFactory, null, accountId, Cancellation)).ShouldBe(1);
 
         // Every refused start gave its vehicle back, so only the vehicle of the winner is held.
         var heldVehicles = vehicleIds.Count(vehicleId => ridesApiFactory.FleetHandler.StatusOf(vehicleId) != "Available");

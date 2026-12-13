@@ -19,7 +19,7 @@ public sealed class GetRideByIdQueryHandler(IRideRepository rideRepository)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var ride = await rideRepository.GetByIdAsync(request.Id, request.RiderId, cancellationToken)
+        var ride = await rideRepository.GetByIdAsync(request.Id, request.AccountId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
         return ride.ToDto();

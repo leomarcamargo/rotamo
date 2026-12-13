@@ -15,12 +15,15 @@ internal static class RunProfiles
 
     private static readonly Dictionary<string, ServiceDependencies> _dependencies = new()
     {
+        ["accounts"] = new ServiceDependencies(
+            Resources: [AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
+            Calls: []),
         ["fleet"] = new ServiceDependencies(
             Resources: [AppHostResource.Redis, AppHostResource.Keycloak, AppHostResource.OpenBao],
             Calls: []),
         ["rides"] = new ServiceDependencies(
             Resources: [AppHostResource.Redis, AppHostResource.Keycloak, AppHostResource.OpenBao],
-            Calls: ["fleet"]),
+            Calls: ["fleet", "accounts"]),
     };
 
     private static readonly Dictionary<string, ProfileDefinition> _definitions = new(StringComparer.OrdinalIgnoreCase)
@@ -28,6 +31,9 @@ internal static class RunProfiles
         [All] = new ProfileDefinition(
             Services: [.. _dependencies.Keys],
             AdditionalResources: Enum.GetValues<AppHostResource>()),
+        ["accounts"] = new ProfileDefinition(
+            Services: ["accounts"],
+            AdditionalResources: []),
         ["fleet"] = new ProfileDefinition(
             Services: ["fleet"],
             AdditionalResources: [AppHostResource.Storage]),

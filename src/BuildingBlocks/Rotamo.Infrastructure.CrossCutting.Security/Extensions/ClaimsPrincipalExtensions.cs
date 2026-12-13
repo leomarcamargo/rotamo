@@ -16,4 +16,24 @@ public static class ClaimsPrincipalExtensions
         var subject = user.FindFirst(SecurityClaimTypes.Subject)?.Value;
         return Guid.TryParse(subject, out var subjectId) ? subjectId : Guid.Empty;
     }
+
+    /// <summary>Gets the display name of the caller from the <c>name</c> claim.</summary>
+    /// <param name="user">The caller.</param>
+    /// <returns>The name, or an empty text when the token has none.</returns>
+    public static string GetName(this ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        return user.FindFirst(SecurityClaimTypes.Name)?.Value ?? string.Empty;
+    }
+
+    /// <summary>Gets the e-mail address of the caller from the <c>email</c> claim.</summary>
+    /// <param name="user">The caller.</param>
+    /// <returns>The e-mail, or an empty text when the token has none.</returns>
+    public static string GetEmail(this ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        return user.FindFirst(SecurityClaimTypes.Email)?.Value ?? string.Empty;
+    }
 }

@@ -16,6 +16,8 @@ public sealed class StartRideCommandHandlerTests
 {
     private readonly FakeRideRepository _fakeRideRepository = new();
     private readonly FakeVehicleReleaseService _fakeVehicleReleaseService = new();
+    private readonly FakeAccountsClient _fakeAccountsClient = new();
+    private readonly FakeFleetClient _fakeFleetClient = new();
     private readonly StartRideCommandHandler _startRideCommandHandler;
     private readonly StartRideCommand _command = new(Guid.CreateVersion7(), Guid.CreateVersion7());
 
@@ -29,7 +31,8 @@ public sealed class StartRideCommandHandlerTests
 
         _startRideCommandHandler = new StartRideCommandHandler(
             _fakeRideRepository,
-            new FakeFleetClient(),
+            _fakeAccountsClient,
+            _fakeFleetClient,
             rideStartLock,
             TimeProvider.System,
             _fakeVehicleReleaseService);
@@ -44,6 +47,27 @@ public sealed class StartRideCommandHandlerTests
 
         ride.Status.ShouldBe(RideStatus.InProgress);
         _fakeVehicleReleaseService.Releases.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheAccountIsBlocked_ShouldRefuseWithoutReservingTheVehicle()
+    {
+        _fakeAccountsClient.Blocked = true;
+
+        await Should.ThrowAsync<ForbiddenException>(() => _startRideCommandHandler.Handle(_command, Cancellation).AsTask());
+
+        _fakeRideRepository.Stored.ShouldBeEmpty();
+        _fakeFleetClient.Reservations.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Handle_WhenAccountsDoesNotAnswer_ShouldRefuseInsteadOfStartingTheRide()
+    {
+        _fakeAccountsClient.Failure = new DependencyUnavailableException("Accounts is down");
+
+        await Should.ThrowAsync<DependencyUnavailableException>(() => _startRideCommandHandler.Handle(_command, Cancellation).AsTask());
+
+        _fakeRideRepository.Stored.ShouldBeEmpty();
     }
 
     [Fact]

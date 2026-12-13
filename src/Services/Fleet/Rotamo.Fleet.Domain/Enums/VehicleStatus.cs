@@ -15,6 +15,6 @@ public enum VehicleStatus
     /// <summary>Taken out for maintenance.</summary>
     Maintenance,
 
-    /// <summary>Not offered to riders.</summary>
+    /// <summary>Not offered to users.</summary>
     Unavailable,
 }

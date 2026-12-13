@@ -11,19 +11,19 @@ Rotamo is the evolution of Urbanify, a two-API vehicle rental system.
 
 The latest release, `v0.2 · Single Active Ride`, builds on the platform of `v0.1 · Foundation` (the local
 infrastructure, CI and the project conventions) and delivers the core business rule: **one active ride per vehicle and
-one per rider**. The database holds the rule with filtered unique indexes, and a Redis lock only serializes the starts.
+one per account**. The database holds the rule with filtered unique indexes, and a Redis lock only serializes the starts.
 Fleet reserves vehicles with idempotent reservations that expire, and a ride start reserves the vehicle, stores the ride
 and compensates when something fails. Rides and Fleet validate JWT tokens from Keycloak with the shared security library, and Rides calls Fleet with its own
 token. Messaging, telemetry, billing, payments,
 notifications, the API gateway and the backoffice come in the next releases, tracked in the
-[roadmap](https://github.com/users/leomarcamargo/projects/1). The rider is the `sub` claim of the token.
+[roadmap](https://github.com/users/leomarcamargo/projects/1). The account is the `sub` claim of the token.
 
 ```mermaid
 flowchart LR
     client([Client]) --> rides[Rides API]
     client --> fleet[Fleet API]
     rides -- reserve and release vehicle --> fleet
-    rides -- locks per vehicle and rider --> redis[(Redis)]
+    rides -- locks per vehicle and account --> redis[(Redis)]
     rides --> ridesdb[(rides-db)]
     fleet --> fleetdb[(fleet-db)]
     setup[Rotamo.Setup] -. databases, logins, migrations .-> ridesdb
@@ -84,7 +84,7 @@ FluentValidation, xUnit v3, Shouldly and Testcontainers.
 
 - [Local development](docs/runbook/local-dev.md)
 - [Architecture decisions](docs/adr/README.md)
-- [Fleet](src/Services/Fleet/README.md) and [Rides](src/Services/Rides/README.md)
+- [Accounts](src/Services/Accounts/README.md), [Fleet](src/Services/Fleet/README.md) and [Rides](src/Services/Rides/README.md)
 - [Contributing](CONTRIBUTING.md)
 - [Third-party licenses](docs/licenses.md)
 

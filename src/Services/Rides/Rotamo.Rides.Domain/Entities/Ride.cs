@@ -5,7 +5,7 @@ using Rotamo.Rides.Domain.Enums;
 
 namespace Rotamo.Rides.Domain.Entities;
 
-/// <summary>The use of a vehicle by a rider, from the request to the end.</summary>
+/// <summary>The use of a vehicle by an account, from the request to the end.</summary>
 public sealed class Ride : AuditableEntity, IVersioned
 {
     // Used by Entity Framework.
@@ -19,8 +19,8 @@ public sealed class Ride : AuditableEntity, IVersioned
     /// <summary>The vehicle used.</summary>
     public Guid VehicleId { get; private set; }
 
-    /// <summary>The rider who uses the vehicle.</summary>
-    public Guid RiderId { get; private set; }
+    /// <summary>The account who uses the vehicle.</summary>
+    public Guid AccountId { get; private set; }
 
     /// <summary>The current state.</summary>
     public RideStatus Status { get; private set; }
@@ -43,28 +43,28 @@ public sealed class Ride : AuditableEntity, IVersioned
     /// <inheritdoc />
     public byte[] RowVersion { get; private set; } = [];
 
-    /// <summary>Whether the ride holds its vehicle and its rider: it is pending or in progress.</summary>
+    /// <summary>Whether the ride holds its vehicle and its account: it is pending or in progress.</summary>
     public bool IsActive => Status is RideStatus.Pending or RideStatus.InProgress;
 
     /// <summary>Requests a ride. It is pending until it starts.</summary>
     /// <param name="vehicleId">The vehicle to use.</param>
-    /// <param name="riderId">The rider who uses it.</param>
+    /// <param name="accountId">The account who uses it.</param>
     /// <returns>The new ride.</returns>
     public static Ride Request(
         Guid vehicleId,
-        Guid riderId)
+        Guid accountId)
     {
         if (vehicleId == Guid.Empty)
             throw new ArgumentException("A ride needs a vehicle.", nameof(vehicleId));
 
-        if (riderId == Guid.Empty)
-            throw new ArgumentException("A ride needs a rider.", nameof(riderId));
+        if (accountId == Guid.Empty)
+            throw new ArgumentException("A ride needs an account.", nameof(accountId));
 
         return new Ride
         {
             Id = Guid.CreateVersion7(),
             VehicleId = vehicleId,
-            RiderId = riderId,
+            AccountId = accountId,
             Status = RideStatus.Pending,
         };
     }

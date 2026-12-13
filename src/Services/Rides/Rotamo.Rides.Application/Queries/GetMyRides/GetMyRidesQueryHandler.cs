@@ -18,8 +18,8 @@ public sealed class GetMyRidesQueryHandler(IRideRepository rideRepository)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var (items, totalCount) = await rideRepository.ListByRiderAsync(
-            request.RiderId,
+        var (items, totalCount) = await rideRepository.ListByAccountAsync(
+            request.AccountId,
             request.Status,
             (request.Page - 1) * request.PageSize,
             request.PageSize,

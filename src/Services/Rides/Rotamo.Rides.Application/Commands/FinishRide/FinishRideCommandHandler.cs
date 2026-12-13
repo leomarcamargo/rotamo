@@ -28,7 +28,7 @@ public sealed class FinishRideCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var ride = await rideRepository.FindByIdAsync(request.Id, request.RiderId, cancellationToken)
+        var ride = await rideRepository.FindByIdAsync(request.Id, request.AccountId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
         // Refuse an ended ride before calling Fleet: Fleet being down must not hide the 409.

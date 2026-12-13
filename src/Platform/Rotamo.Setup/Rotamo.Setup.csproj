@@ -21,6 +21,7 @@
     <!-- Setup is not a service: it references the data project of each one to apply its migrations. -->
     <ProjectReference Include="..\..\Services\Fleet\Rotamo.Fleet.Infrastructure.Data\Rotamo.Fleet.Infrastructure.Data.csproj" />
     <ProjectReference Include="..\..\Services\Rides\Rotamo.Rides.Infrastructure.Data\Rotamo.Rides.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\..\Services\Accounts\Rotamo.Accounts.Infrastructure.Data\Rotamo.Accounts.Infrastructure.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>

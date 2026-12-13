@@ -31,6 +31,21 @@ public static class TestTokenIssuer
         params string[] roles) =>
         ForSubject(subject.ToString(), audience, roles);
 
+    /// <summary>Issues the token of a user with the profile claims that Keycloak adds.</summary>
+    /// <param name="subject">The user id, in the <c>sub</c> claim.</param>
+    /// <param name="audience">The audience of the API the token is for.</param>
+    /// <param name="name">The display name, in the <c>name</c> claim.</param>
+    /// <param name="email">The e-mail address, in the <c>email</c> claim.</param>
+    /// <param name="roles">The realm roles of the user.</param>
+    /// <returns>The access token.</returns>
+    public static string ForProfile(
+        Guid subject,
+        string audience,
+        string name,
+        string email,
+        params string[] roles) =>
+        Create(subject.ToString(), audience, "rotamo-backoffice", scopes: [], roles, name, email);
+
     /// <summary>Issues the token of a user whose subject is any text, for tests of a malformed <c>sub</c>.</summary>
     /// <param name="subject">The <c>sub</c> claim.</param>
     /// <param name="audience">The audience of the API the token is for.</param>
@@ -58,7 +73,9 @@ public static class TestTokenIssuer
         string audience,
         string authorizedParty,
         string[] scopes,
-        string[] roles)
+        string[] roles,
+        string? name = null,
+        string? email = null)
     {
         var claims = new Dictionary<string, object>
         {
@@ -67,6 +84,12 @@ public static class TestTokenIssuer
             [SecurityClaimTypes.Scope] = string.Join(' ', scopes),
             [SecurityClaimTypes.RealmAccess] = new Dictionary<string, object> { ["roles"] = roles },
         };
+
+        if (name is not null)
+            claims[SecurityClaimTypes.Name] = name;
+
+        if (email is not null)
+            claims[SecurityClaimTypes.Email] = email;
 
         var descriptor = new SecurityTokenDescriptor
         {

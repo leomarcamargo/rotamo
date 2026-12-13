@@ -16,7 +16,7 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212001130_RideStateMachineAndActiveIndexes";
+    public override string LastMigrationId => "20261213011636_RenameRiderToAccount";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -31,6 +31,9 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Rotamo.Rides.Domain.Entities.Ride", b =>
             {
                 b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("AccountId")
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<DateTimeOffset>("CreatedAt")
@@ -49,9 +52,6 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal?>("OdometerKm")
                     .HasPrecision(12, 3)
                     .HasColumnType("decimal(12,3)");
-
-                b.Property<Guid>("RiderId")
-                    .HasColumnType("uniqueidentifier");
 
                 b.Property<byte[]>("RowVersion")
                     .IsConcurrencyToken()
@@ -77,7 +77,7 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("VehicleId");
 
-                b.HasIndex(new[] { "RiderId" }, "IX_Rides_RiderId_Active")
+                b.HasIndex(new[] { "AccountId" }, "IX_Rides_AccountId_Active")
                     .IsUnique()
                     .HasFilter("[Status] IN ('Pending', 'InProgress')");
 

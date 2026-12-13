@@ -39,6 +39,7 @@ if ($configExitCode -ne 0 -or $warnings -match 'variable is not set') {
 
 $projects = @(
     'src/Platform/Rotamo.Setup'
+    'src/Services/Accounts/Rotamo.Accounts.API'
     'src/Services/Fleet/Rotamo.Fleet.API'
     'src/Services/Rides/Rotamo.Rides.API'
 )
@@ -67,7 +68,7 @@ try {
     Assert-Equal 'Keycloak token audience' 'rotamo-fleet-api' $claims.aud
     Assert-Equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' (($claims.scope -split ' ' | Sort-Object) -join ' ')
 
-    foreach ($service in @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }) {
+    foreach ($service in @{ Name = 'accounts'; Port = 5101 }, @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }) {
         $status = (Invoke-WebRequest -Uri "http://localhost:$($service.Port)/health").StatusCode
         Assert-Equal "$($service.Name) /health" 200 $status
     }
@@ -79,6 +80,24 @@ try {
     Assert-Equal 'Fleet telemetry without a token' 401 $status
     $status = (Invoke-WebRequest -Uri $telemetry -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
     Assert-Equal 'Fleet telemetry with the token of rides' 404 $status
+
+    # The same for Accounts: Rides reads the status of an account with the audience and the scope of Accounts, and gets
+    # 200 (exists: false) for an account that never opened its profile.
+    $accountsToken = (Invoke-RestMethod -Method Post `
+            -Uri 'http://localhost:18080/realms/rotamo/protocol/openid-connect/token' `
+            -Body @{
+            grant_type    = 'client_credentials'
+            client_id     = 'rotamo-rides'
+            client_secret = $settings.KEYCLOAK_CLIENT_RIDES_SECRET
+            scope         = 'rotamo-accounts-api accounts.status.read'
+        }).access_token
+    $accountStatus = 'http://localhost:5101/api/v1/accounts/00000000-0000-0000-0000-000000000001/status'
+    $status = (Invoke-WebRequest -Uri $accountStatus -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Accounts status without a token' 401 $status
+    $status = (Invoke-WebRequest -Uri $accountStatus -Headers @{ Authorization = "Bearer $accountsToken" } -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Accounts status with the token of rides' 200 $status
+    $status = (Invoke-WebRequest -Uri $accountStatus -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Accounts status with a token for Fleet' 401 $status
 
     $secret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/sample/example' `
         -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }

@@ -5,7 +5,7 @@ namespace Rotamo.Rides.Application.Dtos;
 /// <summary>A ride as returned by the use cases.</summary>
 /// <param name="Id">The identifier.</param>
 /// <param name="VehicleId">The vehicle used.</param>
-/// <param name="RiderId">The rider who uses the vehicle.</param>
+/// <param name="AccountId">The account who uses the vehicle.</param>
 /// <param name="Status">The current status.</param>
 /// <param name="StartedAt">When it started, once in progress.</param>
 /// <param name="FinishedAt">When it was finished, cancelled or failed.</param>
@@ -15,7 +15,7 @@ namespace Rotamo.Rides.Application.Dtos;
 public sealed record RideDto(
     Guid Id,
     Guid VehicleId,
-    Guid RiderId,
+    Guid AccountId,
     RideStatus Status,
     DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt,

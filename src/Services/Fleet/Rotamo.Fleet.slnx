@@ -12,6 +12,10 @@
     <Project Path="../../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
     <Project Path="../../Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Accounts/">
+    <Project Path="../Accounts/Rotamo.Accounts.Domain/Rotamo.Accounts.Domain.csproj" />
+    <Project Path="../Accounts/Rotamo.Accounts.Infrastructure.Data/Rotamo.Accounts.Infrastructure.Data.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Fleet/">
     <Project Path="Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
     <Project Path="Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />

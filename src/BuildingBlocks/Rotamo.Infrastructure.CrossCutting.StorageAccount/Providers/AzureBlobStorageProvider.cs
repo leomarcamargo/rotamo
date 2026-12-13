@@ -62,6 +62,29 @@ public sealed class AzureBlobStorageProvider(
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<StoredObject>> ListAsync(
+        string container,
+        CancellationToken cancellationToken = default)
+    {
+        var objects = new List<StoredObject>();
+        var blobContainerClient = blobServiceClient.GetBlobContainerClient(container);
+
+        try
+        {
+            await foreach (var blob in blobContainerClient.GetBlobsAsync(cancellationToken: cancellationToken))
+            {
+                objects.Add(new StoredObject(blob.Name, blob.Properties.CreatedOn ?? DateTimeOffset.MinValue));
+            }
+        }
+        catch (RequestFailedException exception) when (exception.Status == 404)
+        {
+            return [];
+        }
+
+        return objects;
+    }
+
+    /// <inheritdoc />
     public Uri CreateSignedUrl(
         string container,
         string name,

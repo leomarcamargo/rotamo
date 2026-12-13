@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Mediator.Abstractions" />
+    <PackageReference Include="Mediator.SourceGenerator">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Application.Core\Rotamo.Application.Core.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.Core\Rotamo.Infrastructure.Core.csproj" />
+    <ProjectReference Include="..\Rotamo.Accounts.Domain\Rotamo.Accounts.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Security\Rotamo.Infrastructure.CrossCutting.Security.csproj" />
+  </ItemGroup>
+
+</Project>

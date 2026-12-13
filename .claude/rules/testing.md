@@ -34,7 +34,7 @@ follow `code-organization.md`.
 - Use `TestContext.Current.CancellationToken` for every async call.
 - Assert the outcome (status, stored state), not the internals. Read the database directly when the claim is about
   what was stored.
-- Tests share a class fixture, so each test creates its own data (new vehicle, new rider) and none depends on order.
+- Tests share a class fixture, so each test creates its own data (new vehicle, new account) and none depends on order.
 - Integration tests never depend on a developer's local database or on `aspire run`.
 
 ## Concurrency tests

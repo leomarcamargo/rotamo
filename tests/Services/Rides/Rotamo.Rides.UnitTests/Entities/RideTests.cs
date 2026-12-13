@@ -22,13 +22,13 @@ public sealed class RideTests
     public void Request_ShouldCreateAPendingRide()
     {
         var vehicleId = Guid.NewGuid();
-        var riderId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
 
-        var ride = Ride.Request(vehicleId, riderId);
+        var ride = Ride.Request(vehicleId, accountId);
 
         ride.Id.ShouldNotBe(Guid.Empty);
         ride.VehicleId.ShouldBe(vehicleId);
-        ride.RiderId.ShouldBe(riderId);
+        ride.AccountId.ShouldBe(accountId);
         ride.Status.ShouldBe(RideStatus.Pending);
         ride.IsActive.ShouldBeTrue();
         ride.StartedAt.ShouldBeNull();
@@ -36,16 +36,10 @@ public sealed class RideTests
     }
 
     [Fact]
-    public void Request_WhenTheVehicleIsEmpty_ShouldThrow()
-    {
-        Should.Throw<ArgumentException>(() => Ride.Request(Guid.Empty, Guid.NewGuid()));
-    }
+    public void Request_WhenTheVehicleIsEmpty_ShouldThrow() => Should.Throw<ArgumentException>(() => Ride.Request(Guid.Empty, Guid.NewGuid()));
 
     [Fact]
-    public void Request_WhenTheRiderIsEmpty_ShouldThrow()
-    {
-        Should.Throw<ArgumentException>(() => Ride.Request(Guid.NewGuid(), Guid.Empty));
-    }
+    public void Request_WhenTheAccountIsEmpty_ShouldThrow() => Should.Throw<ArgumentException>(() => Ride.Request(Guid.NewGuid(), Guid.Empty));
 
     [Fact]
     public void Start_WhenPending_ShouldBeInProgress()

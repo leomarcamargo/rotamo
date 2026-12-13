@@ -40,7 +40,7 @@ if [[ "$warnings" == *"variable is not set"* ]]; then
 fi
 
 # Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.
-for project in src/Platform/Rotamo.Setup src/Services/Fleet/Rotamo.Fleet.API src/Services/Rides/Rotamo.Rides.API; do
+for project in src/Platform/Rotamo.Setup src/Services/Accounts/Rotamo.Accounts.API src/Services/Fleet/Rotamo.Fleet.API src/Services/Rides/Rotamo.Rides.API; do
   dotnet publish "$project" --configuration Release -t:PublishContainer -p:LocalRegistry=Docker
 done
 
@@ -67,7 +67,7 @@ assert_equal 'Keycloak token audience' rotamo-fleet-api "$audience"
 scopes=$(sed -n 's/.*"scope":"\([^"]*\)".*/\1/p' <<<"$claims" | tr ' ' '\n' | sort | paste -sd' ' -)
 assert_equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' "$scopes"
 
-for service in fleet:5102 rides:5103; do
+for service in accounts:5101 fleet:5102 rides:5103; do
   status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:${service#*:}/health")
   assert_equal "${service%:*} /health" 200 "$status"
 done
@@ -79,6 +79,23 @@ status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$telemetry
 assert_equal 'Fleet telemetry without a token' 401 "$status"
 status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$telemetry")
 assert_equal 'Fleet telemetry with the token of rides' 404 "$status"
+
+# The same for Accounts: Rides reads the status of an account with the audience and the scope of Accounts, and gets 200
+# (exists: false) for an account that never opened its profile.
+accounts_token=$(curl --fail --silent --show-error \
+  http://localhost:18080/realms/rotamo/protocol/openid-connect/token \
+  --data grant_type=client_credentials \
+  --data client_id=rotamo-rides \
+  --data client_secret="$(setting KEYCLOAK_CLIENT_RIDES_SECRET)" \
+  --data-urlencode 'scope=rotamo-accounts-api accounts.status.read' |
+  sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+account_status=http://localhost:5101/api/v1/accounts/00000000-0000-0000-0000-000000000001/status
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$account_status")
+assert_equal 'Accounts status without a token' 401 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $accounts_token" "$account_status")
+assert_equal 'Accounts status with the token of rides' 200 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$account_status")
+assert_equal 'Accounts status with a token for Fleet' 401 "$status"
 
 api_key=$(curl --fail --silent --show-error \
   --header "X-Vault-Token: $(setting OPENBAO_ROOT_TOKEN)" \

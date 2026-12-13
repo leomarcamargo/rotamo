@@ -34,7 +34,7 @@ We will let a start go on without locks when the lock store fails.
 
 ## Consequences
 
-A Redis outage no longer stops rides from starting, and concurrent starts for one vehicle or rider still produce exactly
+A Redis outage no longer stops rides from starting, and concurrent starts for one vehicle or account still produce exactly
 one active ride. Concurrency tests with Redis stopped prove it.
 
 Without locks every loser of a race pays for a call to Fleet and a failed insert, so load during an outage is higher.

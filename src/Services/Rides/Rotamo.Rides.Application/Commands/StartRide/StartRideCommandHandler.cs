@@ -1,5 +1,6 @@
 using Mediator;
 using Rotamo.Domain.Core.Exceptions;
+using Rotamo.Rides.Application.Clients.Accounts;
 using Rotamo.Rides.Application.Clients.Fleet;
 using Rotamo.Rides.Application.Dtos;
 using Rotamo.Rides.Application.Locking;
@@ -11,17 +12,20 @@ using Rotamo.Rides.Domain.Entities;
 namespace Rotamo.Rides.Application.Commands.StartRide;
 
 /// <summary>
-/// Handles <see cref="StartRideCommand"/>. Locks on the vehicle and on the rider serialize concurrent starts, and the
+/// Handles <see cref="StartRideCommand"/>. A blocked account is refused first, before any lock is taken. Locks on the
+/// vehicle and on the account serialize concurrent starts, and the
 /// operation stops if either lock is lost. The vehicle is reserved and confirmed in Fleet before the ride is stored;
 /// if anything fails after the reservation, it is released.
 /// </summary>
 /// <param name="rideRepository">The ride repository.</param>
+/// <param name="accountsClient">The Accounts service, which knows whether the account is blocked.</param>
 /// <param name="fleetClient">The Fleet service.</param>
 /// <param name="rideStartLock">The locks that serialize starts.</param>
 /// <param name="timeProvider">The clock.</param>
 /// <param name="vehicleReleaseService">Releases the vehicle when the start fails.</param>
 public sealed class StartRideCommandHandler(
     IRideRepository rideRepository,
+    IAccountsClient accountsClient,
     IFleetClient fleetClient,
     RideStartLock rideStartLock,
     TimeProvider timeProvider,
@@ -37,9 +41,15 @@ public sealed class StartRideCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        // The status is checked before the locks, so a blocked account never holds one. An Accounts that does not answer
+        // refuses the start (503): the block must not be bypassed by an outage.
+        var accountIsBlocked = await accountsClient.IsBlockedAsync(request.AccountId, cancellationToken);
+        if (accountIsBlocked)
+            throw new ForbiddenException($"Account '{request.AccountId}' is blocked and cannot start rides");
+
         // A contended lock is refused after a short wait, before Fleet or the database are touched.
         await using var rideStartLease = await rideStartLock
-            .AcquireAsync(request.VehicleId, request.RiderId, cancellationToken);
+            .AcquireAsync(request.VehicleId, request.AccountId, cancellationToken);
 
         try
         {
@@ -62,17 +72,17 @@ public sealed class StartRideCommandHandler(
     {
         var vehicleId = request.VehicleId;
 
-        // A fast answer for the rider, before the call to Fleet. The unique index is the final guarantee.
-        var riderHasActiveRide = await rideRepository.HasActiveRideForRiderAsync(request.RiderId, leaseToken);
-        if (riderHasActiveRide)
-            throw new BusinessException($"Rider '{request.RiderId}' already has a ride in progress");
+        // A fast answer for the account, before the call to Fleet. The unique index is the final guarantee.
+        var accountHasActiveRide = await rideRepository.HasActiveRideForAccountAsync(request.AccountId, leaseToken);
+        if (accountHasActiveRide)
+            throw new BusinessException($"Account '{request.AccountId}' already has a ride in progress");
 
         // A fast answer for the vehicle. The unique index of the database is the final guarantee.
         var vehicleHasActiveRide = await rideRepository.HasActiveRideAsync(vehicleId, leaseToken);
         if (vehicleHasActiveRide)
             throw new BusinessException($"Vehicle '{vehicleId}' already has a ride in progress");
 
-        var ride = Ride.Request(vehicleId, request.RiderId);
+        var ride = Ride.Request(vehicleId, request.AccountId);
 
         try
         {
@@ -91,7 +101,8 @@ public sealed class StartRideCommandHandler(
             // A refusal is a definite failure. Any other failure of the write may have come after the commit, as a
             // cancellation or a timeout does, and a stored ride must keep its vehicle.
             var mayBeStored = exception is not (BusinessException or EntityNotFoundException);
-            if (mayBeStored && await WasStoredAsync(ride.Id))
+            var wasStored = mayBeStored && await WasStoredAsync(ride.Id);
+            if (wasStored)
                 return ride.ToDto();
 
             // Compensation: a reservation may exist even when its call failed, and releasing one that does not

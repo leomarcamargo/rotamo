@@ -1,0 +1,130 @@
+@host = http://localhost:5101
+@accountId = 00000000-0000-0000-0000-000000000000
+
+@keycloak = http://localhost:18080
+
+# The routes of /me need the token of a user with the role rider (the audience must be rotamo-accounts-api; sign in with
+# rider@demo through the gateway or Scalar). The /accounts routes need a user with the role fleet-operator or admin.
+# The service routes need the token of the client that owns the scope, which the requests below issue with the
+# development secrets.
+@riderToken = paste-the-access-token-here
+@operatorToken = paste-the-access-token-here
+@ridesToken = {{ridesToken.response.body.$.access_token}}
+@paymentsToken = {{paymentsToken.response.body.$.access_token}}
+@notificationsToken = {{notificationsToken.response.body.$.access_token}}
+
+### Token of the Rides client, for the status route
+# @name ridesToken
+POST {{keycloak}}/realms/rotamo/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=rotamo-rides&client_secret=rotamo-rides-dev-secret&scope=rotamo-accounts-api accounts.status.read
+
+### Token of the Payments client, for the payment method route
+# @name paymentsToken
+POST {{keycloak}}/realms/rotamo/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=rotamo-payments&client_secret=rotamo-payments-dev-secret&scope=rotamo-accounts-api accounts.payment-methods.read
+
+### Token of the Notifications client, for the contact route
+# @name notificationsToken
+POST {{keycloak}}/realms/rotamo/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=rotamo-notifications&client_secret=rotamo-notifications-dev-secret&scope=rotamo-accounts-api accounts.contacts.read
+
+### Get my account (created from the token on the first call)
+GET {{host}}/api/v1/me
+Authorization: Bearer {{riderToken}}
+Accept: application/json
+
+### Change my profile
+PUT {{host}}/api/v1/me
+Authorization: Bearer {{riderToken}}
+Content-Type: application/json
+
+{
+  "name": "Ana Souza",
+  "phoneNumber": "+55 11 91234-5678"
+}
+
+### Complete my driver licence (simulated check)
+PUT {{host}}/api/v1/me/driver-license
+Authorization: Bearer {{riderToken}}
+Content-Type: application/json
+
+{
+  "number": "12345678901",
+  "category": "B",
+  "expiresOn": "2030-12-31"
+}
+
+### Set my payment method (the token is fictitious)
+PUT {{host}}/api/v1/me/payment-method
+Authorization: Bearer {{riderToken}}
+Content-Type: application/json
+
+{
+  "token": "tok_visa_4242",
+  "brand": "Visa",
+  "lastFour": "4242"
+}
+
+### Upload my profile photo (JPEG, PNG or WebP, up to 2 MB)
+PUT {{host}}/api/v1/me/photo
+Authorization: Bearer {{riderToken}}
+Content-Type: multipart/form-data; boundary=photo-boundary
+
+--photo-boundary
+Content-Disposition: form-data; name="photo"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+< ./photo.jpg
+--photo-boundary--
+
+### Remove my profile photo
+DELETE {{host}}/api/v1/me/photo
+Authorization: Bearer {{riderToken}}
+
+### Delete my account and my photo
+DELETE {{host}}/api/v1/me
+Authorization: Bearer {{riderToken}}
+
+### List accounts (operator)
+GET {{host}}/api/v1/accounts?status=Active&page=1&pageSize=20
+Authorization: Bearer {{operatorToken}}
+Accept: application/json
+
+### Get an account (operator)
+GET {{host}}/api/v1/accounts/{{accountId}}
+Authorization: Bearer {{operatorToken}}
+Accept: application/json
+
+### Block an account (operator)
+POST {{host}}/api/v1/accounts/{{accountId}}/block
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{
+  "reason": "Unpaid fines"
+}
+
+### Unblock an account (operator)
+POST {{host}}/api/v1/accounts/{{accountId}}/unblock
+Authorization: Bearer {{operatorToken}}
+
+### Status of an account (service: Rides)
+GET {{host}}/api/v1/accounts/{{accountId}}/status
+Authorization: Bearer {{ridesToken}}
+Accept: application/json
+
+### Payment method of an account (service: Payments)
+GET {{host}}/api/v1/accounts/{{accountId}}/payment-method
+Authorization: Bearer {{paymentsToken}}
+Accept: application/json
+
+### Contact of an account (service: Notifications)
+GET {{host}}/api/v1/accounts/{{accountId}}/contact
+Authorization: Bearer {{notificationsToken}}
+Accept: application/json

@@ -13,7 +13,7 @@ internal static class RideMappingExtensions
         new(
             ride.Id,
             ride.VehicleId,
-            ride.RiderId,
+            ride.AccountId,
             ride.Status,
             ride.StartedAt,
             ride.FinishedAt,

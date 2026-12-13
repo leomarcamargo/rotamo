@@ -9,7 +9,7 @@ public enum RideStatus
     /// <summary>In progress.</summary>
     InProgress,
 
-    /// <summary>Ended by the rider.</summary>
+    /// <summary>Ended by the account.</summary>
     Finished,
 
     /// <summary>Cancelled before the end.</summary>
