@@ -12,7 +12,7 @@ ADRs are written in English, in `docs/adr/NNNN-kebab-case-title.md`. The number 
 
 ## Status
 
-Accepted
+Accepted (Month Year)
 
 ## Context
 
