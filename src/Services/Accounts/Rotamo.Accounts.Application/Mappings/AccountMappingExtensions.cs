@@ -24,23 +24,13 @@ internal static class AccountMappingExtensions
                 account.DriverLicense.ExpiresOn,
                 account.DriverLicense.VerifiedAt);
 
-        var paymentMethod = account.PaymentMethod is null
-            ? null
-            : new PaymentMethodSummaryDto(
-                account.PaymentMethod.Brand,
-                account.PaymentMethod.LastFour,
-                account.PaymentMethod.AddedAt);
-
         return new AccountDto(
             account.Id,
             account.Name,
             account.Email,
             account.PhoneNumber,
             account.Status,
-            account.BlockReason,
-            account.BlockedAt,
             license,
-            paymentMethod,
             photoUrl,
             account.CreatedAt);
     }

@@ -60,8 +60,8 @@ Content-Type: application/json
   "expiresOn": "2030-12-31"
 }
 
-### Set my payment method (the token is fictitious)
-PUT {{host}}/api/v1/me/payment-method
+### Add a payment method (the token is fictitious; the first one is the default)
+POST {{host}}/api/v1/me/payment-methods
 Authorization: Bearer {{riderToken}}
 Content-Type: application/json
 
@@ -70,6 +70,20 @@ Content-Type: application/json
   "brand": "Visa",
   "lastFour": "4242"
 }
+
+### List my payment methods
+GET {{host}}/api/v1/me/payment-methods
+Authorization: Bearer {{riderToken}}
+Accept: application/json
+
+### Make a payment method the default
+@paymentMethodId = 00000000-0000-0000-0000-000000000000
+PUT {{host}}/api/v1/me/payment-methods/{{paymentMethodId}}/default
+Authorization: Bearer {{riderToken}}
+
+### Remove a payment method
+DELETE {{host}}/api/v1/me/payment-methods/{{paymentMethodId}}
+Authorization: Bearer {{riderToken}}
 
 ### Upload my profile photo (JPEG, PNG or WebP, up to 2 MB)
 PUT {{host}}/api/v1/me/photo
@@ -114,12 +128,17 @@ Content-Type: application/json
 POST {{host}}/api/v1/accounts/{{accountId}}/unblock
 Authorization: Bearer {{operatorToken}}
 
+### Status history of an account (operator, most recent first)
+GET {{host}}/api/v1/accounts/{{accountId}}/status-history?page=1&pageSize=20
+Authorization: Bearer {{operatorToken}}
+Accept: application/json
+
 ### Status of an account (service: Rides)
 GET {{host}}/api/v1/accounts/{{accountId}}/status
 Authorization: Bearer {{ridesToken}}
 Accept: application/json
 
-### Payment method of an account (service: Payments)
+### Default payment method of an account (service: Payments)
 GET {{host}}/api/v1/accounts/{{accountId}}/payment-method
 Authorization: Bearer {{paymentsToken}}
 Accept: application/json

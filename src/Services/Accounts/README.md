@@ -1,7 +1,7 @@
 # Accounts
 
-Owns the profile of each person who uses Rotamo: name and e-mail, driver licence, payment method, profile photo and
-whether an operator blocked the account.
+Owns the profile of each person who uses Rotamo: name and e-mail, driver licence, payment methods, profile photo and
+whether an operator blocked the account, with the history of every block and unblock.
 
 The identifier of an account is the `sub` claim of the Keycloak token, so the account and the login are the same. The
 profile is created from the token on the first call to `GET /api/v1/me`; Keycloak keeps the credentials and Accounts
@@ -11,7 +11,7 @@ keeps everything else.
 
 | Project | Content |
 |---|---|
-| `Rotamo.Accounts.Domain` | The `Account` entity (profile, licence, payment method, block, photo reference), the status enum and the repository contract |
+| `Rotamo.Accounts.Domain` | The `Account` entity (profile, licence, status, photo reference), the `PaymentMethod` and `AccountStatusChange` entities, the enums and the repository contracts |
 | `Rotamo.Accounts.Application` | CQRS with Mediator: `Commands` and `Queries`, FluentValidation validators, and the photo services (storage, image format detection, orphan cleanup) |
 | `Rotamo.Accounts.Infrastructure.Data` | EF Core context, mapping, repository and migrations |
 | `Rotamo.Accounts.API` | HTTP endpoints, on port 5101, the orphan cleanup job and the composition in `Program.cs` |
@@ -29,7 +29,10 @@ The account of the caller, for a user with the role `rider` (audience `rotamo-ac
 | `PUT` | `/api/v1/me` | 400 (name, phone), 404 (no profile yet) |
 | `DELETE` | `/api/v1/me` | 404, 409 (the account is blocked: deleting it would clear the block). Removes the account and its photo |
 | `PUT` | `/api/v1/me/driver-license` | 400, 404, 409 (number not 11 digits, unknown category, expired) |
-| `PUT` | `/api/v1/me/payment-method` | 400, 404, 409 (the token does not start with `tok_`, or the last digits are not four) |
+| `GET` | `/api/v1/me/payment-methods` | 404. The default first; the token is never returned |
+| `POST` | `/api/v1/me/payment-methods` | 400, 404, 409 (the token does not start with `tok_`, or the last digits are not four). 201; the first one of an account is the default |
+| `PUT` | `/api/v1/me/payment-methods/{id}/default` | 404. 204; the previous default stops being one |
+| `DELETE` | `/api/v1/me/payment-methods/{id}` | 404. 204; when it was the default, the oldest one that remains becomes the default |
 | `PUT` | `/api/v1/me/photo` | 400 (not a JPEG, PNG or WebP, empty, or over 2 MB), 404 |
 | `DELETE` | `/api/v1/me/photo` | 404 |
 
@@ -39,6 +42,7 @@ For an operator (`fleet-operator` or `admin`):
 |---|---|---|
 | `GET` | `/api/v1/accounts?status=&page=&pageSize=` | 400 |
 | `GET` | `/api/v1/accounts/{id}` | 404 |
+| `GET` | `/api/v1/accounts/{id}/status-history?page=&pageSize=` | 400, 404. Most recent first |
 | `POST` | `/api/v1/accounts/{id}/block` | 400 (no reason), 404, 409 (already blocked) |
 | `POST` | `/api/v1/accounts/{id}/unblock` | 404, 409 (not blocked) |
 
@@ -47,7 +51,7 @@ the client that is allowed to use it, so a user token or a token of another serv
 
 | Method | Route | Scope | Client |
 |---|---|---|---|
-| `GET` | `/api/v1/accounts/{id}/payment-method` | `accounts.payment-methods.read` | `rotamo-payments` |
+| `GET` | `/api/v1/accounts/{id}/payment-method` | `accounts.payment-methods.read` | `rotamo-payments` (answers the default payment method) |
 | `GET` | `/api/v1/accounts/{id}/contact` | `accounts.contacts.read` | `rotamo-notifications` |
 | `GET` | `/api/v1/accounts/{id}/status` | `accounts.status.read` | `rotamo-rides` |
 
@@ -71,11 +75,20 @@ Every route answers 401 without a valid token and 403 for another role, scope or
 - Deleting the account deletes the photo (LGPD: the photo is personal data). There is no resizing on the server, so no
   image library is needed.
 
-## Blocking
+## Blocking and status history
 
-An operator blocks an account with a reason. Rides asks `GET /api/v1/accounts/{id}/status` before it starts a ride and
+An operator blocks an account with a reason. `Account.Status` is the current value; every block and unblock also adds an
+`AccountStatusChange` (action, reason, the `sub` of the operator and when) that is only ever inserted, never changed. The
+account and the entry are saved in one transaction. Blocking, unblocking and blocking again leaves three entries. Rides asks `GET /api/v1/accounts/{id}/status` before it starts a ride and
 refuses a blocked account with 403; if Accounts does not answer, the start is refused with 503
 ([ADR 0019](../../../docs/adr/0019-check-the-account-status-synchronously-before-a-ride-starts.md)).
+
+## Payment methods
+
+An account has several payment methods and exactly one is the default; the database enforces it with a filtered unique
+index. Only the gateway token and what is needed to show it are kept. Payments reads the default one through the service
+route. The decision to keep them in Accounts until the Payments service exists is in
+[ADR 0020](../../../docs/adr/0020-keep-the-payment-method-in-accounts-until-payments-exists.md).
 
 ## Dependencies
 

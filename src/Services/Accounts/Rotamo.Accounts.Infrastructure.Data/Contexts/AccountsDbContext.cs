@@ -11,6 +11,12 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     /// <summary>The accounts.</summary>
     public DbSet<Account> Accounts => Set<Account>();
 
+    /// <summary>The payment methods.</summary>
+    public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
+
+    /// <summary>The status history of the accounts.</summary>
+    public DbSet<AccountStatusChange> AccountStatusChanges => Set<AccountStatusChange>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,5 +24,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
 
         modelBuilder.HasDefaultSchema("domain");
         modelBuilder.ApplyConfiguration(new AccountConfiguration());
+        modelBuilder.ApplyConfiguration(new PaymentMethodConfiguration());
+        modelBuilder.ApplyConfiguration(new AccountStatusChangeConfiguration());
     }
 }

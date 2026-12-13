@@ -57,8 +57,12 @@ public sealed class FakeStorageProvider : IStorageProvider
     public Task<Stream?> DownloadAsync(
         string container,
         string name,
-        CancellationToken cancellationToken = default) =>
-        Task.FromResult<Stream?>(_objects.TryGetValue((container, name), out var stored) ? new MemoryStream(stored.Content) : null);
+        CancellationToken cancellationToken = default)
+    {
+        var found = _objects.TryGetValue((container, name), out var stored);
+        Stream? content = found ? new MemoryStream(stored.Content) : null;
+        return Task.FromResult(content);
+    }
 
     public Task<bool> DeleteAsync(
         string container,

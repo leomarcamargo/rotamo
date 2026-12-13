@@ -29,6 +29,12 @@ internal sealed class AccountRepository(AccountsDbContext accountsDbContext) : I
         accountsDbContext.Accounts.AsNoTracking().FirstOrDefaultAsync(account => account.Id == id, cancellationToken);
 
     /// <inheritdoc />
+    public Task<bool> ExistsAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        accountsDbContext.Accounts.AnyAsync(account => account.Id == id, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<(IReadOnlyList<Account> Items, int TotalCount)> ListAsync(
         AccountStatus? status,
         int skip,

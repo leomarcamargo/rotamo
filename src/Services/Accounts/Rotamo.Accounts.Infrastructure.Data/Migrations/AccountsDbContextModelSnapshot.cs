@@ -16,7 +16,7 @@ partial class AccountsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213013252_Initial";
+    public override string LastMigrationId => "20261213025214_SplitStatusHistoryAndPaymentMethods";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -32,13 +32,6 @@ partial class AccountsDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
-
-                b.Property<string>("BlockReason")
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)");
-
-                b.Property<DateTimeOffset?>("BlockedAt")
-                    .HasColumnType("datetimeoffset");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("datetimeoffset");
@@ -88,6 +81,83 @@ partial class AccountsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Accounts", "domain");
             });
 
+        modelBuilder.Entity("Rotamo.Accounts.Domain.Entities.AccountStatusChange", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("OperatorId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AccountId", "OccurredAt");
+
+                b.ToTable("AccountStatusChanges", "domain");
+            });
+
+        modelBuilder.Entity("Rotamo.Accounts.Domain.Entities.PaymentMethod", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("AccountId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("AddedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Brand")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("bit");
+
+                b.Property<string>("LastFour")
+                    .IsRequired()
+                    .HasMaxLength(4)
+                    .HasColumnType("nvarchar(4)");
+
+                b.Property<string>("Token")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AccountId")
+                    .IsUnique()
+                    .HasDatabaseName("UX_PaymentMethods_AccountId_Default")
+                    .HasFilter("[IsDefault] = 1");
+
+                b.HasIndex("AccountId", "AddedAt");
+
+                b.ToTable("PaymentMethods", "domain");
+            });
+
         modelBuilder.Entity("Rotamo.Accounts.Domain.Entities.Account", b =>
             {
                 b.OwnsOne("Rotamo.Accounts.Domain.ValueObjects.DriverLicense", "DriverLicense", b1 =>
@@ -119,40 +189,25 @@ partial class AccountsDbContextModelSnapshot : ModelSnapshot
                             .HasForeignKey("AccountId");
                     });
 
-                b.OwnsOne("Rotamo.Accounts.Domain.ValueObjects.PaymentMethod", "PaymentMethod", b1 =>
-                    {
-                        b1.Property<Guid>("AccountId")
-                            .HasColumnType("uniqueidentifier");
-
-                        b1.Property<DateTimeOffset>("AddedAt")
-                            .HasColumnType("datetimeoffset");
-
-                        b1.Property<string>("Brand")
-                            .IsRequired()
-                            .HasMaxLength(30)
-                            .HasColumnType("nvarchar(30)");
-
-                        b1.Property<string>("LastFour")
-                            .IsRequired()
-                            .HasMaxLength(4)
-                            .HasColumnType("nvarchar(4)");
-
-                        b1.Property<string>("Token")
-                            .IsRequired()
-                            .HasMaxLength(100)
-                            .HasColumnType("nvarchar(100)");
-
-                        b1.HasKey("AccountId");
-
-                        b1.ToTable("Accounts", "domain");
-
-                        b1.WithOwner()
-                            .HasForeignKey("AccountId");
-                    });
-
                 b.Navigation("DriverLicense");
+            });
 
-                b.Navigation("PaymentMethod");
+        modelBuilder.Entity("Rotamo.Accounts.Domain.Entities.AccountStatusChange", b =>
+            {
+                b.HasOne("Rotamo.Accounts.Domain.Entities.Account", null)
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Rotamo.Accounts.Domain.Entities.PaymentMethod", b =>
+            {
+                b.HasOne("Rotamo.Accounts.Domain.Entities.Account", null)
+                    .WithMany()
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 #pragma warning restore 612, 618
     }

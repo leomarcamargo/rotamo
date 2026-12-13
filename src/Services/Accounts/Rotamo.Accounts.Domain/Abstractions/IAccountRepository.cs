@@ -23,6 +23,14 @@ public interface IAccountRepository
         Guid id,
         CancellationToken cancellationToken);
 
+    /// <summary>Tells whether an account exists, without loading it.</summary>
+    /// <param name="id">The account identifier.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns><see langword="true"/> when the account exists.</returns>
+    Task<bool> ExistsAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
     /// <summary>Lists one page of accounts, the most recent first.</summary>
     /// <param name="status">Only this status, when given.</param>
     /// <param name="skip">How many accounts to skip.</param>

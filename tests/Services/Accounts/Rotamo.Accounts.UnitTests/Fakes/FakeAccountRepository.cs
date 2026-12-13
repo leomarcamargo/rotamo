@@ -26,6 +26,11 @@ public sealed class FakeAccountRepository : IAccountRepository
         CancellationToken cancellationToken) =>
         Task.FromResult(Stored.FirstOrDefault(account => account.Id == id));
 
+    public Task<bool> ExistsAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(Stored.Any(account => account.Id == id));
+
     public Task<(IReadOnlyList<Account> Items, int TotalCount)> ListAsync(
         AccountStatus? status,
         int skip,

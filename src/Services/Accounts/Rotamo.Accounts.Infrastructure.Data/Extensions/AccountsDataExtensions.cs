@@ -22,6 +22,8 @@ public static class AccountsDataExtensions
 
         builder.AddServiceDbContext<AccountsDbContext>(ConnectionStringName);
         builder.Services.AddScoped<IAccountRepository, AccountRepository>();
+        builder.Services.AddScoped<IAccountStatusChangeRepository, AccountStatusChangeRepository>();
+        builder.Services.AddScoped<IPaymentMethodRepository, PaymentMethodRepository>();
 
         return builder;
     }

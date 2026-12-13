@@ -12,6 +12,10 @@ namespace Rotamo.Accounts.IntegrationTests.Endpoints;
 [Collection(AccountsApiDefinition.Name)]
 public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
 {
+    private static readonly object _visa = new { token = "tok_visa_4242", brand = "Visa", lastFour = "4242" };
+    private static readonly object _mastercard = new { token = "tok_master_5100", brand = "Mastercard", lastFour = "5100" };
+    private static readonly object _elo = new { token = "tok_elo_6362", brand = "Elo", lastFour = "6362" };
+
     private readonly HttpClient _httpClient = accountsApiFactory.CreateClient();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -215,37 +219,171 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
     }
 
     [Fact]
-    public async Task SetPaymentMethod_ShouldKeepTheTokenAndNotReturnIt()
+    public async Task AddPaymentMethod_ShouldKeepTheTokenAndNotReturnIt()
     {
         var accountId = Guid.NewGuid();
         await GetMeAsync(accountId);
 
-        var response = await PutAsync(
-            accountId,
-            "/api/v1/me/payment-method",
-            new { token = "tok_visa_4242", brand = "Visa", lastFour = "4242" });
+        var response = await SendAsync(accountId, HttpMethod.Post, "/api/v1/me/payment-methods", _visa);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var paymentMethod = (await response.ReadJsonAsync()).GetProperty("paymentMethod");
-        paymentMethod.GetProperty("brand").GetString().ShouldBe("Visa");
-        paymentMethod.GetProperty("lastFour").GetString().ShouldBe("4242");
-        paymentMethod.TryGetProperty("token", out _).ShouldBeFalse();
-        (await accountsApiFactory.ReadAccountAsync(accountId))!.PaymentMethod!.Token.ShouldBe("tok_visa_4242");
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var body = await response.ReadJsonAsync();
+        body.GetProperty("brand").GetString().ShouldBe("Visa");
+        body.GetProperty("lastFour").GetString().ShouldBe("4242");
+        body.TryGetProperty("token", out _).ShouldBeFalse();
+        response.Headers.Location!.ToString().ShouldEndWith(body.GetProperty("id").GetGuid().ToString());
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).ShouldHaveSingleItem().Token.ShouldBe("tok_visa_4242");
     }
 
     [Fact]
-    public async Task SetPaymentMethod_WhenTheTokenIsACardNumber_ShouldReturnConflict()
+    public async Task AddPaymentMethod_WhenTheTokenIsACardNumber_ShouldReturnConflict()
     {
         var accountId = Guid.NewGuid();
         await GetMeAsync(accountId);
 
-        var response = await PutAsync(
+        var response = await SendAsync(
             accountId,
-            "/api/v1/me/payment-method",
+            HttpMethod.Post,
+            "/api/v1/me/payment-methods",
             new { token = "4242424242424242", brand = "Visa", lastFour = "4242" });
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict);
-        (await accountsApiFactory.ReadAccountAsync(accountId))!.PaymentMethod.ShouldBeNull();
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AddPaymentMethod_WhenTheProfileWasNeverOpened_ShouldReturnNotFound()
+    {
+        var response = await SendAsync(Guid.NewGuid(), HttpMethod.Post, "/api/v1/me/payment-methods", _visa);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task ListPaymentMethods_WhenThereIsNoToken_ShouldReturnUnauthorized()
+    {
+        var response = await _httpClient.GetAsync("/api/v1/me/payment-methods", Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task AddPaymentMethod_WhenThereAreSeveral_ShouldKeepExactlyOneDefaultAndListItFirst()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        var first = await AddPaymentMethodAsync(accountId, _visa);
+        await AddPaymentMethodAsync(accountId, _mastercard);
+
+        var response = await SendAsync(accountId, HttpMethod.Get, "/api/v1/me/payment-methods");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var items = (await response.ReadJsonAsync()).EnumerateArray().ToList();
+        items.Count.ShouldBe(2);
+        items.Count(item => item.GetProperty("isDefault").GetBoolean()).ShouldBe(1);
+        items[0].GetProperty("id").GetGuid().ShouldBe(first);
+        items[0].GetProperty("isDefault").GetBoolean().ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task SetDefaultPaymentMethod_ShouldMoveTheDefault()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        var first = await AddPaymentMethodAsync(accountId, _visa);
+        var second = await AddPaymentMethodAsync(accountId, _mastercard);
+
+        var response = await SendAsync(accountId, HttpMethod.Put, $"/api/v1/me/payment-methods/{second}/default");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var stored = await accountsApiFactory.ReadPaymentMethodsAsync(accountId);
+        stored.Single(paymentMethod => paymentMethod.IsDefault).Id.ShouldBe(second);
+        stored.Single(paymentMethod => paymentMethod.Id == first).IsDefault.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SetDefaultPaymentMethod_WhenItBelongsToAnotherAccount_ShouldReturnNotFoundAndChangeNothing()
+    {
+        var accountId = Guid.NewGuid();
+        var otherAccountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        await GetMeAsync(otherAccountId);
+        await AddPaymentMethodAsync(accountId, _visa);
+        var foreign = await AddPaymentMethodAsync(otherAccountId, _mastercard);
+
+        var response = await SendAsync(accountId, HttpMethod.Put, $"/api/v1/me/payment-methods/{foreign}/default");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).Single().IsDefault.ShouldBeTrue();
+        (await accountsApiFactory.ReadPaymentMethodsAsync(otherAccountId)).Single().IsDefault.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task RemovePaymentMethod_WhenItIsTheDefault_ShouldPromoteTheOldestThatRemains()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        var first = await AddPaymentMethodAsync(accountId, _visa);
+        var second = await AddPaymentMethodAsync(accountId, _mastercard);
+        await AddPaymentMethodAsync(accountId, _elo);
+
+        var response = await SendAsync(accountId, HttpMethod.Delete, $"/api/v1/me/payment-methods/{first}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var stored = await accountsApiFactory.ReadPaymentMethodsAsync(accountId);
+        stored.Count.ShouldBe(2);
+        stored.Single(paymentMethod => paymentMethod.IsDefault).Id.ShouldBe(second);
+    }
+
+    [Fact]
+    public async Task RemovePaymentMethod_WhenItIsNotTheDefault_ShouldKeepTheDefault()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        var first = await AddPaymentMethodAsync(accountId, _visa);
+        var second = await AddPaymentMethodAsync(accountId, _mastercard);
+
+        var response = await SendAsync(accountId, HttpMethod.Delete, $"/api/v1/me/payment-methods/{second}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).ShouldHaveSingleItem().Id.ShouldBe(first);
+    }
+
+    [Fact]
+    public async Task RemovePaymentMethod_WhenItIsTheOnlyOne_ShouldLeaveTheAccountWithNone()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        var only = await AddPaymentMethodAsync(accountId, _visa);
+
+        var response = await SendAsync(accountId, HttpMethod.Delete, $"/api/v1/me/payment-methods/{only}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RemovePaymentMethod_WhenItDoesNotExist_ShouldReturnNotFound()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+
+        var response = await SendAsync(accountId, HttpMethod.Delete, $"/api/v1/me/payment-methods/{Guid.NewGuid()}");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task DeleteMe_ShouldRemoveItsPaymentMethodsToo()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        await AddPaymentMethodAsync(accountId, _visa);
+
+        var response = await SendAsync(accountId, HttpMethod.Delete, "/api/v1/me");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -300,6 +438,28 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me").WithAccount(accountId, name);
         return await _httpClient.SendAsync(request, Cancellation);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(
+        Guid accountId,
+        HttpMethod method,
+        string uri,
+        object? body = null)
+    {
+        using var request = new HttpRequestMessage(method, uri).WithAccount(accountId);
+        if (body is not null)
+            request.Content = JsonContent.Create(body);
+
+        return await _httpClient.SendAsync(request, Cancellation);
+    }
+
+    private async Task<Guid> AddPaymentMethodAsync(
+        Guid accountId,
+        object body)
+    {
+        var response = await SendAsync(accountId, HttpMethod.Post, "/api/v1/me/payment-methods", body);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        return (await response.ReadJsonAsync()).GetProperty("id").GetGuid();
     }
 
     private async Task<HttpResponseMessage> PutAsync(

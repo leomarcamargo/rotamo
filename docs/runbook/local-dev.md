@@ -230,6 +230,10 @@ The same goes for a `rides-db` that already holds rides, after `RideStateMachine
 cannot be read as the new text values and the existing rides have no account. Drop it the same way with
 `DROP DATABASE [rides-db];`.
 
+An `accounts-db` that already holds accounts has to be recreated after `SplitStatusHistoryAndPaymentMethods`: the block
+and the payment method that were columns of the account are now the `AccountStatusChanges` and `PaymentMethods` tables,
+and the migration does not copy them. Drop it the same way with `DROP DATABASE [accounts-db];`.
+
 The next start creates the database again, empty. Rides still in progress in `rides-db` point to the removed vehicles;
 finish or cancel them, or drop `rides-db` too.
 

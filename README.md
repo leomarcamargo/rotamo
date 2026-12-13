@@ -9,28 +9,36 @@ Rotamo is the evolution of Urbanify, a two-API vehicle rental system.
 
 ## Current state
 
-The latest release, `v0.2 · Single Active Ride`, builds on the platform of `v0.1 · Foundation` (the local
-infrastructure, CI and the project conventions) and delivers the core business rule: **one active ride per vehicle and
-one per account**. The database holds the rule with filtered unique indexes, and a Redis lock only serializes the starts.
-Fleet reserves vehicles with idempotent reservations that expire, and a ride start reserves the vehicle, stores the ride
-and compensates when something fails. Rides and Fleet validate JWT tokens from Keycloak with the shared security library, and Rides calls Fleet with its own
-token. Messaging, telemetry, billing, payments,
-notifications, the API gateway and the backoffice come in the next releases, tracked in the
-[roadmap](https://github.com/users/leomarcamargo/projects/1). The account is the `sub` claim of the token.
+Three services run today, each with its own database, and they talk only through HTTP APIs:
+
+- **Accounts**: the profile of each person, payment methods, profile photo, and the block of an account with its history.
+- **Fleet**: vehicles and their idempotent reservations.
+- **Rides**: the ride lifecycle. Starting a ride checks the account status in Accounts, takes a Redis lock, reserves the
+  vehicle in Fleet and stores the ride, compensating when a step fails.
+
+The database holds the rule of one active ride per vehicle and per account with filtered unique indexes; the Redis lock
+only serializes the starts. Every API validates the JWT tokens of Keycloak with the shared security library, and the
+account is the `sub` claim of the token. Messaging, telemetry, billing, payments, notifications, the API gateway and the
+backoffice are tracked in the [roadmap](https://github.com/users/leomarcamargo/projects/1).
 
 ```mermaid
 flowchart LR
     client([Client]) --> rides[Rides API]
     client --> fleet[Fleet API]
+    client --> accounts[Accounts API]
     rides -- reserve and release vehicle --> fleet
+    rides -- account status before a start --> accounts
     rides -- locks per vehicle and account --> redis[(Redis)]
     rides --> ridesdb[(rides-db)]
     fleet --> fleetdb[(fleet-db)]
+    accounts --> accountsdb[(accounts-db)]
     setup[Rotamo.Setup] -. databases, logins, migrations .-> ridesdb
     setup -.-> fleetdb
+    setup -.-> accountsdb
 ```
 
-Keycloak, OpenBao, RabbitMQ, Azurite and Mailpit already start with the platform, ready for the releases that use them.
+The platform also starts Keycloak (identity), OpenBao (secrets) and Azurite (profile photos), which the services use, and
+RabbitMQ and Mailpit, which wait for the messaging and notifications still to come.
 
 ## Quick start
 
