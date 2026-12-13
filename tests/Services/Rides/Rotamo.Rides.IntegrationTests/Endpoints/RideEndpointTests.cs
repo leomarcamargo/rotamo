@@ -252,6 +252,54 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     }
 
     [Fact]
+    public async Task StartRide_WhenTheAccountIsBlocked_ShouldReturnForbiddenAndKeepTheVehicle()
+    {
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        var accountId = Guid.NewGuid();
+        ridesApiFactory.AccountsHandler.SetStatus(accountId, "Blocked");
+
+        var response = await StartAsync(vehicleId, accountId);
+
+        var problem = await ShouldBeProblemAsync(response, HttpStatusCode.Forbidden);
+        problem.GetProperty("detail").GetString().ShouldNotBeNull().ShouldContain("blocked");
+        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Available");
+    }
+
+    [Fact]
+    public async Task StartRide_WhenTheAccountIsActive_ShouldAskAccountsWithTheStatusScope()
+    {
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        var accountId = Guid.NewGuid();
+        ridesApiFactory.AccountsHandler.SetStatus(accountId, "Active");
+        ridesApiFactory.TokenProvider.RequestedScopes.Clear();
+
+        var response = await StartAsync(vehicleId, accountId);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        ridesApiFactory.AccountsHandler.LastPath.ShouldBe($"/api/v1/accounts/{accountId}/status");
+        ridesApiFactory.TokenProvider.RequestedScopes.ShouldContain($"{Audiences.AccountsApi} {Scopes.AccountsStatusRead}");
+    }
+
+    [Fact]
+    public async Task StartRide_WhenAccountsIsDown_ShouldReturnServiceUnavailableAndKeepTheVehicle()
+    {
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        ridesApiFactory.AccountsHandler.Unavailable = true;
+
+        try
+        {
+            var response = await StartAsync(vehicleId, Guid.NewGuid());
+
+            await ShouldBeProblemAsync(response, HttpStatusCode.ServiceUnavailable);
+            ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Available");
+        }
+        finally
+        {
+            ridesApiFactory.AccountsHandler.Unavailable = false;
+        }
+    }
+
+    [Fact]
     public async Task StartRide_ShouldCallFleetWithTheTokenOfTheRidesClientAndTheReservationScope()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();

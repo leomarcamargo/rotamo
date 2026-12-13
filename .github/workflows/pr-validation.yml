@@ -57,6 +57,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       building-blocks: ${{ steps.filter.outputs.building-blocks }}
+      accounts: ${{ steps.filter.outputs.accounts }}
       fleet: ${{ steps.filter.outputs.fleet }}
       rides: ${{ steps.filter.outputs.rides }}
 
@@ -91,6 +92,7 @@ jobs:
           }
 
           filter building-blocks "$libraries"
+          filter accounts "$services|src/Services/Accounts/|tests/Services/Accounts/"
           filter fleet "$services|src/Services/Fleet/|tests/Services/Fleet/"
           filter rides "$services|src/Services/Rides/|tests/Services/Rides/"
 
@@ -98,6 +100,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.building-blocks == 'true'
     uses: ./.github/workflows/building-blocks.yml
+
+  accounts:
+    needs: changes
+    if: needs.changes.outputs.accounts == 'true'
+    uses: ./.github/workflows/service-accounts.yml
 
   fleet:
     needs: changes
@@ -116,7 +123,7 @@ jobs:
   # successful, so the job must run and fail by itself. A workflow skipped by the filters above is fine.
   pr-validation:
     name: pr-validation
-    needs: [title, changes, building-blocks, fleet, rides, system]
+    needs: [title, changes, building-blocks, accounts, fleet, rides, system]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

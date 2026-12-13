@@ -8,5 +8,6 @@ public static class Scopes
     public const string FleetTelemetryIngest = "fleet.telemetry.ingest";
     public const string AccountsPaymentMethodsRead = "accounts.payment-methods.read";
     public const string AccountsContactsRead = "accounts.contacts.read";
+    public const string AccountsStatusRead = "accounts.status.read";
     public const string PaymentsWebhooksWrite = "payments.webhooks.write";
 }

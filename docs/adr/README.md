@@ -19,10 +19,11 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0009](0009-run-profiles-and-topology-declared-up-front.md) | Run a subset of services with AppHost profiles and declare the broker topology up front | Accepted | 0002, 0006, 0008 | |
 | [0010](0010-xunit-v3-testing-platform-and-testcontainers.md) | Adopt xUnit v3, Microsoft Testing Platform and Testcontainers | Accepted | 0004 | 0015 |
 | [0011](0011-ai-assisted-development-with-agents-md.md) | Structure AI-assisted development with AGENTS.md and the `.claude` folder | Accepted | | |
-| [0012](0012-single-active-ride-with-database-constraints-and-redis-lock.md) | Guarantee a single active ride with database constraints and serialize starts with a Redis lock | Accepted | 0004, 0005 | 0013, 0016 |
+| [0012](0012-single-active-ride-with-database-constraints-and-redis-lock.md) | Guarantee a single active ride with database constraints and serialize starts with a Redis lock | Accepted | 0004, 0005 | 0013, 0016, 0019 |
 | [0013](0013-reserve-the-vehicle-synchronously.md) | Reserve the vehicle synchronously and keep the rest of the flow asynchronous | Accepted | 0005, 0012 | |
 | [0014](0014-cqrs-with-mediator-fluentvalidation-and-manual-mapping.md) | Use CQRS with Mediator, validate commands with FluentValidation and map by hand | Accepted | 0004 | |
 | [0015](0015-clients-of-external-apis-live-in-the-application.md) | Keep the client of each external API in a Clients folder of the Application, behind an interface | Accepted | 0001, 0014 | |
 | [0016](0016-start-rides-without-locks-when-redis-fails.md) | Start rides without locks when Redis fails | Accepted | 0012 | |
-| [0017](0017-one-client-per-service-one-audience-per-api-scopes-per-call.md) | Give each microservice its own client id, each API its own audience, and grant scopes per call | Accepted | 0004, 0007 | 0018 |
+| [0017](0017-one-client-per-service-one-audience-per-api-scopes-per-call.md) | Give each microservice its own client id, each API its own audience, and grant scopes per call | Accepted | 0004, 0007 | 0018, 0019 |
 | [0018](0018-store-secrets-in-openbao-with-one-approle-per-service.md) | Store secrets in OpenBao instead of HashiCorp Vault or an emulated Key Vault, with one AppRole per service | Accepted | 0004, 0017 | |
+| [0019](0019-check-the-account-status-synchronously-before-a-ride-starts.md) | Check the account status synchronously before a ride starts | Accepted | 0012, 0016, 0017 | |

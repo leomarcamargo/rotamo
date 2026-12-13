@@ -108,8 +108,10 @@
       "defaultClientScopes": [],
       "optionalClientScopes": [
         "rotamo-fleet-api",
+        "rotamo-accounts-api",
         "fleet.reservations.write",
-        "fleet.telemetry.read"
+        "fleet.telemetry.read",
+        "accounts.status.read"
       ]
     },
     {
@@ -503,6 +505,15 @@
     {
       "name": "accounts.contacts.read",
       "description": "Permission accounts.contacts.read.",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "accounts.status.read",
+      "description": "Permission accounts.status.read.",
       "protocol": "openid-connect",
       "attributes": {
         "include.in.token.scope": "true",

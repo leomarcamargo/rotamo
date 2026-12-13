@@ -11,12 +11,13 @@ namespace Rotamo.Keycloak.IntegrationTests.Tokens;
 public sealed class ServiceTokenTests(KeycloakFixture keycloakFixture)
 {
     private const string AllPermissionScopes =
-        "fleet.reservations.write fleet.telemetry.read accounts.payment-methods.read accounts.contacts.read fleet.telemetry.ingest payments.webhooks.write";
+        "fleet.reservations.write fleet.telemetry.read accounts.payment-methods.read accounts.contacts.read accounts.status.read fleet.telemetry.ingest payments.webhooks.write";
 
     public static TheoryData<string, string, string, string> GrantedTokens => new()
     {
         { "rides", "rotamo-fleet-api fleet.reservations.write fleet.telemetry.read", "fleet.reservations.write fleet.telemetry.read", "rotamo-fleet-api" },
         { "rides", "rotamo-fleet-api fleet.telemetry.read", "fleet.telemetry.read", "rotamo-fleet-api" },
+        { "rides", "rotamo-accounts-api accounts.status.read", "accounts.status.read", "rotamo-accounts-api" },
         { "payments", "rotamo-accounts-api accounts.payment-methods.read", "accounts.payment-methods.read", "rotamo-accounts-api" },
         { "notifications", "rotamo-accounts-api accounts.contacts.read", "accounts.contacts.read", "rotamo-accounts-api" },
         { "simulator", "rotamo-fleet-api fleet.telemetry.ingest", "fleet.telemetry.ingest", "rotamo-fleet-api" },

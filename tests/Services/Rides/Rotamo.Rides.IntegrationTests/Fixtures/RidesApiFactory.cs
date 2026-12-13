@@ -13,13 +13,15 @@ using Testcontainers.Redis;
 
 namespace Rotamo.Rides.IntegrationTests.Fixtures;
 
-/// <summary>Hosts the Rides API against SQL Server and Redis containers, with a fake Fleet. Requires Docker.</summary>
+/// <summary>Hosts the Rides API against SQL Server and Redis containers, with a fake Fleet and a fake Accounts. Requires Docker.</summary>
 public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
     private readonly RedisContainer _redisContainer = new RedisBuilder("redis:8.12.2").Build();
 
     public FakeFleetHandler FleetHandler { get; } = new();
+
+    public FakeAccountsHandler AccountsHandler { get; } = new();
 
     /// <summary>Stands in for Keycloak: the token Rides sends to Fleet, and the scopes it asked for.</summary>
     public FakeClientCredentialsTokenProvider TokenProvider { get; } = new();
@@ -58,7 +60,8 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IClientCredentialsTokenProvider>(TokenProvider);
-            services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => FleetHandler));
+            services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(
+                () => new FakeServicesHandler(FleetHandler, AccountsHandler)));
         });
     }
 }

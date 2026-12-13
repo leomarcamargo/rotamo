@@ -56,11 +56,12 @@ pwsh -File .github/licenses/update-report.ps1
 | BSD-3-Clause | 5 |
 | LicenseRef-Microsoft-Identity-Native | 1 |
 | LicenseRef-Microsoft-SqlClient-SNI | 1 |
-| MIT | 169 |
+| MIT | 171 |
 
 | Package | License |
 |---|---|
 | Apache.Arrow | Apache-2.0 |
+| Aspire.Azure.Storage.Blobs | MIT |
 | Aspire.Hosting | MIT |
 | Aspire.Hosting.AppHost | MIT |
 | Aspire.Hosting.Azure | MIT |
@@ -154,6 +155,7 @@ pwsh -File .github/licenses/update-report.ps1
 | Microsoft.EntityFrameworkCore.SqlServer | MIT |
 | Microsoft.Extensions.AI.Abstractions | MIT |
 | Microsoft.Extensions.AmbientMetadata.Application | MIT |
+| Microsoft.Extensions.Azure | MIT |
 | Microsoft.Extensions.Caching.Memory | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | MIT |
 | Microsoft.Extensions.Compliance.Redaction | MIT |

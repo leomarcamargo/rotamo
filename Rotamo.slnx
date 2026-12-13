@@ -16,6 +16,12 @@
     <Project Path="src/Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
     <Project Path="src/Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Accounts/">
+    <Project Path="src/Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.csproj" />
+    <Project Path="src/Services/Accounts/Rotamo.Accounts.Application/Rotamo.Accounts.Application.csproj" />
+    <Project Path="src/Services/Accounts/Rotamo.Accounts.Domain/Rotamo.Accounts.Domain.csproj" />
+    <Project Path="src/Services/Accounts/Rotamo.Accounts.Infrastructure.Data/Rotamo.Accounts.Infrastructure.Data.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Fleet/">
     <Project Path="src/Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
     <Project Path="src/Services/Fleet/Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
@@ -37,6 +43,11 @@
     <Project Path="tests/Platform/Rotamo.Keycloak.IntegrationTests/Rotamo.Keycloak.IntegrationTests.csproj" />
     <Project Path="tests/Platform/Rotamo.OpenBao.IntegrationTests/Rotamo.OpenBao.IntegrationTests.csproj" />
     <Project Path="tests/Platform/Rotamo.Setup.Tests/Rotamo.Setup.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services/Accounts/">
+    <Project Path="tests/Services/Accounts/Rotamo.Accounts.IntegrationTests/Rotamo.Accounts.IntegrationTests.csproj" />
+    <Project Path="tests/Services/Accounts/Rotamo.Accounts.TestSupport/Rotamo.Accounts.TestSupport.csproj" />
+    <Project Path="tests/Services/Accounts/Rotamo.Accounts.UnitTests/Rotamo.Accounts.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Services/Fleet/">
     <Project Path="tests/Services/Fleet/Rotamo.Fleet.IntegrationTests/Rotamo.Fleet.IntegrationTests.csproj" />

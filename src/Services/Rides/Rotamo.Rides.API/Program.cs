@@ -3,6 +3,7 @@ using Rotamo.Infrastructure.CrossCutting.Redis.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Security.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Vault.Extensions;
 using Rotamo.Rides.API.Endpoints;
+using Rotamo.Rides.Application.Clients.Accounts;
 using Rotamo.Rides.Application.Clients.Fleet;
 using Rotamo.Rides.Application.Extensions;
 using Rotamo.Rides.Application.Options;
@@ -28,10 +29,12 @@ builder.Services.AddOptions<RideLockOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-// "fleet" is resolved by service discovery.
-// Every call carries the token of the rides client, with the scopes of that call (see FleetClient).
+// "fleet" and "accounts" are resolved by service discovery.
+// Every call carries the token of the rides client, with the scopes of that call (see FleetClient, AccountsClient).
 builder.Services.AddClientCredentials();
 builder.Services.AddHttpClient<IFleetClient, FleetClient>(client => client.BaseAddress = new Uri("http://fleet"))
+    .AddClientCredentialsHandler();
+builder.Services.AddHttpClient<IAccountsClient, AccountsClient>(client => client.BaseAddress = new Uri("http://accounts"))
     .AddClientCredentialsHandler();
 
 builder.Services.AddApiDefaults();

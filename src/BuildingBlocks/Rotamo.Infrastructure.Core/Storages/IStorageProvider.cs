@@ -39,6 +39,14 @@ public interface IStorageProvider
         string name,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Lists the objects of a container.</summary>
+    /// <param name="container">The container name.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The objects, or an empty list when the container does not exist.</returns>
+    Task<IReadOnlyList<StoredObject>> ListAsync(
+        string container,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Creates a signed URL for one object.</summary>
     /// <param name="container">The container name.</param>
     /// <param name="name">The object name inside the container.</param>

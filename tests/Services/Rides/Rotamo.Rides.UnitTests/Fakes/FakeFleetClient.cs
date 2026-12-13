@@ -15,6 +15,9 @@ public sealed class FakeFleetClient : IFleetClient
     /// <summary>Gets or sets whether every release fails, as when Fleet is unreachable.</summary>
     public bool ThrowOnRelease { get; set; }
 
+    /// <summary>Gets how many vehicles were reserved.</summary>
+    public int Reservations { get; private set; }
+
     /// <summary>Gets the token of the last release.</summary>
     public CancellationToken LastReleaseToken { get; private set; }
 
@@ -45,8 +48,11 @@ public sealed class FakeFleetClient : IFleetClient
     public Task ReserveVehicleAsync(
         Guid vehicleId,
         Guid rideId,
-        CancellationToken cancellationToken) =>
-        Task.CompletedTask;
+        CancellationToken cancellationToken)
+    {
+        Reservations++;
+        return Task.CompletedTask;
+    }
 
     public Task ConfirmReservationAsync(
         Guid vehicleId,

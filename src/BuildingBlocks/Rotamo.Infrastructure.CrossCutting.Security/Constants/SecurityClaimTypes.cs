@@ -4,6 +4,8 @@ namespace Rotamo.Infrastructure.CrossCutting.Security.Constants;
 public static class SecurityClaimTypes
 {
     public const string Subject = "sub";
+    public const string Name = "name";
+    public const string Email = "email";
     public const string AuthorizedParty = "azp";
     public const string Scope = "scope";
     public const string Role = "role";

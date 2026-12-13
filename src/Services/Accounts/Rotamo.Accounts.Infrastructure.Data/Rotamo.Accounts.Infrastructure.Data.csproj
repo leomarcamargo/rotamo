@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.Persistence\Rotamo.Infrastructure.Persistence.csproj" />
+    <ProjectReference Include="..\Rotamo.Accounts.Domain\Rotamo.Accounts.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

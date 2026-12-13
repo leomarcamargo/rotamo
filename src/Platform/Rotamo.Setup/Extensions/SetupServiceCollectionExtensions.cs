@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
+using Rotamo.Accounts.Infrastructure.Data.Contexts;
 using Rotamo.Contracts.Topologies;
 using Rotamo.Fleet.Infrastructure.Data.Contexts;
 using Rotamo.Rides.Infrastructure.Data.Contexts;
@@ -41,6 +42,7 @@ internal static class SetupServiceCollectionExtensions
         var rabbitMqConnectionString = builder.Configuration.GetConnectionString("rabbitmq")
             ?? throw new InvalidOperationException("The 'rabbitmq' connection string is not configured.");
 
+        builder.Services.AddServiceMigration<AccountsDbContext>("accounts", sqlConnectionString, options => new AccountsDbContext(options));
         builder.Services.AddServiceMigration<FleetDbContext>("fleet", sqlConnectionString, options => new FleetDbContext(options));
         builder.Services.AddServiceMigration<RidesDbContext>("rides", sqlConnectionString, options => new RidesDbContext(options));
 

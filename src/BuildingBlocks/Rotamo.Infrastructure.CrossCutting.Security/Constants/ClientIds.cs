@@ -4,4 +4,6 @@ namespace Rotamo.Infrastructure.CrossCutting.Security.Constants;
 public static class ClientIds
 {
     public const string Rides = "rotamo-rides";
+    public const string Payments = "rotamo-payments";
+    public const string Notifications = "rotamo-notifications";
 }

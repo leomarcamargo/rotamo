@@ -9,7 +9,8 @@ namespace Rotamo.Infrastructure.Api.ErrorHandling;
 
 /// <summary>
 /// Turns the expected exceptions into ProblemDetails responses: invalid input is 400, with the errors by field, a
-/// missing entity is 404 and a refused business rule is 409.
+/// missing entity is 404, a refused business rule is 409, a caller who may not do it is 403 and a service that the
+/// operation needs but did not answer is 503.
 /// </summary>
 /// <param name="problemDetailsService">Writes the response body.</param>
 internal sealed class ApiExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
@@ -28,6 +29,8 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problemDetailsS
             },
             EntityNotFoundException => new ProblemDetails { Status = StatusCodes.Status404NotFound, Detail = exception.Message },
             BusinessException => new ProblemDetails { Status = StatusCodes.Status409Conflict, Detail = exception.Message },
+            ForbiddenException => new ProblemDetails { Status = StatusCodes.Status403Forbidden, Detail = exception.Message },
+            DependencyUnavailableException => new ProblemDetails { Status = StatusCodes.Status503ServiceUnavailable, Detail = exception.Message },
             _ => null,
         };
 

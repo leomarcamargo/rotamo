@@ -41,6 +41,7 @@ typed: the development passwords are in the repository. The console prints the l
 
 | Resource | Address | Sign in |
 |---|---|---|
+| Accounts API | <http://localhost:5101> | a Keycloak token (see the [`.http` file](../../src/Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.http)) |
 | Fleet API | <http://localhost:5102> | none yet |
 | Rides API | <http://localhost:5103> | none yet |
 | Keycloak | <http://localhost:18080> (health on 19000) | [admin](#keycloak-realm-rotamo) |
@@ -61,9 +62,10 @@ everything starts.
 
 | Profile | Services | Infrastructure besides SQL Server, RabbitMQ and `Rotamo.Setup` |
 |---|---|---|
-| `all` (default) | Fleet, Rides | Redis, Azurite, Mailpit, Keycloak, OpenBao |
+| `all` (default) | Accounts, Fleet, Rides | Redis, Azurite, Mailpit, Keycloak, OpenBao |
+| `accounts` | Accounts | Azurite, Keycloak, OpenBao |
 | `fleet` | Fleet | Redis, Azurite, Keycloak, OpenBao |
-| `rides` | Fleet, Rides | Redis, Keycloak, OpenBao |
+| `rides` | Accounts, Fleet, Rides | Redis, Azurite, Keycloak, OpenBao |
 
 ```shell
 aspire run -- --profile rides
@@ -73,8 +75,8 @@ aspire run -- --profile rides
 dotnet run --project src/Platform/Rotamo.AppHost --launch-profile rides
 ```
 
-The same names are launch profiles of the AppHost, so an IDE can start one of them. The Fleet and Rides solutions
-include the AppHost, and their `.slnLaunch` file lets Visual Studio start it with the profile of the service.
+The same names are launch profiles of the AppHost, so an IDE can start one of them. The Accounts, Fleet and Rides
+solutions include the AppHost, and their `.slnLaunch` file lets Visual Studio start it with the profile of the service.
 
 Persistent containers started by another profile keep running in Docker. The dashboard shows what the current profile
 uses.
@@ -247,7 +249,7 @@ for anything not in the table fails with `invalid_scope`. A request with no scop
 
 | Client | Audience scopes | Permission scopes |
 |---|---|---|
-| `rotamo-rides` | `rotamo-fleet-api` | `fleet.reservations.write`, `fleet.telemetry.read` |
+| `rotamo-rides` | `rotamo-fleet-api`, `rotamo-accounts-api` | `fleet.reservations.write`, `fleet.telemetry.read`, `accounts.status.read` |
 | `rotamo-payments` | `rotamo-accounts-api` | `accounts.payment-methods.read` |
 | `rotamo-notifications` | `rotamo-accounts-api` | `accounts.contacts.read` |
 | `rotamo-simulator` | `rotamo-fleet-api`, `rotamo-payments-api` | `fleet.telemetry.ingest`, `payments.webhooks.write` |

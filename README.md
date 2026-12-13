@@ -84,7 +84,7 @@ FluentValidation, xUnit v3, Shouldly and Testcontainers.
 
 - [Local development](docs/runbook/local-dev.md)
 - [Architecture decisions](docs/adr/README.md)
-- [Fleet](src/Services/Fleet/README.md) and [Rides](src/Services/Rides/README.md)
+- [Accounts](src/Services/Accounts/README.md), [Fleet](src/Services/Fleet/README.md) and [Rides](src/Services/Rides/README.md)
 - [Contributing](CONTRIBUTING.md)
 - [Third-party licenses](docs/licenses.md)
 

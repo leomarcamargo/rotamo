@@ -36,7 +36,8 @@ The API project only translates HTTP into a use case and back. A reference imple
 ## Errors
 
 - Handlers and the domain throw; `ApiExceptionHandler` answers: `ValidationException` is 400 with the errors by field,
-  `EntityNotFoundException` is 404, `BusinessException` is 409. Do not build these responses by hand.
+  `EntityNotFoundException` is 404, `BusinessException` is 409, `ForbiddenException` is 403 (a blocked account) and
+  `DependencyUnavailableException` is 503 (a service the operation needs did not answer). Do not build these responses by hand.
 - A new kind of expected failure gets its own exception in `Rotamo.Domain.Core` and a case in the handler, with a test.
 
 ## Dependencies

@@ -32,7 +32,8 @@ public sealed class ServiceMigrationTests : IAsyncLifetime
             await serviceMigration.MigrateAsync(TestContext.Current.CancellationToken);
         }
 
-        serviceMigrations.Select(serviceMigration => serviceMigration.Service).ShouldBe(["fleet", "rides"]);
+        serviceMigrations.Select(serviceMigration => serviceMigration.Service).ShouldBe(["accounts", "fleet", "rides"]);
+        (await CountAsync("accounts-db", "Accounts")).ShouldBe(1);
         (await CountAsync("fleet-db", "Vehicles")).ShouldBe(1);
         (await CountAsync("rides-db", "Rides")).ShouldBe(1);
     }

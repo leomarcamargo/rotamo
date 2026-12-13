@@ -55,9 +55,15 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq", rabbitMqUser, rabbitMqPassword, p
 // what services reference, and it carries the health check shown in the dashboard.
 // The Azure integration publishes to Azure, not to Compose, so the Compose file declares the emulator as a plain
 // container with the image and arguments of RunAsEmulator.
+//
+// "blobs" is the connection string of the Blob service that services reference. storageResource is what a service waits
+// for: the emulator in the run mode, the container in the Compose file.
+IResourceBuilder<IResourceWithConnectionString>? blobs = null;
+IResourceBuilder<IResource>? storageResource = null;
+
 if (profile.Includes(AppHostResource.Storage) && builder.ExecutionContext.IsPublishMode)
 {
-    builder.AddContainer("storage", "azure-storage/azurite", "3.37.0")
+    var storage = builder.AddContainer("storage", "azure-storage/azurite", "3.37.0")
         .WithImageRegistry("mcr.microsoft.com")
         .WithArgs(
             "azurite",
@@ -73,15 +79,23 @@ if (profile.Includes(AppHostResource.Storage) && builder.ExecutionContext.IsPubl
             "--skipApiVersionCheck")
         .WithVolume("rotamo-azurite-data", "/data")
         .PublishToCompose(ComposeHealthchecks.Azurite, ["10000:10000"]);
+
+    // The account name and key are the public, well-known ones of the Azurite emulator, not a secret.
+    blobs = builder.AddConnectionString("blobs", ReferenceExpression.Create(
+        $"DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://storage:10000/devstoreaccount1;"));
+    storageResource = storage;
 }
 else if (profile.Includes(AppHostResource.Storage))
 {
-    builder.AddAzureStorage("storage")
+    var blobService = builder.AddAzureStorage("storage")
         .RunAsEmulator(azurite => azurite
             .WithBlobPort(10000)
             .WithDataVolume("rotamo-azurite-data")
             .WithLifetime(ContainerLifetime.Persistent))
         .AddBlobs("blobs");
+
+    blobs = blobService;
+    storageResource = blobService;
 }
 
 // Mailpit keeps no data between runs: it only captures the e-mails sent during a session. The integration already
@@ -200,6 +214,23 @@ for (var index = 0; index < profile.Services.Count; index++)
 
 // Services. Each one connects with its own SQL login and starts after Setup has finished. A profile that runs a
 // service also runs the services and resources it depends on, so the references below are never null.
+//
+// Accounts keeps the profile photos in the Blob service. The signed URLs it returns point at the public address of the
+// emulator, because inside Compose the services reach it by another name than the host does.
+var accounts = profile.Runs("accounts")
+    ? builder.AddDotnetProject("accounts", "../../Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.csproj")
+        .WithReference(ServiceDatabase("accounts"))
+        .WithReference(blobs!)
+        .WithEnvironment("Photos__PublicBlobEndpoint", "http://localhost:10000")
+        .WithVault(openBao!, "accounts", approleSecretIds["accounts"])
+        .WithAuthentication(keycloak!)
+        .WaitForCompletion(setup)
+        .WaitFor(openBao!)
+        .WaitFor(storageResource!)
+        .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${ACCOUNTS_PORT}", "/health"), ["5101:${ACCOUNTS_PORT}"])
+    : null;
+
 var fleet = profile.Runs("fleet")
     ? builder.AddDotnetProject("fleet", "../../Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
         .WithReference(ServiceDatabase("fleet"))
@@ -217,12 +248,14 @@ if (profile.Runs("rides"))
         .WithReference(ServiceDatabase("rides"))
         .WithReference(redis!)
         .WithReference(fleet!)
+        .WithReference(accounts!)
         .WithVault(openBao!, "rides", approleSecretIds["rides"])
         .WithAuthentication(keycloak!)
         .WaitForCompletion(setup)
         .WaitFor(openBao!)
         .WaitFor(redis!)
         .WaitFor(fleet!)
+        .WaitFor(accounts!)
         .WithHttpHealthCheck("/health")
         .PublishToCompose(ComposeHealthchecks.Http("${RIDES_PORT}", "/health"), ["5103:${RIDES_PORT}"]);
 }
