@@ -20,20 +20,12 @@ internal sealed class AccountConfiguration : EntityConfiguration<Account>
         builder.Property(account => account.Email).IsRequired().HasMaxLength(320);
         builder.Property(account => account.PhoneNumber).HasMaxLength(30);
         builder.Property(account => account.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
-        builder.Property(account => account.BlockReason).HasMaxLength(500);
         builder.Property(account => account.PhotoExtension).HasMaxLength(10);
 
         builder.OwnsOne(account => account.DriverLicense, license =>
         {
             license.Property(driverLicense => driverLicense.Number).HasMaxLength(11);
             license.Property(driverLicense => driverLicense.Category).HasMaxLength(2);
-        });
-
-        builder.OwnsOne(account => account.PaymentMethod, paymentMethod =>
-        {
-            paymentMethod.Property(method => method.Token).HasMaxLength(100);
-            paymentMethod.Property(method => method.Brand).HasMaxLength(30);
-            paymentMethod.Property(method => method.LastFour).HasMaxLength(4);
         });
 
         builder.HasIndex(account => account.Email).IsUnique();

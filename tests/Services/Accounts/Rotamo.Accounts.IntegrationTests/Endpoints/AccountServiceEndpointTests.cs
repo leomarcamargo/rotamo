@@ -82,7 +82,7 @@ public sealed class AccountServiceEndpointTests(AccountsApiFactory accountsApiFa
     public async Task GetPaymentMethod_ShouldReturnTheTokenToPayments()
     {
         var accountId = await CreateAccountAsync();
-        await SetPaymentMethodAsync(accountId);
+        await AddPaymentMethodAsync(accountId);
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/payment-method")
             .WithService(ClientIds.Payments, Scopes.AccountsPaymentMethodsRead);
 
@@ -94,6 +94,21 @@ public sealed class AccountServiceEndpointTests(AccountsApiFactory accountsApiFa
         body.GetProperty("token").GetString().ShouldBe("tok_visa_4242");
         body.GetProperty("brand").GetString().ShouldBe("Visa");
         body.GetProperty("lastFour").GetString().ShouldBe("4242");
+    }
+
+    [Fact]
+    public async Task GetPaymentMethod_WhenTheAccountHasSeveral_ShouldReturnTheDefaultOne()
+    {
+        var accountId = await CreateAccountAsync();
+        await AddPaymentMethodAsync(accountId);
+        await AddPaymentMethodAsync(accountId, "tok_master_5100", "Mastercard", "5100");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/payment-method")
+            .WithService(ClientIds.Payments, Scopes.AccountsPaymentMethodsRead);
+
+        var response = await _httpClient.SendAsync(request, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.ReadJsonAsync()).GetProperty("token").GetString().ShouldBe("tok_visa_4242");
     }
 
     [Fact]
@@ -191,13 +206,17 @@ public sealed class AccountServiceEndpointTests(AccountsApiFactory accountsApiFa
         return accountId;
     }
 
-    private async Task SetPaymentMethodAsync(Guid accountId)
+    private async Task AddPaymentMethodAsync(
+        Guid accountId,
+        string token = "tok_visa_4242",
+        string brand = "Visa",
+        string lastFour = "4242")
     {
-        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/v1/me/payment-method")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/me/payment-methods")
         {
-            Content = JsonContent.Create(new { token = "tok_visa_4242", brand = "Visa", lastFour = "4242" }),
+            Content = JsonContent.Create(new { token, brand, lastFour }),
         };
         request.WithAccount(accountId);
-        (await _httpClient.SendAsync(request, Cancellation)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _httpClient.SendAsync(request, Cancellation)).StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 }

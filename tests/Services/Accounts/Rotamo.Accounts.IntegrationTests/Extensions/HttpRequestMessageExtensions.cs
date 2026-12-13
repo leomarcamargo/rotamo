@@ -27,7 +27,16 @@ internal static class HttpRequestMessageExtensions
     /// <param name="request">The request.</param>
     /// <returns>The same request, for chaining.</returns>
     public static HttpRequestMessage WithOperator(this HttpRequestMessage request) =>
-        request.WithToken(TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.AccountsApi, Roles.FleetOperator));
+        request.WithOperator(Guid.CreateVersion7());
+
+    /// <summary>Sends the request as a given operator of the back office, whose id is the <c>sub</c> of the token.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="operatorId">The operator.</param>
+    /// <returns>The same request, for chaining.</returns>
+    public static HttpRequestMessage WithOperator(
+        this HttpRequestMessage request,
+        Guid operatorId) =>
+        request.WithToken(TestTokenIssuer.ForUser(operatorId, Audiences.AccountsApi, Roles.FleetOperator));
 
     /// <summary>Sends the request as a service, with the token of its client and its scopes.</summary>
     /// <param name="request">The request.</param>

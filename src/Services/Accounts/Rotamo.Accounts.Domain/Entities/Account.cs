@@ -11,8 +11,6 @@ namespace Rotamo.Accounts.Domain.Entities;
 public sealed class Account : AuditableEntity, IVersioned
 {
     private const int LicenseNumberLength = 11;
-    private const int LastFourLength = 4;
-    private const string PaymentTokenPrefix = "tok_";
 
     private static readonly string[] _licenseCategories = ["A", "B", "C", "D", "E", "AB", "AC", "AD", "AE"];
 
@@ -36,17 +34,8 @@ public sealed class Account : AuditableEntity, IVersioned
     /// <summary>Whether the account may start rides.</summary>
     public AccountStatus Status { get; private set; }
 
-    /// <summary>When an operator blocked the account, while it is blocked.</summary>
-    public DateTimeOffset? BlockedAt { get; private set; }
-
-    /// <summary>Why an operator blocked the account, while it is blocked.</summary>
-    public string? BlockReason { get; private set; }
-
     /// <summary>The driver licence, once completed.</summary>
     public DriverLicense? DriverLicense { get; private set; }
-
-    /// <summary>The payment method, once set.</summary>
-    public PaymentMethod? PaymentMethod { get; private set; }
 
     /// <summary>The version of the profile photo, while the account has one.</summary>
     public Guid? PhotoVersion { get; private set; }
@@ -76,7 +65,7 @@ public sealed class Account : AuditableEntity, IVersioned
     /// <param name="id">The account identifier, which is the subject of the token.</param>
     /// <param name="name">The display name, from the token.</param>
     /// <param name="email">The e-mail address, from the token.</param>
-    /// <returns>The new account, active and without licence, payment method or photo.</returns>
+    /// <returns>The new account, active and without licence or photo.</returns>
     public static Account Register(
         Guid id,
         string name,
@@ -166,39 +155,15 @@ public sealed class Account : AuditableEntity, IVersioned
         DriverLicense = new DriverLicense(number, normalizedCategory, expiresOn, now);
     }
 
-    /// <summary>Sets the payment method from a token that a gateway issued.</summary>
-    /// <param name="token">The payment token, which starts with <c>tok_</c>.</param>
-    /// <param name="brand">The card brand.</param>
-    /// <param name="lastFour">The last four digits of the card.</param>
-    /// <param name="timeProvider">The clock.</param>
-    /// <exception cref="BusinessException">The token or the last digits are not acceptable.</exception>
-    public void SetPaymentMethod(
-        string token,
-        string brand,
-        string lastFour,
-        TimeProvider timeProvider)
-    {
-        ArgumentNullException.ThrowIfNull(token);
-        ArgumentException.ThrowIfNullOrWhiteSpace(brand);
-        ArgumentNullException.ThrowIfNull(lastFour);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-
-        if (!token.StartsWith(PaymentTokenPrefix, StringComparison.Ordinal))
-            throw new BusinessException($"A payment token starts with '{PaymentTokenPrefix}'");
-
-        var lastFourIsValid = lastFour.Length == LastFourLength && lastFour.All(char.IsAsciiDigit);
-        if (!lastFourIsValid)
-            throw new BusinessException($"The last digits of the card must be {LastFourLength.ToString(CultureInfo.InvariantCulture)} digits");
-
-        PaymentMethod = new PaymentMethod(token, brand.Trim(), lastFour, timeProvider.GetUtcNow());
-    }
-
     /// <summary>Blocks the account, so it cannot start rides.</summary>
     /// <param name="reason">Why the account is blocked.</param>
+    /// <param name="operatorId">The operator who blocks it, which is the subject of the token.</param>
     /// <param name="timeProvider">The clock.</param>
+    /// <returns>The entry for the status history, which the caller saves with the account.</returns>
     /// <exception cref="BusinessException">The account is already blocked.</exception>
-    public void Block(
+    public AccountStatusChange Block(
         string reason,
+        Guid operatorId,
         TimeProvider timeProvider)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
@@ -208,20 +173,25 @@ public sealed class Account : AuditableEntity, IVersioned
             throw new BusinessException($"Account '{Id}' is already blocked");
 
         Status = AccountStatus.Blocked;
-        BlockReason = reason.Trim();
-        BlockedAt = timeProvider.GetUtcNow();
+        return AccountStatusChange.Record(Id, AccountStatusAction.Blocked, reason.Trim(), operatorId, timeProvider.GetUtcNow());
     }
 
     /// <summary>Lifts the block, so the account may start rides again.</summary>
+    /// <param name="operatorId">The operator who lifts it, which is the subject of the token.</param>
+    /// <param name="timeProvider">The clock.</param>
+    /// <returns>The entry for the status history, which the caller saves with the account.</returns>
     /// <exception cref="BusinessException">The account is not blocked.</exception>
-    public void Unblock()
+    public AccountStatusChange Unblock(
+        Guid operatorId,
+        TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
         if (Status != AccountStatus.Blocked)
             throw new BusinessException($"Account '{Id}' is not blocked");
 
         Status = AccountStatus.Active;
-        BlockReason = null;
-        BlockedAt = null;
+        return AccountStatusChange.Record(Id, AccountStatusAction.Unblocked, null, operatorId, timeProvider.GetUtcNow());
     }
 
     /// <summary>Points the account at a new profile photo.</summary>

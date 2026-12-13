@@ -53,6 +53,34 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
         return await accountsDbContext.Accounts.AsNoTracking().FirstOrDefaultAsync(account => account.Id == accountId);
     }
 
+    /// <summary>Reads the payment methods of an account straight from the database, oldest first.</summary>
+    /// <param name="accountId">The account.</param>
+    /// <returns>The payment methods, none when the account has none.</returns>
+    public async Task<IReadOnlyList<PaymentMethod>> ReadPaymentMethodsAsync(Guid accountId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var accountsDbContext = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        return await accountsDbContext.PaymentMethods
+            .AsNoTracking()
+            .Where(paymentMethod => paymentMethod.AccountId == accountId)
+            .OrderBy(paymentMethod => paymentMethod.AddedAt)
+            .ToListAsync();
+    }
+
+    /// <summary>Reads the status history of an account straight from the database, oldest first.</summary>
+    /// <param name="accountId">The account.</param>
+    /// <returns>The entries, none when the account has none.</returns>
+    public async Task<IReadOnlyList<AccountStatusChange>> ReadStatusChangesAsync(Guid accountId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var accountsDbContext = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        return await accountsDbContext.AccountStatusChanges
+            .AsNoTracking()
+            .Where(statusChange => statusChange.AccountId == accountId)
+            .OrderBy(statusChange => statusChange.OccurredAt)
+            .ToListAsync();
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString()) { InitialCatalog = "accounts-db" };

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Rotamo.Accounts.API.Requests;
@@ -6,9 +7,11 @@ using Rotamo.Accounts.Application.Commands.UnblockAccount;
 using Rotamo.Accounts.Application.Dtos;
 using Rotamo.Accounts.Application.Queries.GetAccountById;
 using Rotamo.Accounts.Application.Queries.ListAccounts;
+using Rotamo.Accounts.Application.Queries.ListAccountStatusChanges;
 using Rotamo.Accounts.Domain.Enums;
 using Rotamo.Application.Core.Pagination;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
+using Rotamo.Infrastructure.CrossCutting.Security.Extensions;
 
 namespace Rotamo.Accounts.API.Endpoints;
 
@@ -34,6 +37,10 @@ internal static class AccountEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        accounts.MapGet("/{id:guid}/status-history", ListStatusHistoryAsync)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         accounts.MapPost("/{id:guid}/block", BlockAsync)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -54,7 +61,9 @@ internal static class AccountEndpoints
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var query = new ListAccountsQuery(status, page ?? 1, pageSize ?? DefaultPageSize);
+        var pageNumber = page ?? 1;
+        var size = pageSize ?? DefaultPageSize;
+        var query = new ListAccountsQuery(status, pageNumber, size);
         return TypedResults.Ok(await mediator.Send(query, cancellationToken));
     }
 
@@ -64,16 +73,33 @@ internal static class AccountEndpoints
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await mediator.Send(new GetAccountByIdQuery(id), cancellationToken));
 
+    private static async Task<Ok<PagedResult<AccountStatusChangeDto>>> ListStatusHistoryAsync(
+        Guid id,
+        int? page,
+        int? pageSize,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        var pageNumber = page ?? 1;
+        var size = pageSize ?? DefaultPageSize;
+        var query = new ListAccountStatusChangesQuery(id, pageNumber, size);
+        return TypedResults.Ok(await mediator.Send(query, cancellationToken));
+    }
+
     private static async Task<Ok<AccountDto>> BlockAsync(
         Guid id,
         BlockAccountRequest request,
+        ClaimsPrincipal user,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new BlockAccountCommand(id, request.Reason), cancellationToken));
+        TypedResults.Ok(await mediator.Send(
+            new BlockAccountCommand(id, user.GetSubjectId(), request.Reason),
+            cancellationToken));
 
     private static async Task<Ok<AccountDto>> UnblockAsync(
         Guid id,
+        ClaimsPrincipal user,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new UnblockAccountCommand(id), cancellationToken));
+        TypedResults.Ok(await mediator.Send(new UnblockAccountCommand(id, user.GetSubjectId()), cancellationToken));
 }

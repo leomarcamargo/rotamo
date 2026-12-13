@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Rotamo.Accounts.Application.Commands.DeleteAccount;
 using Rotamo.Accounts.Application.Options;
 using Rotamo.Accounts.Application.Services;
@@ -63,7 +64,7 @@ public sealed class DeleteAccountCommandHandlerTests
     {
         var account = Account.Register(Guid.CreateVersion7(), "Ana", "ana@demo.rotamo.local");
         account.ReplacePhoto(Guid.CreateVersion7(), "jpg");
-        account.Block("Unpaid fines", TimeProvider.System);
+        account.Block("Unpaid fines", Guid.CreateVersion7(), new FakeTimeProvider());
         _fakeAccountRepository.Stored.Add(account);
         _fakeStorageProvider.Add("profile-photos", account.PhotoBlobName!, _now);
 

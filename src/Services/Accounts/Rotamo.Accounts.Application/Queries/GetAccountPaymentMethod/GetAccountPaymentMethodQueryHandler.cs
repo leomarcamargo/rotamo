@@ -7,8 +7,8 @@ using Rotamo.Domain.Core.Exceptions;
 namespace Rotamo.Accounts.Application.Queries.GetAccountPaymentMethod;
 
 /// <summary>Handles <see cref="GetAccountPaymentMethodQuery"/>.</summary>
-/// <param name="accountRepository">The account repository.</param>
-public sealed class GetAccountPaymentMethodQueryHandler(IAccountRepository accountRepository)
+/// <param name="paymentMethodRepository">The payment method repository.</param>
+public sealed class GetAccountPaymentMethodQueryHandler(IPaymentMethodRepository paymentMethodRepository)
     : IRequestHandler<GetAccountPaymentMethodQuery, PaymentMethodDto>
 {
     /// <inheritdoc />
@@ -18,12 +18,10 @@ public sealed class GetAccountPaymentMethodQueryHandler(IAccountRepository accou
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var account = await accountRepository.GetByIdAsync(request.AccountId, cancellationToken)
-            ?? throw new EntityNotFoundException(nameof(Account), request.AccountId);
+        // An account that does not exist has no payment method either, so both cases are a 404.
+        var paymentMethod = await paymentMethodRepository.GetDefaultAsync(request.AccountId, cancellationToken)
+            ?? throw new EntityNotFoundException(nameof(PaymentMethod), request.AccountId);
 
-        var paymentMethod = account.PaymentMethod
-            ?? throw new EntityNotFoundException("Payment method", request.AccountId);
-
-        return new PaymentMethodDto(account.Id, paymentMethod.Token, paymentMethod.Brand, paymentMethod.LastFour);
+        return new PaymentMethodDto(paymentMethod.AccountId, paymentMethod.Token, paymentMethod.Brand, paymentMethod.LastFour);
     }
 }

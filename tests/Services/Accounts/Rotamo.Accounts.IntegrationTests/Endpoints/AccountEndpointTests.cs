@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Rotamo.Accounts.Domain.Enums;
 using Rotamo.Accounts.IntegrationTests.Extensions;
 using Rotamo.Accounts.IntegrationTests.Fixtures;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
@@ -105,8 +106,8 @@ public sealed class AccountEndpointTests(AccountsApiFactory accountsApiFactory)
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await response.ReadJsonAsync();
         body.GetProperty("status").GetString().ShouldBe("Blocked");
-        body.GetProperty("blockReason").GetString().ShouldBe("Unpaid fines");
-        (await accountsApiFactory.ReadAccountAsync(accountId))!.Status.ShouldBe(Rotamo.Accounts.Domain.Enums.AccountStatus.Blocked);
+        body.TryGetProperty("blockReason", out _).ShouldBeFalse();
+        (await accountsApiFactory.ReadAccountAsync(accountId))!.Status.ShouldBe(AccountStatus.Blocked);
     }
 
     [Fact]
@@ -122,7 +123,7 @@ public sealed class AccountEndpointTests(AccountsApiFactory accountsApiFactory)
         var response = await _httpClient.SendAsync(request, Cancellation);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await accountsApiFactory.ReadAccountAsync(accountId))!.Status.ShouldBe(Rotamo.Accounts.Domain.Enums.AccountStatus.Active);
+        (await accountsApiFactory.ReadAccountAsync(accountId))!.Status.ShouldBe(AccountStatus.Active);
     }
 
     [Fact]
@@ -166,7 +167,6 @@ public sealed class AccountEndpointTests(AccountsApiFactory accountsApiFactory)
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await response.ReadJsonAsync();
         body.GetProperty("status").GetString().ShouldBe("Active");
-        body.GetProperty("blockReason").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
     }
 
     [Fact]
@@ -177,6 +177,97 @@ public sealed class AccountEndpointTests(AccountsApiFactory accountsApiFactory)
         var response = await SendAsOperatorAsync(HttpMethod.Post, $"/api/v1/accounts/{accountId}/unblock");
 
         await response.ShouldBeProblemAsync(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task BlockAccount_ShouldRecordTheOperatorTheReasonAndTheTime()
+    {
+        var accountId = await CreateAccountAsync();
+        var operatorId = Guid.NewGuid();
+
+        var response = await SendAsOperatorAsync(HttpMethod.Post, $"/api/v1/accounts/{accountId}/block", new { reason = "Unpaid fines" }, operatorId);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var statusChange = (await accountsApiFactory.ReadStatusChangesAsync(accountId)).ShouldHaveSingleItem();
+        statusChange.OperatorId.ShouldBe(operatorId);
+        statusChange.Reason.ShouldBe("Unpaid fines");
+        statusChange.Action.ShouldBe(AccountStatusAction.Blocked);
+    }
+
+    [Fact]
+    public async Task StatusHistory_AfterBlockUnblockAndBlockAgain_ShouldKeepThreeEntriesMostRecentFirst()
+    {
+        var accountId = await CreateAccountAsync();
+        var firstOperator = Guid.NewGuid();
+        var secondOperator = Guid.NewGuid();
+        await SendAsOperatorAsync(HttpMethod.Post, $"/api/v1/accounts/{accountId}/block", new { reason = "Unpaid fines" }, firstOperator);
+        await SendAsOperatorAsync(HttpMethod.Post, $"/api/v1/accounts/{accountId}/unblock", operatorId: secondOperator);
+        await SendAsOperatorAsync(HttpMethod.Post, $"/api/v1/accounts/{accountId}/block", new { reason = "Unpaid again" }, firstOperator);
+
+        var response = await SendAsOperatorAsync(HttpMethod.Get, $"/api/v1/accounts/{accountId}/status-history");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await response.ReadJsonAsync();
+        body.GetProperty("totalCount").GetInt32().ShouldBe(3);
+        var items = body.GetProperty("items").EnumerateArray().ToList();
+        items.Select(item => item.GetProperty("action").GetString()).ShouldBe(["Blocked", "Unblocked", "Blocked"]);
+        items.Select(item => item.GetProperty("reason").GetString()).ShouldBe(["Unpaid again", null, "Unpaid fines"]);
+        items.Select(item => item.GetProperty("operatorId").GetGuid()).ShouldBe([firstOperator, secondOperator, firstOperator]);
+        items.ShouldAllBe(item => item.GetProperty("occurredAt").ValueKind == System.Text.Json.JsonValueKind.String);
+    }
+
+    [Fact]
+    public async Task StatusHistory_ShouldBePaged()
+    {
+        var accountId = await CreateAccountAsync();
+        await SendAsOperatorAsync(HttpMethod.Post, $"/api/v1/accounts/{accountId}/block", new { reason = "Unpaid fines" });
+        await SendAsOperatorAsync(HttpMethod.Post, $"/api/v1/accounts/{accountId}/unblock");
+
+        var response = await SendAsOperatorAsync(HttpMethod.Get, $"/api/v1/accounts/{accountId}/status-history?page=2&pageSize=1");
+
+        var body = await response.ReadJsonAsync();
+        body.GetProperty("totalCount").GetInt32().ShouldBe(2);
+        var item = body.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
+        item.GetProperty("action").GetString().ShouldBe("Blocked");
+    }
+
+    [Theory]
+    [InlineData("page=0")]
+    [InlineData("pageSize=101")]
+    public async Task StatusHistory_WhenTheQueryIsNotValid_ShouldReturnBadRequest(string query)
+    {
+        var accountId = await CreateAccountAsync();
+
+        var response = await SendAsOperatorAsync(HttpMethod.Get, $"/api/v1/accounts/{accountId}/status-history?{query}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task StatusHistory_WhenTheAccountDoesNotExist_ShouldReturnNotFound()
+    {
+        var response = await SendAsOperatorAsync(HttpMethod.Get, $"/api/v1/accounts/{Guid.NewGuid()}/status-history");
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task StatusHistory_WhenThereIsNoToken_ShouldReturnUnauthorized()
+    {
+        var response = await _httpClient.GetAsync($"/api/v1/accounts/{Guid.NewGuid()}/status-history", Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task StatusHistory_WhenTheCallerIsTheRiderItself_ShouldReturnForbidden()
+    {
+        var accountId = await CreateAccountAsync();
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/status-history").WithAccount(accountId);
+
+        var response = await _httpClient.SendAsync(request, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private async Task<Guid> CreateAccountAsync()
@@ -190,9 +281,11 @@ public sealed class AccountEndpointTests(AccountsApiFactory accountsApiFactory)
     private async Task<HttpResponseMessage> SendAsOperatorAsync(
         HttpMethod method,
         string uri,
-        object? body = null)
+        object? body = null,
+        Guid? operatorId = null)
     {
-        using var request = new HttpRequestMessage(method, uri).WithOperator();
+        var caller = operatorId ?? Guid.CreateVersion7();
+        using var request = new HttpRequestMessage(method, uri).WithOperator(caller);
         if (body is not null)
             request.Content = JsonContent.Create(body);
 

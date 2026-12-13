@@ -9,5 +9,6 @@ public sealed class UnblockAccountCommandValidator : AbstractValidator<UnblockAc
     public UnblockAccountCommandValidator()
     {
         RuleFor(command => command.AccountId).NotEmpty();
+        RuleFor(command => command.OperatorId).NotEmpty();
     }
 }

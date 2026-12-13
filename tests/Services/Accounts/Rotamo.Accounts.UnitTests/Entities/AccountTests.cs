@@ -11,11 +11,12 @@ public sealed class AccountTests
     private static readonly DateTimeOffset _now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
 
     private readonly FakeTimeProvider _timeProvider = new(_now);
+    private readonly Guid _operatorId = Guid.CreateVersion7();
 
     private static Account NewAccount() => Account.Register(Guid.CreateVersion7(), "Ana Souza", "ana@demo.rotamo.local");
 
     [Fact]
-    public void Register_ShouldCreateAnActiveAccountWithoutLicencePaymentOrPhoto()
+    public void Register_ShouldCreateAnActiveAccountWithoutLicenceOrPhoto()
     {
         var id = Guid.CreateVersion7();
 
@@ -26,7 +27,6 @@ public sealed class AccountTests
         account.Email.ShouldBe("ana@demo.rotamo.local");
         account.Status.ShouldBe(AccountStatus.Active);
         account.DriverLicense.ShouldBeNull();
-        account.PaymentMethod.ShouldBeNull();
         account.PhotoBlobName.ShouldBeNull();
     }
 
@@ -164,65 +164,33 @@ public sealed class AccountTests
     public void EnsureCanBeDeleted_WhenTheAccountIsBlocked_ShouldRefuse()
     {
         var account = NewAccount();
-        account.Block("Unpaid fines", _timeProvider);
+        account.Block("Unpaid fines", _operatorId, _timeProvider);
 
         Should.Throw<BusinessException>(account.EnsureCanBeDeleted);
     }
 
     [Fact]
-    public void SetPaymentMethod_ShouldKeepTheTokenAndWhatIsNeededToShowIt()
+    public void Block_ShouldBlockTheAccountAndRecordWhoWhyAndWhen()
     {
         var account = NewAccount();
 
-        account.SetPaymentMethod("tok_visa_4242", " Visa ", "4242", _timeProvider);
-
-        var paymentMethod = account.PaymentMethod.ShouldNotBeNull();
-        paymentMethod.Token.ShouldBe("tok_visa_4242");
-        paymentMethod.Brand.ShouldBe("Visa");
-        paymentMethod.LastFour.ShouldBe("4242");
-        paymentMethod.AddedAt.ShouldBe(_now);
-    }
-
-    [Fact]
-    public void SetPaymentMethod_WhenTheTokenIsNotFromTheGateway_ShouldRefuse()
-    {
-        var account = NewAccount();
-
-        Should.Throw<BusinessException>(() => account.SetPaymentMethod("4242424242424242", "Visa", "4242", _timeProvider));
-
-        account.PaymentMethod.ShouldBeNull();
-    }
-
-    [Theory]
-    [InlineData("424")]
-    [InlineData("42424")]
-    [InlineData("42a2")]
-    public void SetPaymentMethod_WhenTheLastDigitsAreNotFour_ShouldRefuse(string lastFour)
-    {
-        var account = NewAccount();
-
-        Should.Throw<BusinessException>(() => account.SetPaymentMethod("tok_visa_4242", "Visa", lastFour, _timeProvider));
-    }
-
-    [Fact]
-    public void Block_ShouldBlockTheAccountWithTheReasonAndTheTime()
-    {
-        var account = NewAccount();
-
-        account.Block("  Unpaid fines ", _timeProvider);
+        var statusChange = account.Block("  Unpaid fines ", _operatorId, _timeProvider);
 
         account.Status.ShouldBe(AccountStatus.Blocked);
-        account.BlockReason.ShouldBe("Unpaid fines");
-        account.BlockedAt.ShouldBe(_now);
+        statusChange.AccountId.ShouldBe(account.Id);
+        statusChange.Action.ShouldBe(AccountStatusAction.Blocked);
+        statusChange.Reason.ShouldBe("Unpaid fines");
+        statusChange.OperatorId.ShouldBe(_operatorId);
+        statusChange.OccurredAt.ShouldBe(_now);
     }
 
     [Fact]
     public void Block_WhenTheAccountIsAlreadyBlocked_ShouldRefuse()
     {
         var account = NewAccount();
-        account.Block("Unpaid fines", _timeProvider);
+        account.Block("Unpaid fines", _operatorId, _timeProvider);
 
-        Should.Throw<BusinessException>(() => account.Block("Again", _timeProvider));
+        Should.Throw<BusinessException>(() => account.Block("Again", _operatorId, _timeProvider));
     }
 
     [Fact]
@@ -230,20 +198,23 @@ public sealed class AccountTests
     {
         var account = NewAccount();
 
-        Should.Throw<ArgumentException>(() => account.Block(" ", _timeProvider));
+        Should.Throw<ArgumentException>(() => account.Block(" ", _operatorId, _timeProvider));
     }
 
     [Fact]
-    public void Unblock_ShouldActivateTheAccountAndForgetTheBlock()
+    public void Unblock_ShouldActivateTheAccountAndRecordWhoAndWhen()
     {
         var account = NewAccount();
-        account.Block("Unpaid fines", _timeProvider);
+        account.Block("Unpaid fines", _operatorId, _timeProvider);
+        var otherOperatorId = Guid.CreateVersion7();
 
-        account.Unblock();
+        var statusChange = account.Unblock(otherOperatorId, _timeProvider);
 
         account.Status.ShouldBe(AccountStatus.Active);
-        account.BlockReason.ShouldBeNull();
-        account.BlockedAt.ShouldBeNull();
+        statusChange.Action.ShouldBe(AccountStatusAction.Unblocked);
+        statusChange.Reason.ShouldBeNull();
+        statusChange.OperatorId.ShouldBe(otherOperatorId);
+        statusChange.OccurredAt.ShouldBe(_now);
     }
 
     [Fact]
@@ -251,7 +222,21 @@ public sealed class AccountTests
     {
         var account = NewAccount();
 
-        Should.Throw<BusinessException>(account.Unblock);
+        Should.Throw<BusinessException>(() => account.Unblock(_operatorId, _timeProvider));
+    }
+
+    [Fact]
+    public void Block_WhenCalledAfterUnblock_ShouldProduceThreeDistinctEntries()
+    {
+        var account = NewAccount();
+
+        var first = account.Block("Unpaid fines", _operatorId, _timeProvider);
+        var second = account.Unblock(_operatorId, _timeProvider);
+        var third = account.Block("Unpaid again", _operatorId, _timeProvider);
+
+        new[] { first.Id, second.Id, third.Id }.Distinct().Count().ShouldBe(3);
+        new[] { first.Action, second.Action, third.Action }
+            .ShouldBe([AccountStatusAction.Blocked, AccountStatusAction.Unblocked, AccountStatusAction.Blocked]);
     }
 
     [Fact]

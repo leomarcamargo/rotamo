@@ -10,10 +10,14 @@ namespace Rotamo.Accounts.Application.Commands.UnblockAccount;
 
 /// <summary>Handles <see cref="UnblockAccountCommand"/>.</summary>
 /// <param name="accountRepository">The account repository.</param>
+/// <param name="accountStatusChangeRepository">The status history repository.</param>
 /// <param name="photoService">Creates the signed URL of the photo.</param>
+/// <param name="timeProvider">The clock.</param>
 public sealed class UnblockAccountCommandHandler(
     IAccountRepository accountRepository,
-    IPhotoService photoService)
+    IAccountStatusChangeRepository accountStatusChangeRepository,
+    IPhotoService photoService,
+    TimeProvider timeProvider)
     : IRequestHandler<UnblockAccountCommand, AccountDto>
 {
     /// <inheritdoc />
@@ -26,7 +30,9 @@ public sealed class UnblockAccountCommandHandler(
         var account = await accountRepository.FindByIdAsync(request.AccountId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Account), request.AccountId);
 
-        account.Unblock();
+        // The account and its history entry are saved together, in one transaction.
+        var statusChange = account.Unblock(request.OperatorId, timeProvider);
+        accountStatusChangeRepository.Add(statusChange);
         await accountRepository.SaveChangesAsync(cancellationToken);
 
         return account.ToDto(photoService.CreateUrl(account.PhotoBlobName));
