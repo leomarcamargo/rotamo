@@ -7,11 +7,13 @@ public sealed class RecordingInnerHandler : HttpMessageHandler
 {
     public string? Authorization { get; private set; }
 
+    public HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;
+
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
         Authorization = request.Headers.Authorization?.ToString();
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        return Task.FromResult(new HttpResponseMessage(StatusCode));
     }
 }

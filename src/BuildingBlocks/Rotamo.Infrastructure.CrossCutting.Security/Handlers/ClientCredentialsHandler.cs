@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using Rotamo.Infrastructure.CrossCutting.Security.Abstractions;
 
@@ -24,6 +25,14 @@ public sealed class ClientCredentialsHandler(IClientCredentialsTokenProvider cli
         var token = await clientCredentialsTokenProvider.GetAccessTokenAsync(scope, cancellationToken);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        return await base.SendAsync(request, cancellationToken);
+        var response = await base.SendAsync(request, cancellationToken);
+
+        // The API did not accept the token (for example the identity provider changed its keys): the next call gets a
+        // new one instead of repeating the refused one until it expires. This call is not repeated, because a request
+        // cannot be sent twice.
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+            clientCredentialsTokenProvider.Invalidate(scope);
+
+        return response;
     }
 }

@@ -127,7 +127,7 @@ if (profile.Includes(AppHostResource.Keycloak))
         .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", keycloakAdminUser)
         .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", keycloakAdminPassword)
         .WithEnvironment("KC_HEALTH_ENABLED", "true")
-        .WithEnvironment("KC_HOSTNAME", "http://localhost:18080")
+        .WithEnvironment("KC_HOSTNAME", AuthenticationServiceExtensions.KeycloakPublicUrl)
         .WithEnvironment("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true")
         .WithHttpHealthCheck("/health/ready", endpointName: "management");
 

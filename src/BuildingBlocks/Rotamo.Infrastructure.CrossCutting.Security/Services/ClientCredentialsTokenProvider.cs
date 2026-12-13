@@ -54,6 +54,9 @@ public sealed class ClientCredentialsTokenProvider(
         }
     }
 
+    /// <inheritdoc />
+    public void Invalidate(string scope) => _tokens.TryRemove(scope, out _);
+
     private bool TryGetValid(
         string scope,
         out string token)

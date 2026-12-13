@@ -7,6 +7,10 @@ public sealed class RecordingTokenProvider : IClientCredentialsTokenProvider
 {
     public List<string> Scopes { get; } = [];
 
+    public List<string> Invalidated { get; } = [];
+
+    public void Invalidate(string scope) => Invalidated.Add(scope);
+
     public ValueTask<string> GetAccessTokenAsync(
         string scope,
         CancellationToken cancellationToken)

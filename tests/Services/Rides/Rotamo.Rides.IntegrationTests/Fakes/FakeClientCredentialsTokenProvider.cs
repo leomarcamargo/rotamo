@@ -12,6 +12,10 @@ public sealed class FakeClientCredentialsTokenProvider : IClientCredentialsToken
     /// <summary>Gets the scopes requested so far, one entry per call.</summary>
     public ConcurrentBag<string> RequestedScopes { get; } = [];
 
+    public void Invalidate(string scope)
+    {
+    }
+
     public ValueTask<string> GetAccessTokenAsync(
         string scope,
         CancellationToken cancellationToken)

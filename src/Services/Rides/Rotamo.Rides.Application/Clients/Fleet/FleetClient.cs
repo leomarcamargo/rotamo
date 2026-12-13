@@ -29,7 +29,7 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
         if (response.StatusCode == HttpStatusCode.NotFound)
             throw new EntityNotFoundException("Vehicle", vehicleId);
 
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response);
         var body = await response.Content
             .ReadFromJsonAsync<VehicleTelemetry>(_jsonSerializerOptions, cancellationToken);
 
@@ -63,7 +63,7 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
             throw new BusinessException(message);
         }
 
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response);
     }
 
     /// <inheritdoc />
@@ -90,7 +90,7 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
             throw new BusinessException(message);
         }
 
-        response.EnsureSuccessStatusCode();
+        EnsureSuccess(response);
     }
 
     /// <inheritdoc />
@@ -107,6 +107,22 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
         // Releasing is idempotent: a vehicle that is gone holds nothing.
         if (response.StatusCode == HttpStatusCode.NotFound)
             return;
+
+        EnsureSuccess(response);
+    }
+
+    // A refused token is a configuration problem, not a failure of Fleet: the message names it so the log is not just
+    // "403 (Forbidden)".
+    private static void EnsureSuccess(HttpResponseMessage response)
+    {
+        var refused = response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden;
+        if (refused)
+        {
+            throw new HttpRequestException(
+                $"Fleet refused the token of Rides ({(int)response.StatusCode}). Check the audience, the scopes and the client of 'rotamo-rides' in Keycloak.",
+                inner: null,
+                response.StatusCode);
+        }
 
         response.EnsureSuccessStatusCode();
     }

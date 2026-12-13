@@ -10,4 +10,10 @@ public interface IClientCredentialsTokenProvider
     ValueTask<string> GetAccessTokenAsync(
         string scope,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Drops the cached token of a scope, for example after the API refused it, so the next call asks for a new one.
+    /// </summary>
+    /// <param name="scope">The scope of the token to drop.</param>
+    void Invalidate(string scope);
 }

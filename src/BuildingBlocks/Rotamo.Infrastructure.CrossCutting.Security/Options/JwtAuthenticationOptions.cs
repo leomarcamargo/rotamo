@@ -16,6 +16,12 @@ public sealed class JwtAuthenticationOptions
     [Required]
     public string ValidIssuer { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Gets or sets whether the metadata address must use HTTPS. It is true by default and is always off in Development.
+    /// Compose and the AppHost turn it off because the local Keycloak serves plain HTTP.
+    /// </summary>
+    public bool RequireHttpsMetadata { get; set; } = true;
+
     /// <summary>Gets or sets the audience of this API. A token issued for another API is refused.</summary>
     [Required]
     public string Audience { get; set; } = string.Empty;

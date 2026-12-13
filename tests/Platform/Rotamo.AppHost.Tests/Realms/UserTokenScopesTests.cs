@@ -28,6 +28,25 @@ public sealed class UserTokenScopesTests
     [Theory]
     [InlineData("rotamo-backoffice")]
     [InlineData("rotamo-scalar")]
+    public void UserClient_ShouldListOnlyScopesTheRealmDefines(string clientId)
+    {
+        var realm = RepositoryFiles.ReadRealm();
+        var defined = realm.GetProperty("clientScopes").EnumerateArray()
+            .Select(clientScope => clientScope.GetProperty("name").GetString())
+            .ToList();
+
+        var defaults = realm.GetProperty("clients").EnumerateArray()
+            .Single(client => client.GetProperty("clientId").GetString() == clientId)
+            .GetProperty("defaultClientScopes").EnumerateArray()
+            .Select(clientScope => clientScope.GetString());
+
+        // A scope that is listed but not defined is ignored by Keycloak, and its claims silently never reach the token.
+        defaults.ShouldBeSubsetOf(defined);
+    }
+
+    [Theory]
+    [InlineData("rotamo-backoffice")]
+    [InlineData("rotamo-scalar")]
     public void UserClient_ShouldReceiveTheSubjectAndTheRealmRoles(string clientId)
     {
         var realm = RepositoryFiles.ReadRealm();
