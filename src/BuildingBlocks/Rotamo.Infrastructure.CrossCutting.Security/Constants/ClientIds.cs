@@ -1,0 +1,7 @@
+namespace Rotamo.Infrastructure.CrossCutting.Security.Constants;
+
+/// <summary>The client ids of the services, which appear in the <c>azp</c> claim of their tokens.</summary>
+public static class ClientIds
+{
+    public const string Rides = "rotamo-rides";
+}

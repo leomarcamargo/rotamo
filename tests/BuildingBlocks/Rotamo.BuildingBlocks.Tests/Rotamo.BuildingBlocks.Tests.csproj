@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\..\src\BuildingBlocks\Rotamo.Infrastructure.Core\Rotamo.Infrastructure.Core.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Vault\Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\Rotamo.Infrastructure.Persistence\Rotamo.Infrastructure.Persistence.csproj" />
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Security\Rotamo.Infrastructure.CrossCutting.Security.csproj" />
   </ItemGroup>
 
   <ItemGroup>

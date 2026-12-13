@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Rotamo.Rides.Domain.Entities;
 using Rotamo.Rides.Infrastructure.Data.Contexts;
+using Rotamo.Rides.IntegrationTests.Extensions;
 using Rotamo.Rides.IntegrationTests.Fixtures;
 using Shouldly;
 
@@ -68,7 +69,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/rides/vehicle/{vehicleId}");
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
         var ofVehicle = await (await _httpClient.SendAsync(request, Cancellation)).Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         ofVehicle.GetArrayLength().ShouldBe(0);
     }
@@ -140,11 +141,11 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
     }
 
     [Fact]
-    public async Task GetMyRides_WhenNoRiderHeaderIsGiven_ShouldReturnBadRequest()
+    public async Task GetMyRides_WhenThereIsNoToken_ShouldReturnUnauthorized()
     {
         var response = await _httpClient.GetAsync("/api/v1/rides", Cancellation);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Theory]
@@ -154,7 +155,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
     public async Task GetMyRides_WhenTheQueryIsInvalid_ShouldReturnBadRequest(string query)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/rides{query}");
-        request.Headers.Add("X-Rider-Id", Guid.NewGuid().ToString());
+        request.WithRider(Guid.NewGuid());
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
@@ -190,7 +191,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
         {
             Content = JsonContent.Create(new { vehicleId }),
         };
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
 
         return await _httpClient.SendAsync(request, Cancellation);
     }
@@ -200,7 +201,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
         string query)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/rides{query}");
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
         var response = await _httpClient.SendAsync(request, Cancellation);
         response.EnsureSuccessStatusCode();
 
@@ -212,7 +213,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
         Guid riderId)
     {
         using var request = new HttpRequestMessage(HttpMethod.Patch, route);
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
 
         return await _httpClient.SendAsync(request, Cancellation);
     }
@@ -222,7 +223,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
         Guid riderId)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/rides/{rideId}");
-        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        request.WithRider(riderId);
         var response = await _httpClient.SendAsync(request, Cancellation);
         response.EnsureSuccessStatusCode();
 

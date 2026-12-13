@@ -72,6 +72,14 @@ for service in fleet:5102 rides:5103; do
   assert_equal "${service%:*} /health" 200 "$status"
 done
 
+# An authenticated route: 401 without a token, and with the token of rides (audience and scope of Fleet) the request
+# passes authentication and authorization and reaches the route, which answers 404 for a vehicle that does not exist.
+telemetry=http://localhost:5102/api/v1/vehicles/00000000-0000-0000-0000-000000000001/telemetry/latest
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$telemetry")
+assert_equal 'Fleet telemetry without a token' 401 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$telemetry")
+assert_equal 'Fleet telemetry with the token of rides' 404 "$status"
+
 api_key=$(curl --fail --silent --show-error \
   --header "X-Vault-Token: $(setting OPENBAO_ROOT_TOKEN)" \
   http://localhost:8200/v1/secret/data/rotamo/sample/example |

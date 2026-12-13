@@ -25,6 +25,9 @@ public sealed class FakeFleetHandler : HttpMessageHandler
     /// <summary>Gets how many reservations Fleet created; a repeated key does not create another.</summary>
     public int ReservationsCreated => Volatile.Read(ref _reservationsCreated);
 
+    /// <summary>Gets the <c>Authorization</c> header of the last request, or <see langword="null"/> when it had none.</summary>
+    public string? LastAuthorization { get; private set; }
+
     /// <summary>Gets the releases received, in order.</summary>
     public IReadOnlyCollection<(Guid VehicleId, Guid RideId)> Releases => _releases;
 
@@ -57,6 +60,7 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
+        LastAuthorization = request.Headers.Authorization?.ToString();
         OnRequest?.Invoke();
 
         // The routes Rides calls, all under /api/v1/vehicles/{id}: telemetry/latest, reservations,

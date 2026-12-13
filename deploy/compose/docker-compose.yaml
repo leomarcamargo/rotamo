@@ -268,6 +268,10 @@ services:
       Vault__RoleId: "rotamo-fleet"
       Vault__SecretId: "${OPENBAO_APPROLE_FLEET_SECRET_ID}"
       Vault__Paths__0: "rotamo/fleet/keycloak"
+      Authentication__ValidIssuer: "http://localhost:18080/realms/rotamo"
+      Authentication__RequireHttpsMetadata: "false"
+      Authentication__MetadataAddress: "http://keycloak:8080/realms/rotamo/.well-known/openid-configuration"
+      Keycloak__TokenEndpoint: "http://keycloak:8080/realms/rotamo/protocol/openid-connect/token"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
       OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
       OTEL_SERVICE_NAME: "fleet"
@@ -276,6 +280,8 @@ services:
     expose:
       - "${FLEET_PORT}"
     depends_on:
+      keycloak:
+        condition: "service_healthy"
       setup:
         condition: "service_completed_successfully"
       openbao:
@@ -313,6 +319,10 @@ services:
       Vault__RoleId: "rotamo-rides"
       Vault__SecretId: "${OPENBAO_APPROLE_RIDES_SECRET_ID}"
       Vault__Paths__0: "rotamo/rides/keycloak"
+      Authentication__ValidIssuer: "http://localhost:18080/realms/rotamo"
+      Authentication__RequireHttpsMetadata: "false"
+      Authentication__MetadataAddress: "http://keycloak:8080/realms/rotamo/.well-known/openid-configuration"
+      Keycloak__TokenEndpoint: "http://keycloak:8080/realms/rotamo/protocol/openid-connect/token"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
       OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
       OTEL_SERVICE_NAME: "rides"
@@ -321,6 +331,8 @@ services:
     expose:
       - "${RIDES_PORT}"
     depends_on:
+      keycloak:
+        condition: "service_healthy"
       setup:
         condition: "service_completed_successfully"
       openbao:

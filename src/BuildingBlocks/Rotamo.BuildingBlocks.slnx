@@ -6,11 +6,13 @@
     <Project Path="Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
+    <Project Path="Rotamo.Infrastructure.CrossCutting.Security/Rotamo.Infrastructure.CrossCutting.Security.csproj" />
     <Project Path="Rotamo.Infrastructure.CrossCutting.StorageAccount/Rotamo.Infrastructure.CrossCutting.StorageAccount.csproj" />
     <Project Path="Rotamo.Infrastructure.CrossCutting.Vault/Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <Project Path="Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="../../tests/BuildingBlocks/Rotamo.BuildingBlocks.Tests/Rotamo.BuildingBlocks.Tests.csproj" />
+    <Project Path="../../tests/BuildingBlocks/Rotamo.Security.TestSupport/Rotamo.Security.TestSupport.csproj" />
   </Folder>
 </Solution>

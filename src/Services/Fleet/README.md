@@ -77,6 +77,16 @@ Telemetry is provisional: every vehicle reports 1000 km and 80% energy.
 Creating and editing take a plate of up to 15 characters, a model of up to 100, a category (`Economy`, `Comfort` or
 `Premium`) and an energy type (`Electric` or `Combustion`).
 
+## Authentication
+
+Every route needs a token issued for the audience `rotamo-fleet-api` (401 otherwise):
+
+| Routes | Who may call | 403 when |
+|---|---|---|
+| Vehicles (list, read, status, create, edit, maintenance) | a user with the role `fleet-operator` or `admin` | the user has another role |
+| `/vehicles/{id}/reservations/**` | the client `rotamo-rides` with the scope `fleet.reservations.write` | the scope or the client is missing |
+| `/vehicles/{id}/telemetry/latest` | a service with the scope `fleet.telemetry.read` | the scope is missing |
+
 Errors are returned as ProblemDetails; a 400 from validation lists the errors by field.
 
 ## Database

@@ -4,6 +4,8 @@ using Rotamo.Fleet.Application.Extensions;
 using Rotamo.Fleet.Application.Options;
 using Rotamo.Fleet.Infrastructure.Data.Extensions;
 using Rotamo.Infrastructure.Api.Extensions;
+using Rotamo.Infrastructure.CrossCutting.Security.Constants;
+using Rotamo.Infrastructure.CrossCutting.Security.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Vault.Extensions;
 using Rotamo.ServiceDefaults;
 
@@ -16,6 +18,14 @@ builder.AddServiceDefaults();
 builder.AddFleetData();
 builder.Services.AddFleetApplication();
 builder.Services.AddApiDefaults();
+builder.Services.AddRotamoAuthentication();
+
+// Only Rides reserves vehicles, and only with the reservation scope.
+builder.Services.AddRotamoAuthorization(options =>
+{
+    options.AddScopePolicy(Scopes.FleetReservationsWrite, ClientIds.Rides);
+    options.AddScopePolicy(Scopes.FleetTelemetryRead);
+});
 builder.Services.AddOpenApi();
 builder.Services.AddOptions<ReservationOptions>()
     .BindConfiguration(ReservationOptions.SectionName)

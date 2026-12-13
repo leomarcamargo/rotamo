@@ -5,6 +5,7 @@ using Rotamo.Fleet.Application.Commands.ConfirmReservation;
 using Rotamo.Fleet.Application.Commands.ReleaseReservation;
 using Rotamo.Fleet.Application.Commands.ReserveVehicle;
 using Rotamo.Fleet.Application.Dtos;
+using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 
 namespace Rotamo.Fleet.API.Endpoints;
 
@@ -16,7 +17,10 @@ internal static class ReservationEndpoints
     /// <returns>The same route builder, for chaining.</returns>
     public static IEndpointRouteBuilder MapReservationEndpoints(this IEndpointRouteBuilder app)
     {
-        var reservations = app.MapGroup("/api/v1/vehicles/{id:guid}/reservations");
+        var reservations = app.MapGroup("/api/v1/vehicles/{id:guid}/reservations")
+            .RequireAuthorization(Scopes.FleetReservationsWrite)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         reservations.MapPost("/", ReserveAsync)
             .ProducesValidationProblem()

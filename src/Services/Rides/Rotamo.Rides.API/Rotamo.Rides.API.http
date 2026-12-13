@@ -1,27 +1,29 @@
 @host = http://localhost:5103
 @rideId = 00000000-0000-0000-0000-000000000000
 @vehicleId = 00000000-0000-0000-0000-000000000000
-@riderId = 00000000-0000-0000-0000-000000000000
+# Access token of a rider: the audience must be rotamo-rides-api, the role rider, and "sub" is the rider id. Riders
+# sign in through the gateway (Scalar) or the back office; Rides cannot be called without that token.
+@token = paste-the-access-token-here
 
 ### List my rides, filtered and paged
 GET {{host}}/api/v1/rides?status=InProgress&page=1&pageSize=20
 Accept: application/json
-X-Rider-Id: {{riderId}}
+Authorization: Bearer {{token}}
 
 ### Get a ride
 GET {{host}}/api/v1/rides/{{rideId}}
 Accept: application/json
-X-Rider-Id: {{riderId}}
+Authorization: Bearer {{token}}
 
 ### List the rides of a vehicle
 GET {{host}}/api/v1/rides/vehicle/{{vehicleId}}
 Accept: application/json
-X-Rider-Id: {{riderId}}
+Authorization: Bearer {{token}}
 
 ### Start a ride
 POST {{host}}/api/v1/rides
 Content-Type: application/json
-X-Rider-Id: {{riderId}}
+Authorization: Bearer {{token}}
 
 {
   "vehicleId": "{{vehicleId}}"
@@ -29,8 +31,8 @@ X-Rider-Id: {{riderId}}
 
 ### Finish a ride
 PATCH {{host}}/api/v1/rides/{{rideId}}/finish
-X-Rider-Id: {{riderId}}
+Authorization: Bearer {{token}}
 
 ### Cancel a ride
 PATCH {{host}}/api/v1/rides/{{rideId}}/cancel
-X-Rider-Id: {{riderId}}
+Authorization: Bearer {{token}}

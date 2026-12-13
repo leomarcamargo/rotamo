@@ -72,6 +72,14 @@ try {
         Assert-Equal "$($service.Name) /health" 200 $status
     }
 
+    # An authenticated route: 401 without a token, and with the token of rides (audience and scope of Fleet) the request
+    # passes authentication and authorization and reaches the route, which answers 404 for a vehicle that does not exist.
+    $telemetry = 'http://localhost:5102/api/v1/vehicles/00000000-0000-0000-0000-000000000001/telemetry/latest'
+    $status = (Invoke-WebRequest -Uri $telemetry -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Fleet telemetry without a token' 401 $status
+    $status = (Invoke-WebRequest -Uri $telemetry -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Fleet telemetry with the token of rides' 404 $status
+
     $secret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/sample/example' `
         -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }
     Assert-Equal 'OpenBao seed secret' 'fake-development-key' $secret.data.data.'api-key'

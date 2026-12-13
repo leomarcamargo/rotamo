@@ -13,7 +13,8 @@ public sealed class ReservationEndpointTests(FleetApiFactory fleetApiFactory) : 
 {
     private const int ConcurrentRequests = 20;
 
-    private readonly HttpClient _httpClient = fleetApiFactory.CreateClient();
+    private readonly HttpClient _httpClient = fleetApiFactory.CreateRidesClient();
+    private readonly HttpClient _operatorClient = fleetApiFactory.CreateOperatorClient();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -189,7 +190,7 @@ public sealed class ReservationEndpointTests(FleetApiFactory fleetApiFactory) : 
 
     private async Task<Guid> NewVehicleAsync()
     {
-        var response = await _httpClient.PostAsJsonAsync(
+        var response = await _operatorClient.PostAsJsonAsync(
             "/api/v1/vehicles",
             new { plate = Guid.NewGuid().ToString("N")[..10], model = "Compact", category = "Economy", energyType = "Electric" },
             Cancellation);
@@ -218,7 +219,7 @@ public sealed class ReservationEndpointTests(FleetApiFactory fleetApiFactory) : 
 
     private async Task<string?> StatusAsync(Guid vehicleId)
     {
-        var status = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/vehicles/{vehicleId}/status", Cancellation);
+        var status = await _operatorClient.GetFromJsonAsync<JsonElement>($"/api/v1/vehicles/{vehicleId}/status", Cancellation);
         return status.GetProperty("status").GetString();
     }
 

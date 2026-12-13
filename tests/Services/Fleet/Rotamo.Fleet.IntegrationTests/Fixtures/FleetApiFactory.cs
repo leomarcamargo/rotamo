@@ -6,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Rotamo.Fleet.Infrastructure.Data.Contexts;
+using Rotamo.Infrastructure.CrossCutting.Security.Constants;
+using Rotamo.Security.TestSupport.Extensions;
+using Rotamo.Security.TestSupport.Tokens;
 using Testcontainers.MsSql;
 
 namespace Rotamo.Fleet.IntegrationTests.Fixtures;
@@ -17,6 +20,30 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     /// <summary>The clock of the API. It only moves when a test advances it, and so does the expiry job.</summary>
     public FakeTimeProvider TimeProvider { get; } = new(System.TimeProvider.System.GetUtcNow());
+
+    /// <summary>Creates a client signed in as a fleet operator.</summary>
+    /// <returns>The client.</returns>
+    public HttpClient CreateOperatorClient() =>
+        CreateClientWithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.FleetApi, Roles.FleetOperator));
+
+    /// <summary>Creates a client with the token of the Rides service, which reserves vehicles and reads telemetry.</summary>
+    /// <returns>The client.</returns>
+    public HttpClient CreateRidesClient() =>
+        CreateClientWithToken(TestTokenIssuer.ForService(
+            ClientIds.Rides,
+            Audiences.FleetApi,
+            Scopes.FleetReservationsWrite,
+            Scopes.FleetTelemetryRead));
+
+    /// <summary>Creates a client that sends the token as its bearer credential.</summary>
+    /// <param name="token">The access token.</param>
+    /// <returns>The client.</returns>
+    public HttpClient CreateClientWithToken(string token)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
 
     public async ValueTask InitializeAsync()
     {
@@ -37,6 +64,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
     {
         var connectionString = new SqlConnectionStringBuilder(_msSqlContainer.GetConnectionString()) { InitialCatalog = "fleet-db" };
         builder.UseSetting("ConnectionStrings:fleet-db", connectionString.ConnectionString);
+        builder.UseTestAuthentication();
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(TimeProvider));
     }
 }

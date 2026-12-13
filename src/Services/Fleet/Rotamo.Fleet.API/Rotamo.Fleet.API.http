@@ -2,24 +2,44 @@
 @vehicleId = 00000000-0000-0000-0000-000000000000
 @rideId = 019a0000-0000-7000-8000-000000000001
 
+@keycloak = http://localhost:18080
+
+# The vehicle routes need the token of a user with the role fleet-operator or admin (back office, audience
+# rotamo-fleet-api). The reservation and telemetry routes need the token of the Rides client with its scopes, which
+# the first request below issues with the development secret.
+@operatorToken = paste-the-access-token-here
+@serviceToken = {{serviceToken.response.body.$.access_token}}
+
+### Token of the Rides client, for the reservation and telemetry routes
+# @name serviceToken
+POST {{keycloak}}/realms/rotamo/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=rotamo-rides&client_secret=rotamo-rides-dev-secret&scope=rotamo-fleet-api fleet.reservations.write fleet.telemetry.read
+
 ### List vehicles
 GET {{host}}/api/v1/vehicles?status=Available&category=Economy&energyType=Electric&page=1&pageSize=20
+Authorization: Bearer {{operatorToken}}
 Accept: application/json
 
 ### Get a vehicle
 GET {{host}}/api/v1/vehicles/{{vehicleId}}
+Authorization: Bearer {{operatorToken}}
 Accept: application/json
 
 ### Get the status of a vehicle
 GET {{host}}/api/v1/vehicles/{{vehicleId}}/status
+Authorization: Bearer {{operatorToken}}
 Accept: application/json
 
 ### Get the latest telemetry of a vehicle
 GET {{host}}/api/v1/vehicles/{{vehicleId}}/telemetry/latest
+Authorization: Bearer {{serviceToken}}
 Accept: application/json
 
 ### Create a vehicle
 POST {{host}}/api/v1/vehicles
+Authorization: Bearer {{operatorToken}}
 Content-Type: application/json
 
 {
@@ -31,6 +51,7 @@ Content-Type: application/json
 
 ### Edit a vehicle
 PUT {{host}}/api/v1/vehicles/{{vehicleId}}
+Authorization: Bearer {{operatorToken}}
 Content-Type: application/json
 
 {
@@ -42,16 +63,21 @@ Content-Type: application/json
 
 ### Put a vehicle in maintenance
 POST {{host}}/api/v1/vehicles/{{vehicleId}}/maintenance
+Authorization: Bearer {{operatorToken}}
 
 ### Return a vehicle to the offer
 DELETE {{host}}/api/v1/vehicles/{{vehicleId}}/maintenance
+Authorization: Bearer {{operatorToken}}
 
 ### Reserve a vehicle for a ride
 POST {{host}}/api/v1/vehicles/{{vehicleId}}/reservations
+Authorization: Bearer {{serviceToken}}
 Idempotency-Key: {{rideId}}
 
 ### Confirm the reservation (the ride started)
 PUT {{host}}/api/v1/vehicles/{{vehicleId}}/reservations/{{rideId}}/confirmation
+Authorization: Bearer {{serviceToken}}
 
 ### Release the vehicle of a ride
 DELETE {{host}}/api/v1/vehicles/{{vehicleId}}/reservations/{{rideId}}
+Authorization: Bearer {{serviceToken}}

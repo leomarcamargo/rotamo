@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\Services\Fleet\Rotamo.Fleet.API\Rotamo.Fleet.API.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Security.TestSupport\Rotamo.Security.TestSupport.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Rotamo.Infrastructure.CrossCutting.Security.Abstractions;
 using Rotamo.Rides.Infrastructure.Data.Contexts;
 using Rotamo.Rides.IntegrationTests.Fakes;
+using Rotamo.Security.TestSupport.Extensions;
 using Testcontainers.MsSql;
 using Testcontainers.Redis;
 
@@ -18,6 +20,9 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
     private readonly RedisContainer _redisContainer = new RedisBuilder("redis:8.12.2").Build();
 
     public FakeFleetHandler FleetHandler { get; } = new();
+
+    /// <summary>Stands in for Keycloak: the token Rides sends to Fleet, and the scopes it asked for.</summary>
+    public FakeClientCredentialsTokenProvider TokenProvider { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -44,7 +49,16 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
         var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString()) { InitialCatalog = "rides-db" };
         builder.UseSetting("ConnectionStrings:rides-db", connectionString.ConnectionString);
         builder.UseSetting("ConnectionStrings:redis", _redisContainer.GetConnectionString());
+        builder.UseTestAuthentication();
+
+        // The token endpoint is never called: the fake provider answers in place of Keycloak.
+        builder.UseSetting("Keycloak:TokenEndpoint", "http://keycloak.test/token");
+        builder.UseSetting("Keycloak:ClientId", "rotamo-rides");
+        builder.UseSetting("Keycloak:ClientSecret", "test-secret");
         builder.ConfigureTestServices(services =>
-            services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => FleetHandler)));
+        {
+            services.AddSingleton<IClientCredentialsTokenProvider>(TokenProvider);
+            services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => FleetHandler));
+        });
     }
 }
