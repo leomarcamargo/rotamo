@@ -22,7 +22,7 @@ public sealed class FakeAccountsHandler : HttpMessageHandler
     /// <summary>Gets the path of the last request.</summary>
     public string? LastPath { get; private set; }
 
-    /// <summary>Makes Accounts know an account with a status. An account never added is unknown (404).</summary>
+    /// <summary>Makes Accounts know an account with a status. An account never added is unknown.</summary>
     /// <param name="accountId">The account identifier.</param>
     /// <param name="status">The status by name, such as <c>Active</c> or <c>Blocked</c>.</param>
     public void SetStatus(
@@ -44,12 +44,12 @@ public sealed class FakeAccountsHandler : HttpMessageHandler
         var segments = request.RequestUri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var accountId = Guid.Parse(segments[3]);
 
-        if (!_statuses.TryGetValue(accountId, out var status))
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        // Like the real service: an account it does not know is a 200 with "exists": false.
+        var exists = _statuses.TryGetValue(accountId, out var status);
 
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = JsonContent.Create(new { accountId, status }),
+            Content = JsonContent.Create(new { accountId, exists, status }),
         });
     }
 }

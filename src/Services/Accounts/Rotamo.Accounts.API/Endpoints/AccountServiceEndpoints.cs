@@ -35,8 +35,7 @@ internal static class AccountServiceEndpoints
 
         account.MapGet("/status", GetStatusAsync)
             .RequireAuthorization(Scopes.AccountsStatusRead)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesValidationProblem();
 
         return app;
     }

@@ -80,8 +80,8 @@ assert_equal 'Fleet telemetry without a token' 401 "$status"
 status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$telemetry")
 assert_equal 'Fleet telemetry with the token of rides' 404 "$status"
 
-# The same for Accounts: Rides reads the status of an account with the audience and the scope of Accounts, and gets 404
-# for an account that never opened its profile.
+# The same for Accounts: Rides reads the status of an account with the audience and the scope of Accounts, and gets 200
+# (exists: false) for an account that never opened its profile.
 accounts_token=$(curl --fail --silent --show-error \
   http://localhost:18080/realms/rotamo/protocol/openid-connect/token \
   --data grant_type=client_credentials \
@@ -93,7 +93,7 @@ account_status=http://localhost:5101/api/v1/accounts/00000000-0000-0000-0000-000
 status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$account_status")
 assert_equal 'Accounts status without a token' 401 "$status"
 status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $accounts_token" "$account_status")
-assert_equal 'Accounts status with the token of rides' 404 "$status"
+assert_equal 'Accounts status with the token of rides' 200 "$status"
 status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$account_status")
 assert_equal 'Accounts status with a token for Fleet' 401 "$status"
 

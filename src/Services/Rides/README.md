@@ -50,7 +50,7 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
   Finish also reads the latest telemetry.
 - **Accounts** (HTTP): before a start takes any lock, Rides asks `GET /api/v1/accounts/{id}/status` (audience
   `rotamo-accounts-api`, scope `accounts.status.read`). A blocked account is refused with 403 and a start whose answer
-  cannot be had is refused with 503. An account that Accounts does not know is not blocked
+  cannot be had is refused with 503. An account that Accounts says it does not know is not blocked, and any other answer, a 404 included, refuses the start
   ([ADR 0019](../../../docs/adr/0019-check-the-account-status-synchronously-before-a-ride-starts.md)).
 - **Redis**: a start takes `rides:lock:vehicle:{id}` and then `rides:lock:account:{id}`, always in that order, with a short
   timeout (`RideLocks:AcquireTimeout`, 500 ms by default). A start that cannot get a lock answers 409, and a start that

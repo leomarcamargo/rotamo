@@ -59,6 +59,22 @@ public sealed class DeleteAccountCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenTheAccountIsBlocked_ShouldRefuseAndKeepTheAccountAndItsPhoto()
+    {
+        var account = Account.Register(Guid.CreateVersion7(), "Ana", "ana@demo.rotamo.local");
+        account.ReplacePhoto(Guid.CreateVersion7(), "jpg");
+        account.Block("Unpaid fines", TimeProvider.System);
+        _fakeAccountRepository.Stored.Add(account);
+        _fakeStorageProvider.Add("profile-photos", account.PhotoBlobName!, _now);
+
+        await Should.ThrowAsync<BusinessException>(
+            async () => await _deleteAccountCommandHandler.Handle(new DeleteAccountCommand(account.Id), Cancellation));
+
+        _fakeAccountRepository.Stored.ShouldHaveSingleItem();
+        _fakeStorageProvider.NamesIn("profile-photos").ShouldBe([account.PhotoBlobName!]);
+    }
+
+    [Fact]
     public async Task Handle_WhenTheAccountDoesNotExist_ShouldThrowNotFound() =>
         await Should.ThrowAsync<EntityNotFoundException>(
             async () => await _deleteAccountCommandHandler.Handle(new DeleteAccountCommand(Guid.CreateVersion7()), Cancellation));

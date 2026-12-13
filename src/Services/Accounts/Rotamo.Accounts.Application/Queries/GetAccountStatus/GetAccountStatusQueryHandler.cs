@@ -1,12 +1,13 @@
 using Mediator;
 using Rotamo.Accounts.Application.Dtos;
 using Rotamo.Accounts.Domain.Abstractions;
-using Rotamo.Accounts.Domain.Entities;
-using Rotamo.Domain.Core.Exceptions;
 
 namespace Rotamo.Accounts.Application.Queries.GetAccountStatus;
 
-/// <summary>Handles <see cref="GetAccountStatusQuery"/>.</summary>
+/// <summary>
+/// Handles <see cref="GetAccountStatusQuery"/>. An unknown account is a valid answer (<c>Exists</c> is false), not a
+/// 404, so a caller can tell an account that is not there from a route that is not there.
+/// </summary>
 /// <param name="accountRepository">The account repository.</param>
 public sealed class GetAccountStatusQueryHandler(IAccountRepository accountRepository)
     : IRequestHandler<GetAccountStatusQuery, AccountStatusDto>
@@ -18,9 +19,10 @@ public sealed class GetAccountStatusQueryHandler(IAccountRepository accountRepos
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var account = await accountRepository.GetByIdAsync(request.AccountId, cancellationToken)
-            ?? throw new EntityNotFoundException(nameof(Account), request.AccountId);
+        var account = await accountRepository.GetByIdAsync(request.AccountId, cancellationToken);
 
-        return new AccountStatusDto(account.Id, account.Status);
+        return account is null
+            ? new AccountStatusDto(request.AccountId, Exists: false, Status: null)
+            : new AccountStatusDto(account.Id, Exists: true, account.Status);
     }
 }

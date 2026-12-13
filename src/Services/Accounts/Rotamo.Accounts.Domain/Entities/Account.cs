@@ -97,6 +97,26 @@ public sealed class Account : AuditableEntity, IVersioned
         };
     }
 
+    /// <summary>Takes the e-mail address that the identity provider now reports for the account.</summary>
+    /// <param name="email">The e-mail address from the token.</param>
+    public void ChangeEmail(string email)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+
+        Email = email.Trim();
+    }
+
+    /// <summary>
+    /// Checks that the account may be deleted. A blocked account may not: deleting it would let the person open a new
+    /// account, with no block, with the same login.
+    /// </summary>
+    /// <exception cref="BusinessException">The account is blocked.</exception>
+    public void EnsureCanBeDeleted()
+    {
+        if (Status == AccountStatus.Blocked)
+            throw new BusinessException($"Account '{Id}' is blocked and cannot be deleted");
+    }
+
     /// <summary>Changes the profile data the person edits.</summary>
     /// <param name="name">The display name.</param>
     /// <param name="phoneNumber">The phone number, or <see langword="null"/> to remove it.</param>
@@ -110,7 +130,10 @@ public sealed class Account : AuditableEntity, IVersioned
         PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim();
     }
 
-    /// <summary>Completes the driver licence. The check is simulated: it only validates the shape and the date.</summary>
+    /// <summary>
+    /// Completes the driver licence. The check is simulated: it only validates the shape and the date. A licence is
+    /// valid through the whole day it expires, counted in the local time zone of the clock.
+    /// </summary>
     /// <param name="number">The licence number, 11 digits.</param>
     /// <param name="category">The licence category.</param>
     /// <param name="expiresOn">The last day the licence is valid.</param>
@@ -127,7 +150,7 @@ public sealed class Account : AuditableEntity, IVersioned
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         var now = timeProvider.GetUtcNow();
-        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
         var normalizedCategory = category.Trim().ToUpperInvariant();
 
         var numberIsValid = number.Length == LicenseNumberLength && number.All(char.IsAsciiDigit);

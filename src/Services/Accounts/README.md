@@ -25,9 +25,9 @@ The account of the caller, for a user with the role `rider` (audience `rotamo-ac
 
 | Method | Route | Errors |
 |---|---|---|
-| `GET` | `/api/v1/me` | 400 (token without an e-mail). Creates the account on the first call |
+| `GET` | `/api/v1/me` | 400 (token without an e-mail). Creates the account on the first call and, on later calls, takes the e-mail that the token now carries |
 | `PUT` | `/api/v1/me` | 400 (name, phone), 404 (no profile yet) |
-| `DELETE` | `/api/v1/me` | 404. Removes the account and its photo |
+| `DELETE` | `/api/v1/me` | 404, 409 (the account is blocked: deleting it would clear the block). Removes the account and its photo |
 | `PUT` | `/api/v1/me/driver-license` | 400, 404, 409 (number not 11 digits, unknown category, expired) |
 | `PUT` | `/api/v1/me/payment-method` | 400, 404, 409 (the token does not start with `tok_`, or the last digits are not four) |
 | `PUT` | `/api/v1/me/photo` | 400 (not a JPEG, PNG or WebP, empty, or over 2 MB), 404 |
@@ -51,6 +51,9 @@ the client that is allowed to use it, so a user token or a token of another serv
 | `GET` | `/api/v1/accounts/{id}/contact` | `accounts.contacts.read` | `rotamo-notifications` |
 | `GET` | `/api/v1/accounts/{id}/status` | `accounts.status.read` | `rotamo-rides` |
 
+The status route answers 200 for an account it does not know, with `exists: false` and `status: null`, so a caller can
+tell an unknown account from a route that is not there (a 404).
+
 Every route answers 401 without a valid token and 403 for another role, scope or client. Errors are ProblemDetails.
 
 ## Profile photo
@@ -63,7 +66,8 @@ Every route answers 401 without a valid token and 403 for another role, scope or
 - The container is private. `GET /api/v1/me` and the operator routes return `photoUrl`, a signed URL valid for five
   minutes.
 - A blob that no account points at (a delete that failed, a crash between the two writes) is an orphan. A job in the API
-  deletes the orphans older than one hour, every six hours (`Photos:OrphanGracePeriod`, `Photos:CleanupInterval`).
+  deletes the orphans older than one hour (`Photos:OrphanGracePeriod`), once a minute after the service starts and then
+  every six hours (`Photos:CleanupInterval`). Both settings are validated at startup.
 - Deleting the account deletes the photo (LGPD: the photo is personal data). There is no resizing on the server, so no
   image library is needed.
 

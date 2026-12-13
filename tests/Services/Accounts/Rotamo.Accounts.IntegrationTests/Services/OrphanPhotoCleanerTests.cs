@@ -26,7 +26,7 @@ public sealed class OrphanPhotoCleanerTests(AccountsApiFactory accountsApiFactor
             await storageProvider.UploadAsync("profile-photos", orphan, content, "image/jpeg", Cancellation);
         }
 
-        // The grace period of this host is zero, but the storage clock has a resolution of one second.
+        // The grace period of this host is one second, and the storage clock has a resolution of one second.
         await Task.Delay(TimeSpan.FromSeconds(1.5), Cancellation);
         await using var scope = accountsApiFactory.Services.CreateAsyncScope();
         var deleted = await scope.ServiceProvider.GetRequiredService<IOrphanPhotoCleaner>().CleanAsync(Cancellation);

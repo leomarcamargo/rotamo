@@ -24,6 +24,8 @@ public sealed class DeleteAccountCommandHandler(
         var account = await accountRepository.FindByIdAsync(request.AccountId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Account), request.AccountId);
 
+        account.EnsureCanBeDeleted();
+
         var photoBlobName = account.PhotoBlobName;
         accountRepository.Remove(account);
         await accountRepository.SaveChangesAsync(cancellationToken);

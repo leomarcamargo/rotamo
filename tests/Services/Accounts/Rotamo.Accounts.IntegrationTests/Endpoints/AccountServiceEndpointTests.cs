@@ -142,20 +142,34 @@ public sealed class AccountServiceEndpointTests(AccountsApiFactory accountsApiFa
     }
 
     [Theory]
-    [MemberData(nameof(ServiceRoutes))]
-    public async Task ServiceRoute_WhenTheAccountDoesNotExist_ShouldReturnNotFound(string route)
+    [InlineData("payment-method", ClientIds.Payments, Scopes.AccountsPaymentMethodsRead)]
+    [InlineData("contact", ClientIds.Notifications, Scopes.AccountsContactsRead)]
+    public async Task ServiceRoute_WhenTheAccountDoesNotExist_ShouldReturnNotFound(
+        string route,
+        string clientId,
+        string scope)
     {
-        var (clientId, scope) = route switch
-        {
-            "payment-method" => (ClientIds.Payments, Scopes.AccountsPaymentMethodsRead),
-            "contact" => (ClientIds.Notifications, Scopes.AccountsContactsRead),
-            _ => (ClientIds.Rides, Scopes.AccountsStatusRead),
-        };
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{Guid.NewGuid()}/{route}").WithService(clientId, scope);
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task GetStatus_WhenTheAccountDoesNotExist_ShouldAnswerThatItIsUnknownInsteadOfNotFound()
+    {
+        var accountId = Guid.NewGuid();
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/status")
+            .WithService(ClientIds.Rides, Scopes.AccountsStatusRead);
+
+        var response = await _httpClient.SendAsync(request, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await response.ReadJsonAsync();
+        body.GetProperty("accountId").GetGuid().ShouldBe(accountId);
+        body.GetProperty("exists").GetBoolean().ShouldBeFalse();
+        body.GetProperty("status").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
     }
 
     private async Task<string?> GetStatusAsync(Guid accountId)

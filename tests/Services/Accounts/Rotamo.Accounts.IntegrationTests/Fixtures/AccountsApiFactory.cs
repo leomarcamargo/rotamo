@@ -64,7 +64,7 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
             $"DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey={AzuriteAccountKey};BlobEndpoint={blobEndpoint};");
 
         // The orphan cleanup deletes a blob as soon as no account points at it, so a test does not wait an hour.
-        builder.UseSetting("Photos:OrphanGracePeriod", "00:00:00");
+        builder.UseSetting("Photos:OrphanGracePeriod", "00:00:01");
         builder.UseTestAuthentication();
     }
 }

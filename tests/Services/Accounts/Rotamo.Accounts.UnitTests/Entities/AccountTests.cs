@@ -118,6 +118,58 @@ public sealed class AccountTests
     }
 
     [Fact]
+    public void CompleteDriverLicense_WhenItExpiresTodayInTheLocalZoneButItIsTomorrowInUtc_ShouldAcceptIt()
+    {
+        // 22:00 on January 31st in Brasilia is already February 1st in UTC.
+        var brasilia = TimeZoneInfo.CreateCustomTimeZone("BRT", TimeSpan.FromHours(-3), "BRT", "BRT");
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2030, 2, 1, 1, 0, 0, TimeSpan.Zero));
+        timeProvider.SetLocalTimeZone(brasilia);
+        var account = NewAccount();
+
+        account.CompleteDriverLicense("12345678901", "B", new DateOnly(2030, 1, 31), timeProvider);
+
+        account.DriverLicense.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void CompleteDriverLicense_WhenItExpiredYesterdayInTheLocalZone_ShouldRefuse()
+    {
+        var brasilia = TimeZoneInfo.CreateCustomTimeZone("BRT", TimeSpan.FromHours(-3), "BRT", "BRT");
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2030, 2, 1, 4, 0, 0, TimeSpan.Zero));
+        timeProvider.SetLocalTimeZone(brasilia);
+        var account = NewAccount();
+
+        Should.Throw<BusinessException>(() => account.CompleteDriverLicense("12345678901", "B", new DateOnly(2030, 1, 30), timeProvider));
+    }
+
+    [Fact]
+    public void ChangeEmail_ShouldTakeTheNewAddress()
+    {
+        var account = NewAccount();
+
+        account.ChangeEmail("  ana.nova@demo.rotamo.local ");
+
+        account.Email.ShouldBe("ana.nova@demo.rotamo.local");
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_WhenTheAccountIsActive_ShouldNotThrow()
+    {
+        var account = NewAccount();
+
+        Should.NotThrow(account.EnsureCanBeDeleted);
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_WhenTheAccountIsBlocked_ShouldRefuse()
+    {
+        var account = NewAccount();
+        account.Block("Unpaid fines", _timeProvider);
+
+        Should.Throw<BusinessException>(account.EnsureCanBeDeleted);
+    }
+
+    [Fact]
     public void SetPaymentMethod_ShouldKeepTheTokenAndWhatIsNeededToShowIt()
     {
         var account = NewAccount();

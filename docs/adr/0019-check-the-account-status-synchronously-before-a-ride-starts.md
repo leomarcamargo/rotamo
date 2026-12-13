@@ -30,8 +30,11 @@ We will make Rides ask Accounts for the status of the account before it starts a
 - A blocked account is refused with a 403 (`ForbiddenException`). The check fails closed: if Accounts does not answer, the
   start is refused with a 503 (`DependencyUnavailableException`) instead of letting a blocked account through. This is
   the opposite of ADR 0016 on purpose: the Redis lock only saves work, while the block is a rule of the business.
-- An account that Accounts does not know (404) is not blocked. A profile is created on the first call to
-  `GET /api/v1/me`, and this release does not require one to start a ride.
+- An account that Accounts does not know is not blocked: the route answers 200 with `exists: false`. A profile is
+  created on the first call to `GET /api/v1/me`, and this release does not require one to start a ride. A 404 from the
+  route is not an unknown account but a wrong address, so it is treated as no answer (503).
+- A blocked account cannot be deleted. Deleting it and opening the profile again would create a new account without the
+  block.
 - Blocking does not cancel a ride that is already in progress; it only stops the next start.
 
 ## Consequences

@@ -57,7 +57,7 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
     }
 
     [Fact]
-    public async Task GetMe_OnTheFirstAccess_ShouldCreateTheAccountFromTheToken()
+    public async Task GetMe_WhenItIsTheFirstAccess_ShouldCreateTheAccountFromTheToken()
     {
         var accountId = Guid.NewGuid();
 
@@ -77,7 +77,7 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
     }
 
     [Fact]
-    public async Task GetMe_OnTheSecondAccess_ShouldReturnTheSameAccountAndKeepWhatTheUserChanged()
+    public async Task GetMe_WhenItIsTheSecondAccess_ShouldReturnTheSameAccountAndKeepWhatTheUserChanged()
     {
         var accountId = Guid.NewGuid();
         await GetMeAsync(accountId, "Ana Souza");
@@ -88,6 +88,24 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
         var body = await response.ReadJsonAsync();
         body.GetProperty("name").GetString().ShouldBe("Ana Maria");
         body.GetProperty("phoneNumber").GetString().ShouldBe("+55 11 91234-5678");
+    }
+
+    [Fact]
+    public async Task GetMe_WhenTheTokenCarriesANewEmail_ShouldUpdateTheEmailAndKeepTheName()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId, "Ana Souza");
+        await PutAsync(accountId, "/api/v1/me", new { name = "Ana Maria", phoneNumber = (string?)null });
+        var newEmail = $"{accountId:N}.new@demo.rotamo.local";
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me");
+        request.WithToken(TestTokenIssuer.ForProfile(accountId, Audiences.AccountsApi, "Ana Souza", newEmail, Roles.Rider));
+
+        var response = await _httpClient.SendAsync(request, Cancellation);
+
+        var body = await response.ReadJsonAsync();
+        body.GetProperty("email").GetString().ShouldBe(newEmail);
+        body.GetProperty("name").GetString().ShouldBe("Ana Maria");
+        (await accountsApiFactory.ReadAccountAsync(accountId))!.Email.ShouldBe(newEmail);
     }
 
     [Fact]
@@ -241,6 +259,29 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
 
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await accountsApiFactory.ReadAccountAsync(accountId)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task DeleteMe_WhenTheAccountIsBlocked_ShouldReturnConflictAndKeepTheBlock()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        using var block = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/accounts/{accountId}/block")
+        {
+            Content = JsonContent.Create(new { reason = "Unpaid fines" }),
+        };
+        block.WithOperator();
+        (await _httpClient.SendAsync(block, Cancellation)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var delete = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/me").WithAccount(accountId);
+
+        var response = await _httpClient.SendAsync(delete, Cancellation);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict);
+        (await accountsApiFactory.ReadAccountAsync(accountId))!.Status.ShouldBe(AccountStatus.Blocked);
+
+        // Opening the profile again must not give a fresh, unblocked account.
+        var open = await GetMeAsync(accountId);
+        (await open.ReadJsonAsync()).GetProperty("status").GetString().ShouldBe("Blocked");
     }
 
     [Fact]

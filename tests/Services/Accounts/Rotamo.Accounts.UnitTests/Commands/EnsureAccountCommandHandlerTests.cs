@@ -56,6 +56,33 @@ public sealed class EnsureAccountCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenTheTokenCarriesANewEmail_ShouldUpdateTheAccount()
+    {
+        var existing = Account.Register(Guid.CreateVersion7(), "Ana Maria", "ana@demo.rotamo.local");
+        _fakeAccountRepository.Stored.Add(existing);
+
+        var account = await _ensureAccountCommandHandler.Handle(
+            new EnsureAccountCommand(existing.Id, "Ana", "ana.nova@demo.rotamo.local"),
+            Cancellation);
+
+        account.Email.ShouldBe("ana.nova@demo.rotamo.local");
+        existing.Email.ShouldBe("ana.nova@demo.rotamo.local");
+        account.Name.ShouldBe("Ana Maria");
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheEmailOnlyDiffersInCase_ShouldNotSaveAnything()
+    {
+        var existing = Account.Register(Guid.CreateVersion7(), "Ana", "ana@demo.rotamo.local");
+        _fakeAccountRepository.Stored.Add(existing);
+        _fakeAccountRepository.SaveFailure = new InvalidOperationException("Nothing should be saved.");
+
+        await Should.NotThrowAsync(async () => await _ensureAccountCommandHandler.Handle(
+            new EnsureAccountCommand(existing.Id, "Ana", "ANA@demo.rotamo.local"),
+            Cancellation));
+    }
+
+    [Fact]
     public async Task Handle_WhenTheEmailBelongsToAnotherAccount_ShouldRefuse()
     {
         _fakeAccountRepository.AddFailure = new BusinessException("An account with this identifier or e-mail already exists");

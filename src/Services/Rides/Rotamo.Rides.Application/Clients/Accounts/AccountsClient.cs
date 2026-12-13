@@ -29,10 +29,8 @@ public sealed class AccountsClient(HttpClient httpClient) : IAccountsClient
 
         using var response = await SendAsync(request, cancellationToken);
 
-        // An account that never opened its profile is not known to Accounts, and nothing blocks it.
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return false;
-
+        // Accounts answers 200 for an account it does not know (Exists is false), so a 404 means that the route is not
+        // there, for instance a wrong address, and the status is not known.
         EnsureSuccess(response);
         var body = await response.Content
             .ReadFromJsonAsync<AccountStatusResponse>(_jsonSerializerOptions, cancellationToken);

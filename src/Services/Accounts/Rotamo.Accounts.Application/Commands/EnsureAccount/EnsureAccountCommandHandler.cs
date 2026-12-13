@@ -23,8 +23,17 @@ public sealed class EnsureAccountCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var account = await accountRepository.GetByIdAsync(request.AccountId, cancellationToken)
+        var account = await accountRepository.FindByIdAsync(request.AccountId, cancellationToken)
             ?? await CreateAsync(request, cancellationToken);
+
+        // The identity provider owns the e-mail, so a change there reaches the account on the next access. The name is
+        // the one the person edits and stays as it is.
+        var emailChanged = !string.Equals(account.Email, request.Email.Trim(), StringComparison.OrdinalIgnoreCase);
+        if (emailChanged)
+        {
+            account.ChangeEmail(request.Email);
+            await accountRepository.SaveChangesAsync(cancellationToken);
+        }
 
         return account.ToDto(photoService.CreateUrl(account.PhotoBlobName));
     }
@@ -44,7 +53,7 @@ public sealed class EnsureAccountCommandHandler(
         {
             // Two first requests of the same account can race: the loser reads what the winner saved. Any other
             // refusal, such as an e-mail that belongs to another account, stays an error.
-            var existing = await accountRepository.GetByIdAsync(request.AccountId, cancellationToken);
+            var existing = await accountRepository.FindByIdAsync(request.AccountId, cancellationToken);
             return existing ?? throw new BusinessException($"An account with the e-mail '{request.Email}' already exists");
         }
     }

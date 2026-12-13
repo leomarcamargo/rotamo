@@ -20,12 +20,14 @@ public sealed class PhotoOptions
     public int MaxBytes { get; init; } = MaximumAllowedBytes;
 
     /// <summary>How long the signed URL of a photo stays valid.</summary>
+    [Range(typeof(TimeSpan), "00:00:10", "01:00:00")]
     public TimeSpan UrlValidity { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// How old a blob must be before the cleanup may delete it as an orphan. It protects an upload that was stored
     /// but whose account update has not finished yet.
     /// </summary>
+    [Range(typeof(TimeSpan), "00:00:01", "7.00:00:00")]
     public TimeSpan OrphanGracePeriod { get; init; } = TimeSpan.FromHours(1);
 
     /// <summary>
@@ -35,5 +37,6 @@ public sealed class PhotoOptions
     public Uri? PublicBlobEndpoint { get; init; }
 
     /// <summary>How often the orphan cleanup runs.</summary>
+    [Range(typeof(TimeSpan), "00:00:01", "7.00:00:00")]
     public TimeSpan CleanupInterval { get; init; } = TimeSpan.FromHours(6);
 }

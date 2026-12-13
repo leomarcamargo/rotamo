@@ -82,7 +82,7 @@ try {
     Assert-Equal 'Fleet telemetry with the token of rides' 404 $status
 
     # The same for Accounts: Rides reads the status of an account with the audience and the scope of Accounts, and gets
-    # 404 for an account that never opened its profile.
+    # 200 (exists: false) for an account that never opened its profile.
     $accountsToken = (Invoke-RestMethod -Method Post `
             -Uri 'http://localhost:18080/realms/rotamo/protocol/openid-connect/token' `
             -Body @{
@@ -95,7 +95,7 @@ try {
     $status = (Invoke-WebRequest -Uri $accountStatus -SkipHttpErrorCheck).StatusCode
     Assert-Equal 'Accounts status without a token' 401 $status
     $status = (Invoke-WebRequest -Uri $accountStatus -Headers @{ Authorization = "Bearer $accountsToken" } -SkipHttpErrorCheck).StatusCode
-    Assert-Equal 'Accounts status with the token of rides' 404 $status
+    Assert-Equal 'Accounts status with the token of rides' 200 $status
     $status = (Invoke-WebRequest -Uri $accountStatus -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
     Assert-Equal 'Accounts status with a token for Fleet' 401 $status
 
