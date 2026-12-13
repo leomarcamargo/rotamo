@@ -16,7 +16,7 @@ Docker must be running. Run from the repository root.
 | Task | Command |
 |---|---|
 | Start everything | `aspire run` |
-| Start one service | `aspire run -- --profile rides` (`all`, `accounts`, `fleet`, `rides`) |
+| Start one service | `aspire run -- --profile rides` (`all`, `accounts`, `files`, `fleet`, `rides`) |
 | Build | `dotnet build Rotamo.slnx` |
 | Test | `dotnet test --solution Rotamo.slnx` |
 | Format check | `dotnet format Rotamo.slnx --verify-no-changes` |

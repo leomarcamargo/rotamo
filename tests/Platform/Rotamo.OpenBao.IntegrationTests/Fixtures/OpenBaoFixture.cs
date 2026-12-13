@@ -18,6 +18,7 @@ public sealed class OpenBaoFixture : IAsyncLifetime
     public static IReadOnlyList<string> Services { get; } =
     [
         "accounts",
+        "files",
         "fleet",
         "rides",
         "billing",

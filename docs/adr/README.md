@@ -24,7 +24,8 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0014](0014-cqrs-with-mediator-fluentvalidation-and-manual-mapping.md) | Use CQRS with Mediator, validate commands with FluentValidation and map by hand | Accepted | 0004 | |
 | [0015](0015-clients-of-external-apis-live-in-the-application.md) | Keep the client of each external API in a Clients folder of the Application, behind an interface | Accepted | 0001, 0014 | |
 | [0016](0016-start-rides-without-locks-when-redis-fails.md) | Start rides without locks when Redis fails | Accepted | 0012 | |
-| [0017](0017-one-client-per-service-one-audience-per-api-scopes-per-call.md) | Give each microservice its own client id, each API its own audience, and grant scopes per call | Accepted | 0004, 0007 | 0018, 0019, 0020 |
+| [0017](0017-one-client-per-service-one-audience-per-api-scopes-per-call.md) | Give each microservice its own client id, each API its own audience, and grant scopes per call | Accepted | 0004, 0007 | 0018, 0019, 0020, 0021 |
 | [0018](0018-store-secrets-in-openbao-with-one-approle-per-service.md) | Store secrets in OpenBao instead of HashiCorp Vault or an emulated Key Vault, with one AppRole per service | Accepted | 0004, 0017 | |
 | [0019](0019-check-the-account-status-synchronously-before-a-ride-starts.md) | Check the account status synchronously before a ride starts | Accepted | 0012, 0016, 0017 | |
 | [0020](0020-keep-the-payment-method-in-accounts-until-payments-exists.md) | Keep the payment method in Accounts until the Payments service exists | Accepted | 0001, 0017 | |
+| [0021](0021-keep-every-user-file-in-a-dedicated-files-service.md) | Keep every user file in a dedicated Files service | Accepted | 0001, 0017 | |

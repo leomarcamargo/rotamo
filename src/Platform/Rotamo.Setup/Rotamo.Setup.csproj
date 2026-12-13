@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\Services\Fleet\Rotamo.Fleet.Infrastructure.Data\Rotamo.Fleet.Infrastructure.Data.csproj" />
     <ProjectReference Include="..\..\Services\Rides\Rotamo.Rides.Infrastructure.Data\Rotamo.Rides.Infrastructure.Data.csproj" />
     <ProjectReference Include="..\..\Services\Accounts\Rotamo.Accounts.Infrastructure.Data\Rotamo.Accounts.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\..\Services\Files\Rotamo.Files.Infrastructure.Data\Rotamo.Files.Infrastructure.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>

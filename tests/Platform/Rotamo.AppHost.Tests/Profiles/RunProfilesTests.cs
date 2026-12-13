@@ -12,7 +12,7 @@ public sealed class RunProfilesTests
         var profile = RunProfiles.FromArguments([]);
 
         profile.Name.ShouldBe(RunProfiles.All);
-        profile.Services.ShouldBe(["accounts", "fleet", "rides"]);
+        profile.Services.ShouldBe(["accounts", "files", "fleet", "rides"]);
         profile.Resources.ShouldBe(Enum.GetValues<AppHostResource>(), ignoreOrder: true);
     }
 
@@ -33,6 +33,17 @@ public sealed class RunProfilesTests
         var profile = RunProfiles.Resolve("accounts");
 
         profile.Services.ShouldBe(["accounts"]);
+        profile.Resources.ShouldBe(
+            [AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
+            ignoreOrder: true);
+    }
+
+    [Fact]
+    public void Resolve_WhenTheProfileIsFiles_ShouldStartOnlyFilesWithItsStorage()
+    {
+        var profile = RunProfiles.Resolve("files");
+
+        profile.Services.ShouldBe(["files"]);
         profile.Resources.ShouldBe(
             [AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
             ignoreOrder: true);

@@ -54,7 +54,7 @@ Example: `feat(fleet): add idempotent vehicle reservations (#15)`
 
 The scope is the area of the change, in kebab-case:
 
-`platform`, `building-blocks`, `fleet`, `rides`, `accounts`, `billing`, `payments`, `notifications`, `gateway`, `backoffice`, `messaging`, `integrations`, `simulator`, `ci`, `ai`, `docs`.
+`platform`, `building-blocks`, `fleet`, `rides`, `accounts`, `files`, `billing`, `payments`, `notifications`, `gateway`, `backoffice`, `messaging`, `integrations`, `simulator`, `ci`, `ai`, `docs`.
 
 ## Code organization
 

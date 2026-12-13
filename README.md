@@ -9,9 +9,11 @@ Rotamo is the evolution of Urbanify, a two-API vehicle rental system.
 
 ## Current state
 
-Three services run today, each with its own database, and they talk only through HTTP APIs:
+Four services run today, each with its own database, and they talk only through HTTP APIs:
 
 - **Accounts**: the profile of each person, payment methods, profile photo, and the block of an account with its history.
+- **Files**: the files of other services, internal only: the format comes from the first bytes, each folder has its own
+  policy, read URLs are signed and short, and an upload nobody confirms is removed. Accounts does not use it yet.
 - **Fleet**: vehicles and their idempotent reservations.
 - **Rides**: the ride lifecycle. Starting a ride checks the account status in Accounts, takes a Redis lock, reserves the
   vehicle in Fleet and stores the ride, compensating when a step fails.
@@ -26,18 +28,21 @@ flowchart LR
     client([Client]) --> rides[Rides API]
     client --> fleet[Fleet API]
     client --> accounts[Accounts API]
+    accounts -. soon .-> files[Files API]
     rides -- reserve and release vehicle --> fleet
     rides -- account status before a start --> accounts
     rides -- locks per vehicle and account --> redis[(Redis)]
     rides --> ridesdb[(rides-db)]
     fleet --> fleetdb[(fleet-db)]
     accounts --> accountsdb[(accounts-db)]
+    files --> filesdb[(files-db)]
     setup[Rotamo.Setup] -. databases, logins, migrations .-> ridesdb
     setup -.-> fleetdb
     setup -.-> accountsdb
+    setup -.-> filesdb
 ```
 
-The platform also starts Keycloak (identity), OpenBao (secrets) and Azurite (profile photos), which the services use, and
+The platform also starts Keycloak (identity), OpenBao (secrets) and Azurite (user files), which the services use, and
 RabbitMQ and Mailpit, which wait for the messaging and notifications still to come.
 
 ## Quick start
@@ -92,7 +97,8 @@ FluentValidation, xUnit v3, Shouldly and Testcontainers.
 
 - [Local development](docs/runbook/local-dev.md)
 - [Architecture decisions](docs/adr/README.md)
-- [Accounts](src/Services/Accounts/README.md), [Fleet](src/Services/Fleet/README.md) and [Rides](src/Services/Rides/README.md)
+- [Accounts](src/Services/Accounts/README.md), [Files](src/Services/Files/README.md), [Fleet](src/Services/Fleet/README.md) and
+  [Rides](src/Services/Rides/README.md)
 - [Contributing](CONTRIBUTING.md)
 - [Third-party licenses](docs/licenses.md)
 

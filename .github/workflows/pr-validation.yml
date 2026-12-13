@@ -32,7 +32,7 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           types='feat|fix|refactor|perf|test|docs|build|ci|chore'
-          scopes='platform|building-blocks|fleet|rides|accounts|billing|payments|notifications|gateway|backoffice|messaging|integrations|simulator|ci|ai|docs'
+          scopes='platform|building-blocks|fleet|rides|accounts|files|billing|payments|notifications|gateway|backoffice|messaging|integrations|simulator|ci|ai|docs'
           pattern="^($types)\(($scopes)\)!?: [a-z0-9].*[^. ] \(#[0-9]+\)$"
           max_length=72
 
@@ -58,6 +58,7 @@ jobs:
     outputs:
       building-blocks: ${{ steps.filter.outputs.building-blocks }}
       accounts: ${{ steps.filter.outputs.accounts }}
+      files: ${{ steps.filter.outputs.files }}
       fleet: ${{ steps.filter.outputs.fleet }}
       rides: ${{ steps.filter.outputs.rides }}
 
@@ -93,6 +94,7 @@ jobs:
 
           filter building-blocks "$libraries"
           filter accounts "$services|src/Services/Accounts/|tests/Services/Accounts/"
+          filter files "$services|src/Services/Files/|tests/Services/Files/"
           filter fleet "$services|src/Services/Fleet/|tests/Services/Fleet/"
           filter rides "$services|src/Services/Rides/|tests/Services/Rides/"
 
@@ -105,6 +107,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.accounts == 'true'
     uses: ./.github/workflows/service-accounts.yml
+
+  files:
+    needs: changes
+    if: needs.changes.outputs.files == 'true'
+    uses: ./.github/workflows/service-files.yml
 
   fleet:
     needs: changes
@@ -123,7 +130,7 @@ jobs:
   # successful, so the job must run and fail by itself. A workflow skipped by the filters above is fine.
   pr-validation:
     name: pr-validation
-    needs: [title, changes, building-blocks, accounts, fleet, rides, system]
+    needs: [title, changes, building-blocks, accounts, files, fleet, rides, system]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
