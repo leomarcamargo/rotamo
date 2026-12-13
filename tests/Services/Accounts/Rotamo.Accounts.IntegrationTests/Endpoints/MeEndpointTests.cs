@@ -73,7 +73,7 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
         body.GetProperty("name").GetString().ShouldBe("Ana Souza");
         body.GetProperty("email").GetString().ShouldBe(HttpRequestMessageExtensions.EmailOf(accountId));
         body.GetProperty("status").GetString().ShouldBe("Active");
-        body.GetProperty("driverLicense").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
+        body.TryGetProperty("driverLicense", out _).ShouldBeFalse();
         body.GetProperty("photoUrl").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
 
         var stored = await accountsApiFactory.ReadAccountAsync(accountId);
@@ -179,43 +179,6 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
         var response = await PutAsync(Guid.NewGuid(), "/api/v1/me", new { name = "Ana", phoneNumber = (string?)null });
 
         await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task CompleteDriverLicense_ShouldKeepTheLicenceAndMaskTheNumber()
-    {
-        var accountId = Guid.NewGuid();
-        await GetMeAsync(accountId);
-
-        var response = await PutAsync(
-            accountId,
-            "/api/v1/me/driver-license",
-            new { number = "12345678901", category = "b", expiresOn = "2099-01-31" });
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var license = (await response.ReadJsonAsync()).GetProperty("driverLicense");
-        license.GetProperty("maskedNumber").GetString().ShouldBe("********901");
-        license.GetProperty("category").GetString().ShouldBe("B");
-        license.GetProperty("expiresOn").GetString().ShouldBe("2099-01-31");
-        (await accountsApiFactory.ReadAccountAsync(accountId))!.DriverLicense!.Number.ShouldBe("12345678901");
-    }
-
-    [Theory]
-    [InlineData("1234", "B", "2099-01-31")]
-    [InlineData("12345678901", "Z", "2099-01-31")]
-    [InlineData("12345678901", "B", "2000-01-31")]
-    public async Task CompleteDriverLicense_WhenTheLicenceIsNotAcceptable_ShouldReturnConflict(
-        string number,
-        string category,
-        string expiresOn)
-    {
-        var accountId = Guid.NewGuid();
-        await GetMeAsync(accountId);
-
-        var response = await PutAsync(accountId, "/api/v1/me/driver-license", new { number, category, expiresOn });
-
-        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict);
-        (await accountsApiFactory.ReadAccountAsync(accountId))!.DriverLicense.ShouldBeNull();
     }
 
     [Fact]
@@ -430,6 +393,53 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
         var response = await _httpClient.SendAsync(request, Cancellation);
 
         await response.ShouldBeProblemAsync(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task AddPaymentMethod_WhenTheTokenWasAlreadyAdded_ShouldReturnConflictAndKeepOne()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        await SendAsync(accountId, HttpMethod.Post, "/api/v1/me/payment-methods", _visa);
+
+        var response = await SendAsync(accountId, HttpMethod.Post, "/api/v1/me/payment-methods", _visa);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict);
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task AddPaymentMethod_WhenTheAccountHoldsTheMaximum_ShouldReturnConflict()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+
+        for (var index = 0; index < 5; index++)
+        {
+            var added = await SendAsync(accountId, HttpMethod.Post, "/api/v1/me/payment-methods", new { token = $"tok_visa_424{index}", brand = "Visa", lastFour = "4242" });
+            added.StatusCode.ShouldBe(HttpStatusCode.Created);
+        }
+
+        var response = await SendAsync(accountId, HttpMethod.Post, "/api/v1/me/payment-methods", _visa);
+
+        await response.ShouldBeProblemAsync(HttpStatusCode.Conflict);
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).Count.ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task SetDefaultPaymentMethod_ShouldRecordTheChangeOnlyOnTheTwoRowsThatChanged()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+        await AddPaymentMethodAsync(accountId, _visa);
+        var second = await AddPaymentMethodAsync(accountId, _mastercard);
+        await AddPaymentMethodAsync(accountId, _elo);
+
+        await SendAsync(accountId, HttpMethod.Put, $"/api/v1/me/payment-methods/{second}/default");
+
+        var methods = await accountsApiFactory.ReadPaymentMethodsAsync(accountId);
+        methods.Where(method => method.UpdatedAt is not null).Select(method => method.Id).Order()
+            .ShouldBe(new[] { methods[0].Id, second }.Order());
     }
 
     private async Task<HttpResponseMessage> GetMeAsync(

@@ -14,6 +14,12 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     /// <summary>The payment methods.</summary>
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
 
+    /// <summary>The documents of the accounts.</summary>
+    public DbSet<Document> Documents => Set<Document>();
+
+    /// <summary>The parameters of the documents.</summary>
+    public DbSet<DocumentParameter> DocumentParameters => Set<DocumentParameter>();
+
     /// <summary>The status history of the accounts.</summary>
     public DbSet<AccountStatusChange> AccountStatusChanges => Set<AccountStatusChange>();
 
@@ -25,6 +31,8 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         modelBuilder.HasDefaultSchema("domain");
         modelBuilder.ApplyConfiguration(new AccountConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentMethodConfiguration());
+        modelBuilder.ApplyConfiguration(new DocumentConfiguration());
+        modelBuilder.ApplyConfiguration(new DocumentParameterConfiguration());
         modelBuilder.ApplyConfiguration(new AccountStatusChangeConfiguration());
     }
 }

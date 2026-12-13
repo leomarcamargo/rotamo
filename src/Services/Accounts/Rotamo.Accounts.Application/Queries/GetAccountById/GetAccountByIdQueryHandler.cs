@@ -10,10 +10,10 @@ namespace Rotamo.Accounts.Application.Queries.GetAccountById;
 
 /// <summary>Handles <see cref="GetAccountByIdQuery"/>.</summary>
 /// <param name="accountRepository">The account repository.</param>
-/// <param name="photoService">Creates the signed URL of the photo.</param>
+/// <param name="accountFileService">Gets the signed URL of the photo.</param>
 public sealed class GetAccountByIdQueryHandler(
     IAccountRepository accountRepository,
-    IPhotoService photoService)
+    IAccountFileService accountFileService)
     : IRequestHandler<GetAccountByIdQuery, AccountDto>
 {
     /// <inheritdoc />
@@ -26,6 +26,7 @@ public sealed class GetAccountByIdQueryHandler(
         var account = await accountRepository.GetByIdAsync(request.AccountId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Account), request.AccountId);
 
-        return account.ToDto(photoService.CreateUrl(account.PhotoBlobName));
+        var photoUrl = await accountFileService.GetUrlAsync(account.PhotoFileId, cancellationToken);
+        return account.ToDto(photoUrl);
     }
 }

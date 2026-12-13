@@ -16,7 +16,7 @@ public sealed class AccountTests
     private static Account NewAccount() => Account.Register(Guid.CreateVersion7(), "Ana Souza", "ana@demo.rotamo.local");
 
     [Fact]
-    public void Register_ShouldCreateAnActiveAccountWithoutLicenceOrPhoto()
+    public void Register_ShouldCreateAnActiveAccountWithoutAPhoto()
     {
         var id = Guid.CreateVersion7();
 
@@ -26,8 +26,7 @@ public sealed class AccountTests
         account.Name.ShouldBe("Ana Souza");
         account.Email.ShouldBe("ana@demo.rotamo.local");
         account.Status.ShouldBe(AccountStatus.Active);
-        account.DriverLicense.ShouldBeNull();
-        account.PhotoBlobName.ShouldBeNull();
+        account.PhotoFileId.ShouldBeNull();
     }
 
     [Fact]
@@ -62,84 +61,6 @@ public sealed class AccountTests
         account.UpdateProfile("Ana", " ");
 
         account.PhoneNumber.ShouldBeNull();
-    }
-
-    [Fact]
-    public void CompleteDriverLicense_ShouldKeepTheLicenceWithTheCategoryInUpperCase()
-    {
-        var account = NewAccount();
-
-        account.CompleteDriverLicense("12345678901", " ab ", new DateOnly(2030, 1, 31), _timeProvider);
-
-        var license = account.DriverLicense.ShouldNotBeNull();
-        license.Number.ShouldBe("12345678901");
-        license.Category.ShouldBe("AB");
-        license.ExpiresOn.ShouldBe(new DateOnly(2030, 1, 31));
-        license.VerifiedAt.ShouldBe(_now);
-    }
-
-    [Fact]
-    public void CompleteDriverLicense_WhenItExpiresToday_ShouldAcceptIt()
-    {
-        var account = NewAccount();
-
-        account.CompleteDriverLicense("12345678901", "B", new DateOnly(2026, 12, 12), _timeProvider);
-
-        account.DriverLicense.ShouldNotBeNull();
-    }
-
-    [Theory]
-    [InlineData("1234567890")]
-    [InlineData("123456789012")]
-    [InlineData("1234567890a")]
-    public void CompleteDriverLicense_WhenTheNumberIsNotElevenDigits_ShouldRefuse(string number)
-    {
-        var account = NewAccount();
-
-        Should.Throw<BusinessException>(() => account.CompleteDriverLicense(number, "B", new DateOnly(2030, 1, 1), _timeProvider));
-
-        account.DriverLicense.ShouldBeNull();
-    }
-
-    [Fact]
-    public void CompleteDriverLicense_WhenTheCategoryIsUnknown_ShouldRefuse()
-    {
-        var account = NewAccount();
-
-        Should.Throw<BusinessException>(() => account.CompleteDriverLicense("12345678901", "Z", new DateOnly(2030, 1, 1), _timeProvider));
-    }
-
-    [Fact]
-    public void CompleteDriverLicense_WhenItIsExpired_ShouldRefuse()
-    {
-        var account = NewAccount();
-
-        Should.Throw<BusinessException>(() => account.CompleteDriverLicense("12345678901", "B", new DateOnly(2026, 12, 11), _timeProvider));
-    }
-
-    [Fact]
-    public void CompleteDriverLicense_WhenItExpiresTodayInTheLocalZoneButItIsTomorrowInUtc_ShouldAcceptIt()
-    {
-        // 22:00 on January 31st in Brasilia is already February 1st in UTC.
-        var brasilia = TimeZoneInfo.CreateCustomTimeZone("BRT", TimeSpan.FromHours(-3), "BRT", "BRT");
-        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2030, 2, 1, 1, 0, 0, TimeSpan.Zero));
-        timeProvider.SetLocalTimeZone(brasilia);
-        var account = NewAccount();
-
-        account.CompleteDriverLicense("12345678901", "B", new DateOnly(2030, 1, 31), timeProvider);
-
-        account.DriverLicense.ShouldNotBeNull();
-    }
-
-    [Fact]
-    public void CompleteDriverLicense_WhenItExpiredYesterdayInTheLocalZone_ShouldRefuse()
-    {
-        var brasilia = TimeZoneInfo.CreateCustomTimeZone("BRT", TimeSpan.FromHours(-3), "BRT", "BRT");
-        var timeProvider = new FakeTimeProvider(new DateTimeOffset(2030, 2, 1, 4, 0, 0, TimeSpan.Zero));
-        timeProvider.SetLocalTimeZone(brasilia);
-        var account = NewAccount();
-
-        Should.Throw<BusinessException>(() => account.CompleteDriverLicense("12345678901", "B", new DateOnly(2030, 1, 30), timeProvider));
     }
 
     [Fact]
@@ -240,48 +161,48 @@ public sealed class AccountTests
     }
 
     [Fact]
-    public void ReplacePhoto_ShouldPointAtTheNewBlobAndReturnNothingTheFirstTime()
+    public void ReplacePhoto_ShouldPointAtTheNewFileAndReturnNothingTheFirstTime()
     {
         var account = NewAccount();
-        var version = Guid.CreateVersion7();
+        var fileId = Guid.CreateVersion7();
 
-        var previous = account.ReplacePhoto(version, "png");
+        var previous = account.ReplacePhoto(fileId);
 
         previous.ShouldBeNull();
-        account.PhotoBlobName.ShouldBe($"{account.Id}/{version}.png");
+        account.PhotoFileId.ShouldBe(fileId);
     }
 
     [Fact]
-    public void ReplacePhoto_WhenThereIsAPhoto_ShouldReturnTheBlobItReplaced()
+    public void ReplacePhoto_WhenThereIsAPhoto_ShouldReturnTheFileItReplaced()
     {
         var account = NewAccount();
         var first = Guid.CreateVersion7();
-        account.ReplacePhoto(first, "jpg");
+        account.ReplacePhoto(first);
 
-        var previous = account.ReplacePhoto(Guid.CreateVersion7(), "webp");
+        var previous = account.ReplacePhoto(Guid.CreateVersion7());
 
-        previous.ShouldBe($"{account.Id}/{first}.jpg");
+        previous.ShouldBe(first);
     }
 
     [Fact]
-    public void ReplacePhoto_WhenTheVersionIsEmpty_ShouldThrow()
+    public void ReplacePhoto_WhenTheFileIsEmpty_ShouldThrow()
     {
         var account = NewAccount();
 
-        Should.Throw<ArgumentException>(() => account.ReplacePhoto(Guid.Empty, "jpg"));
+        Should.Throw<ArgumentException>(() => account.ReplacePhoto(Guid.Empty));
     }
 
     [Fact]
-    public void RemovePhoto_ShouldReturnTheBlobAndClearTheReference()
+    public void RemovePhoto_ShouldReturnTheFileAndClearTheReference()
     {
         var account = NewAccount();
-        var version = Guid.CreateVersion7();
-        account.ReplacePhoto(version, "jpg");
+        var fileId = Guid.CreateVersion7();
+        account.ReplacePhoto(fileId);
 
         var removed = account.RemovePhoto();
 
-        removed.ShouldBe($"{account.Id}/{version}.jpg");
-        account.PhotoBlobName.ShouldBeNull();
+        removed.ShouldBe(fileId);
+        account.PhotoFileId.ShouldBeNull();
         account.RemovePhoto().ShouldBeNull();
     }
 }

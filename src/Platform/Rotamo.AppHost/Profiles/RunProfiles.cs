@@ -16,8 +16,8 @@ internal static class RunProfiles
     private static readonly Dictionary<string, ServiceDependencies> _dependencies = new()
     {
         ["accounts"] = new ServiceDependencies(
-            Resources: [AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
-            Calls: []),
+            Resources: [AppHostResource.Keycloak, AppHostResource.OpenBao],
+            Calls: ["files"]),
         ["files"] = new ServiceDependencies(
             Resources: [AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
             Calls: []),

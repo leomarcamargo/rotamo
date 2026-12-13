@@ -8,6 +8,9 @@ namespace Rotamo.Accounts.Infrastructure.Data.Configurations;
 /// <summary>The mapping of <see cref="PaymentMethod"/>.</summary>
 internal sealed class PaymentMethodConfiguration : EntityConfiguration<PaymentMethod>
 {
+    /// <summary>The name of the unique index of the token inside an account.</summary>
+    public const string TokenIndexName = "UX_PaymentMethods_AccountId_Token";
+
     /// <inheritdoc />
     protected override void ConfigureEntity(EntityTypeBuilder<PaymentMethod> builder)
     {
@@ -25,6 +28,11 @@ internal sealed class PaymentMethodConfiguration : EntityConfiguration<PaymentMe
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(paymentMethod => new { paymentMethod.AccountId, paymentMethod.AddedAt });
+
+        // The same token cannot be added twice to an account, so a retried request does not copy the card.
+        builder.HasIndex(paymentMethod => new { paymentMethod.AccountId, paymentMethod.Token })
+            .IsUnique()
+            .HasDatabaseName(TokenIndexName);
 
         // The database guarantees at most one default per account, even when two requests race.
         builder.HasIndex(paymentMethod => paymentMethod.AccountId)

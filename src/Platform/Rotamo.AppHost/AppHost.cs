@@ -51,7 +51,7 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq", rabbitMqUser, rabbitMqPassword, p
         ["5672:5672", "15672:15672"],
         service => service.Hostname = "rabbitmq");
 
-// Only the Blob service is used (profile photos, vehicle images, raw telemetry, receipts). The "blobs" resource is
+// Only the Blob service is used (files of the Files service, raw telemetry, receipts). The "blobs" resource is
 // what services reference, and it carries the health check shown in the dashboard.
 // The Azure integration publishes to Azure, not to Compose, so the Compose file declares the emulator as a plain
 // container with the image and arguments of RunAsEmulator.
@@ -215,27 +215,11 @@ for (var index = 0; index < profile.Services.Count; index++)
 // Services. Each one connects with its own SQL login and starts after Setup has finished. A profile that runs a
 // service also runs the services and resources it depends on, so the references below are never null.
 //
-// Accounts keeps the profile photos in the Blob service. The signed URLs it returns point at the public address of the
-// emulator, because inside Compose the services reach it by another name than the host does.
-var accounts = profile.Runs("accounts")
-    ? builder.AddDotnetProject("accounts", "../../Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.csproj")
-        .WithReference(ServiceDatabase("accounts"))
-        .WithReference(blobs!)
-        .WithEnvironment("Photos__PublicBlobEndpoint", "http://localhost:10000")
-        .WithVault(openBao!, "accounts", approleSecretIds["accounts"])
-        .WithAuthentication(keycloak!)
-        .WaitForCompletion(setup)
-        .WaitFor(openBao!)
-        .WaitFor(storageResource!)
-        .WithHttpHealthCheck("/health")
-        .PublishToCompose(ComposeHealthchecks.Http("${ACCOUNTS_PORT}", "/health"), ["5101:${ACCOUNTS_PORT}"])
-    : null;
-
-// Files keeps the files of every service in the Blob service, one container per folder. Like Accounts, it shows the
-// public address of the emulator in the signed URLs it returns. It is internal: the gateway has no route to it.
-if (profile.Runs("files"))
-{
-    builder.AddDotnetProject("files", "../../Services/Files/Rotamo.Files.API/Rotamo.Files.API.csproj")
+// Files keeps the files of every service in the Blob service, one container per folder. It shows the public address of
+// the emulator in the signed URLs it returns, because inside Compose the services reach it by another name than the
+// host does. It is internal: the gateway has no route to it.
+var files = profile.Runs("files")
+    ? builder.AddDotnetProject("files", "../../Services/Files/Rotamo.Files.API/Rotamo.Files.API.csproj")
         .WithReference(ServiceDatabase("files"))
         .WithReference(blobs!)
         .WithEnvironment("Files__PublicBlobEndpoint", "http://localhost:10000")
@@ -245,8 +229,23 @@ if (profile.Runs("files"))
         .WaitFor(openBao!)
         .WaitFor(storageResource!)
         .WithHttpHealthCheck("/health")
-        .PublishToCompose(ComposeHealthchecks.Http("${FILES_PORT}", "/health"), ["5106:${FILES_PORT}"]);
-}
+        .PublishToCompose(ComposeHealthchecks.Http("${FILES_PORT}", "/health"), ["5106:${FILES_PORT}"])
+    : null;
+
+// Accounts keeps no file: the profile photo and the scans of the documents go to Files, and a request that needs them
+// degrades when Files does not answer.
+var accounts = profile.Runs("accounts")
+    ? builder.AddDotnetProject("accounts", "../../Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.csproj")
+        .WithReference(ServiceDatabase("accounts"))
+        .WithReference(files!)
+        .WithVault(openBao!, "accounts", approleSecretIds["accounts"])
+        .WithAuthentication(keycloak!)
+        .WaitForCompletion(setup)
+        .WaitFor(openBao!)
+        .WaitFor(files!)
+        .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${ACCOUNTS_PORT}", "/health"), ["5101:${ACCOUNTS_PORT}"])
+    : null;
 
 var fleet = profile.Runs("fleet")
     ? builder.AddDotnetProject("fleet", "../../Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")

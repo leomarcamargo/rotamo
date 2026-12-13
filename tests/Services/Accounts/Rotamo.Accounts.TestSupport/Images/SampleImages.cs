@@ -1,6 +1,6 @@
 namespace Rotamo.Accounts.TestSupport.Images;
 
-/// <summary>Byte arrays that start like real images, for tests of the photo upload. They are not viewable pictures.</summary>
+/// <summary>Byte arrays that start like real images, for tests of the photo and document uploads. They are not viewable pictures.</summary>
 public static class SampleImages
 {
     /// <summary>Creates a file that starts like a JPEG.</summary>
@@ -18,6 +18,11 @@ public static class SampleImages
     /// <returns>The bytes.</returns>
     public static byte[] Webp(int size = 64) =>
         Pad([.. "RIFF"u8, 0x00, 0x00, 0x00, 0x00, .. "WEBP"u8], size);
+
+    /// <summary>Creates a file that starts like a PDF.</summary>
+    /// <param name="size">The total size in bytes.</param>
+    /// <returns>The bytes.</returns>
+    public static byte[] Pdf(int size = 64) => Pad("%PDF-1.7"u8.ToArray(), size);
 
     /// <summary>Creates a file that starts like a GIF, which is not an accepted format.</summary>
     /// <returns>The bytes.</returns>

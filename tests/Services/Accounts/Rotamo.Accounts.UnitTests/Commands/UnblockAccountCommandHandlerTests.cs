@@ -1,14 +1,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Rotamo.Accounts.Application.Commands.UnblockAccount;
-using Rotamo.Accounts.Application.Options;
 using Rotamo.Accounts.Application.Services;
 using Rotamo.Accounts.Domain.Entities;
 using Rotamo.Accounts.Domain.Enums;
+using Rotamo.Accounts.TestSupport.Fakes;
 using Rotamo.Accounts.UnitTests.Fakes;
 using Rotamo.Domain.Core.Exceptions;
 using Shouldly;
-using MsOptions = Microsoft.Extensions.Options.Options;
 
 namespace Rotamo.Accounts.UnitTests.Commands;
 
@@ -22,15 +21,12 @@ public sealed class UnblockAccountCommandHandlerTests
 
     public UnblockAccountCommandHandlerTests()
     {
-        var photoService = new PhotoService(
-            new FakeStorageProvider(),
-            MsOptions.Create(new PhotoOptions()),
-            NullLogger<PhotoService>.Instance);
+        var accountFileService = new AccountFileService(new FakeFilesClient(), NullLogger<AccountFileService>.Instance);
 
         _unblockAccountCommandHandler = new UnblockAccountCommandHandler(
             _fakeAccountRepository,
             _fakeAccountStatusChangeRepository,
-            photoService,
+            accountFileService,
             _timeProvider);
     }
 

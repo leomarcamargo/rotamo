@@ -28,14 +28,23 @@ public sealed class AddPaymentMethodCommandHandler(
         if (!accountExists)
             throw new EntityNotFoundException(nameof(Account), request.AccountId);
 
-        // The first payment method of an account is its default.
-        var hasPaymentMethod = await paymentMethodRepository.AnyAsync(request.AccountId, cancellationToken);
+        var current = await paymentMethodRepository.ListByAccountAsync(request.AccountId, cancellationToken);
+
+        if (current.Count >= PaymentMethod.MaximumPerAccount)
+            throw new BusinessException($"An account may hold at most {PaymentMethod.MaximumPerAccount} payment methods");
+
+        var alreadyAdded = current.Any(paymentMethod => paymentMethod.Token == request.Token);
+        if (alreadyAdded)
+            throw new BusinessException("The payment method was already added to the account");
+
+        // The first payment method of an account is its default. The repository checks again after the insert, in case
+        // a removal ran at the same time.
         var paymentMethod = PaymentMethod.Create(
             request.AccountId,
             request.Token,
             request.Brand,
             request.LastFour,
-            !hasPaymentMethod,
+            current.Count == 0,
             timeProvider);
 
         await paymentMethodRepository.AddAsync(paymentMethod, cancellationToken);

@@ -22,19 +22,15 @@ public interface IPaymentMethodRepository
         Guid accountId,
         CancellationToken cancellationToken);
 
-    /// <summary>Tells whether an account has at least one payment method.</summary>
-    /// <param name="accountId">The account.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns><see langword="true"/> when the account has one.</returns>
-    Task<bool> AnyAsync(
-        Guid accountId,
-        CancellationToken cancellationToken);
-
-    /// <summary>Adds a payment method and saves it.</summary>
+    /// <summary>
+    /// Adds a payment method and saves it. When the account ends up with payment methods and no default, the oldest one
+    /// becomes the default, so a removal that ran at the same time cannot leave the account without one.
+    /// </summary>
     /// <param name="paymentMethod">The new payment method.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
     /// <returns>A task that completes when it is saved.</returns>
-    /// <exception cref="BusinessException">The account got another default payment method meanwhile.</exception>
+    /// <exception cref="BusinessException">The payment method was already added, or the account was changed by another request.</exception>
+    /// <exception cref="EntityNotFoundException">The account was deleted meanwhile.</exception>
     Task AddAsync(
         PaymentMethod paymentMethod,
         CancellationToken cancellationToken);

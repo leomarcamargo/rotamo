@@ -12,7 +12,7 @@ public sealed class RunProfilesTests
         var profile = RunProfiles.FromArguments([]);
 
         profile.Name.ShouldBe(RunProfiles.All);
-        profile.Services.ShouldBe(["accounts", "files", "fleet", "rides"]);
+        profile.Services.ShouldBe(["files", "accounts", "fleet", "rides"]);
         profile.Resources.ShouldBe(Enum.GetValues<AppHostResource>(), ignoreOrder: true);
     }
 
@@ -28,11 +28,11 @@ public sealed class RunProfilesTests
     }
 
     [Fact]
-    public void Resolve_WhenTheProfileIsAccounts_ShouldStartOnlyAccountsWithItsStorage()
+    public void Resolve_WhenTheProfileIsAccounts_ShouldStartFilesBeforeAccountsWithTheStorageOfFiles()
     {
         var profile = RunProfiles.Resolve("accounts");
 
-        profile.Services.ShouldBe(["accounts"]);
+        profile.Services.ShouldBe(["files", "accounts"]);
         profile.Resources.ShouldBe(
             [AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
             ignoreOrder: true);
@@ -50,11 +50,11 @@ public sealed class RunProfilesTests
     }
 
     [Fact]
-    public void Resolve_WhenTheProfileIsRides_ShouldBringFleetAndAccountsFirst()
+    public void Resolve_WhenTheProfileIsRides_ShouldBringFleetAndAccountsWithFilesFirst()
     {
         var profile = RunProfiles.Resolve("rides");
 
-        profile.Services.ShouldBe(["fleet", "accounts", "rides"]);
+        profile.Services.ShouldBe(["fleet", "files", "accounts", "rides"]);
         profile.Resources.ShouldBe(
             [AppHostResource.Redis, AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
             ignoreOrder: true);

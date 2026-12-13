@@ -1,6 +1,4 @@
-using System.Globalization;
 using Rotamo.Accounts.Domain.Enums;
-using Rotamo.Accounts.Domain.ValueObjects;
 using Rotamo.Domain.Core.Abstractions;
 using Rotamo.Domain.Core.Entities;
 using Rotamo.Domain.Core.Exceptions;
@@ -10,10 +8,6 @@ namespace Rotamo.Accounts.Domain.Entities;
 /// <summary>The profile of a person who uses Rotamo, owned by the Accounts service.</summary>
 public sealed class Account : AuditableEntity, IVersioned
 {
-    private const int LicenseNumberLength = 11;
-
-    private static readonly string[] _licenseCategories = ["A", "B", "C", "D", "E", "AB", "AC", "AD", "AE"];
-
     // Used by Entity Framework.
     private Account()
     {
@@ -34,38 +28,17 @@ public sealed class Account : AuditableEntity, IVersioned
     /// <summary>Whether the account may start rides.</summary>
     public AccountStatus Status { get; private set; }
 
-    /// <summary>The driver licence, once completed.</summary>
-    public DriverLicense? DriverLicense { get; private set; }
-
-    /// <summary>The version of the profile photo, while the account has one.</summary>
-    public Guid? PhotoVersion { get; private set; }
-
-    /// <summary>The file extension of the profile photo (<c>jpg</c>, <c>png</c> or <c>webp</c>), while it has one.</summary>
-    public string? PhotoExtension { get; private set; }
+    /// <summary>The profile photo in the Files service, while the account has one.</summary>
+    public Guid? PhotoFileId { get; private set; }
 
     /// <inheritdoc />
     public byte[] RowVersion { get; private set; } = [];
-
-    /// <summary>The name of the blob that holds the profile photo, while the account has one.</summary>
-    public string? PhotoBlobName =>
-        PhotoVersion is null || PhotoExtension is null ? null : BlobNameOf(Id, PhotoVersion.Value, PhotoExtension);
-
-    /// <summary>Gets the name of a profile photo blob, inside the photo container.</summary>
-    /// <param name="accountId">The account that owns the photo.</param>
-    /// <param name="version">The version of the photo.</param>
-    /// <param name="extension">The file extension, without the dot.</param>
-    /// <returns>The blob name, <c>{accountId}/{version}.{extension}</c>.</returns>
-    public static string BlobNameOf(
-        Guid accountId,
-        Guid version,
-        string extension) =>
-        $"{accountId}/{version}.{extension}";
 
     /// <summary>Creates the profile of an account the first time it is seen.</summary>
     /// <param name="id">The account identifier, which is the subject of the token.</param>
     /// <param name="name">The display name, from the token.</param>
     /// <param name="email">The e-mail address, from the token.</param>
-    /// <returns>The new account, active and without licence or photo.</returns>
+    /// <returns>The new account, active and without a photo.</returns>
     public static Account Register(
         Guid id,
         string name,
@@ -119,42 +92,6 @@ public sealed class Account : AuditableEntity, IVersioned
         PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim();
     }
 
-    /// <summary>
-    /// Completes the driver licence. The check is simulated: it only validates the shape and the date. A licence is
-    /// valid through the whole day it expires, counted in the local time zone of the clock.
-    /// </summary>
-    /// <param name="number">The licence number, 11 digits.</param>
-    /// <param name="category">The licence category.</param>
-    /// <param name="expiresOn">The last day the licence is valid.</param>
-    /// <param name="timeProvider">The clock.</param>
-    /// <exception cref="BusinessException">The number, the category or the date is not acceptable.</exception>
-    public void CompleteDriverLicense(
-        string number,
-        string category,
-        DateOnly expiresOn,
-        TimeProvider timeProvider)
-    {
-        ArgumentNullException.ThrowIfNull(number);
-        ArgumentNullException.ThrowIfNull(category);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-
-        var now = timeProvider.GetUtcNow();
-        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
-        var normalizedCategory = category.Trim().ToUpperInvariant();
-
-        var numberIsValid = number.Length == LicenseNumberLength && number.All(char.IsAsciiDigit);
-        if (!numberIsValid)
-            throw new BusinessException($"The driver licence number must have {LicenseNumberLength.ToString(CultureInfo.InvariantCulture)} digits");
-
-        if (!_licenseCategories.Contains(normalizedCategory))
-            throw new BusinessException($"The driver licence category must be one of {string.Join(", ", _licenseCategories)}");
-
-        if (expiresOn < today)
-            throw new BusinessException("The driver licence is expired");
-
-        DriverLicense = new DriverLicense(number, normalizedCategory, expiresOn, now);
-    }
-
     /// <summary>Blocks the account, so it cannot start rides.</summary>
     /// <param name="reason">Why the account is blocked.</param>
     /// <param name="operatorId">The operator who blocks it, which is the subject of the token.</param>
@@ -195,31 +132,24 @@ public sealed class Account : AuditableEntity, IVersioned
     }
 
     /// <summary>Points the account at a new profile photo.</summary>
-    /// <param name="version">The version of the new photo.</param>
-    /// <param name="extension">The file extension of the new photo, without the dot.</param>
-    /// <returns>The blob name of the photo that was replaced, or <see langword="null"/> when there was none.</returns>
-    public string? ReplacePhoto(
-        Guid version,
-        string extension)
+    /// <param name="fileId">The file of the new photo in the Files service.</param>
+    /// <returns>The file of the photo that was replaced, or <see langword="null"/> when there was none.</returns>
+    public Guid? ReplacePhoto(Guid fileId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(extension);
+        if (fileId == Guid.Empty)
+            throw new ArgumentException("A photo needs a file.", nameof(fileId));
 
-        if (version == Guid.Empty)
-            throw new ArgumentException("A photo needs a version.", nameof(version));
-
-        var previous = PhotoBlobName;
-        PhotoVersion = version;
-        PhotoExtension = extension;
+        var previous = PhotoFileId;
+        PhotoFileId = fileId;
         return previous;
     }
 
     /// <summary>Removes the profile photo reference.</summary>
-    /// <returns>The blob name of the photo that was removed, or <see langword="null"/> when there was none.</returns>
-    public string? RemovePhoto()
+    /// <returns>The file of the photo that was removed, or <see langword="null"/> when there was none.</returns>
+    public Guid? RemovePhoto()
     {
-        var previous = PhotoBlobName;
-        PhotoVersion = null;
-        PhotoExtension = null;
+        var previous = PhotoFileId;
+        PhotoFileId = null;
         return previous;
     }
 }
