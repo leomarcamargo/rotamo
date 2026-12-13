@@ -40,6 +40,7 @@ if ($configExitCode -ne 0 -or $warnings -match 'variable is not set') {
 $projects = @(
     'src/Platform/Rotamo.Setup'
     'src/Services/Accounts/Rotamo.Accounts.API'
+    'src/Services/Files/Rotamo.Files.API'
     'src/Services/Fleet/Rotamo.Fleet.API'
     'src/Services/Rides/Rotamo.Rides.API'
 )
@@ -68,7 +69,7 @@ try {
     Assert-Equal 'Keycloak token audience' 'rotamo-fleet-api' $claims.aud
     Assert-Equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' (($claims.scope -split ' ' | Sort-Object) -join ' ')
 
-    foreach ($service in @{ Name = 'accounts'; Port = 5101 }, @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }) {
+    foreach ($service in @{ Name = 'accounts'; Port = 5101 }, @{ Name = 'files'; Port = 5106 }, @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }) {
         $status = (Invoke-WebRequest -Uri "http://localhost:$($service.Port)/health").StatusCode
         Assert-Equal "$($service.Name) /health" 200 $status
     }
@@ -98,6 +99,24 @@ try {
     Assert-Equal 'Accounts status with the token of rides' 200 $status
     $status = (Invoke-WebRequest -Uri $accountStatus -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
     Assert-Equal 'Accounts status with a token for Fleet' 401 $status
+
+    # Files is internal and only accepts the services that own a folder. Accounts asks for the audience and the scope of
+    # Files and reaches the route, which answers 404 for a file that does not exist. Rides gets a token for Fleet only.
+    $filesToken = (Invoke-RestMethod -Method Post `
+            -Uri 'http://localhost:18080/realms/rotamo/protocol/openid-connect/token' `
+            -Body @{
+            grant_type    = 'client_credentials'
+            client_id     = 'rotamo-accounts'
+            client_secret = $settings.KEYCLOAK_CLIENT_ACCOUNTS_SECRET
+            scope         = 'rotamo-files-api files.read'
+        }).access_token
+    $file = 'http://localhost:5106/api/v1/files/00000000-0000-0000-0000-000000000001'
+    $status = (Invoke-WebRequest -Uri $file -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Files without a token' 401 $status
+    $status = (Invoke-WebRequest -Uri $file -Headers @{ Authorization = "Bearer $filesToken" } -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Files with the token of accounts' 404 $status
+    $status = (Invoke-WebRequest -Uri $file -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Files with a token for Fleet' 401 $status
 
     $secret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/sample/example' `
         -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }

@@ -1,0 +1,63 @@
+@host = http://localhost:5106
+@fileId = 00000000-0000-0000-0000-000000000000
+@ownerId = 00000000-0000-0000-0000-000000000001
+
+@keycloak = http://localhost:18080
+
+# Files is internal: the gateway has no route to it, and every route needs the token of a service client with the scope
+# of what it does. Only rotamo-accounts may write profile-photos and driver-licenses (see the Files section of
+# appsettings.json). The requests below issue the token with the development secret.
+@accountsToken = {{accountsToken.response.body.$.access_token}}
+
+### Token of the Accounts client, with the three Files scopes
+# @name accountsToken
+POST {{keycloak}}/realms/rotamo/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=rotamo-accounts&client_secret=rotamo-accounts-dev-secret&scope=rotamo-files-api files.write files.read files.delete
+
+### Upload a file. It stays pending until it is confirmed.
+POST {{host}}/api/v1/files
+Authorization: Bearer {{accountsToken}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="folder"
+
+profile-photos
+--boundary
+Content-Disposition: form-data; name="ownerId"
+
+{{ownerId}}
+--boundary
+Content-Disposition: form-data; name="file"; filename="photo.png"
+Content-Type: image/png
+
+< ./photo.png
+--boundary--
+
+### Get the metadata of a file
+GET {{host}}/api/v1/files/{{fileId}}
+Authorization: Bearer {{accountsToken}}
+Accept: application/json
+
+### Get signed read URLs for several files
+POST {{host}}/api/v1/files/urls
+Authorization: Bearer {{accountsToken}}
+Content-Type: application/json
+
+{
+  "fileIds": ["{{fileId}}"]
+}
+
+### Confirm a pending file
+PUT {{host}}/api/v1/files/{{fileId}}/confirmation
+Authorization: Bearer {{accountsToken}}
+
+### Delete a file
+DELETE {{host}}/api/v1/files/{{fileId}}
+Authorization: Bearer {{accountsToken}}
+
+### Delete every file of an owner in a folder (deletion of an account)
+DELETE {{host}}/api/v1/files?ownerId={{ownerId}}&folder=profile-photos
+Authorization: Bearer {{accountsToken}}

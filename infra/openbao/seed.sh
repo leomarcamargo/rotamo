@@ -37,7 +37,7 @@ bao write auth/approle/role/rotamo-sample \
   token_ttl=1h \
   token_max_ttl=4h
 
-for client in accounts fleet rides billing payments notifications simulator backoffice; do
+for client in accounts files fleet rides billing payments notifications simulator backoffice; do
   upper="$(echo "${client}" | tr '[:lower:]' '[:upper:]')"
   variable="KEYCLOAK_CLIENT_${upper}_SECRET"
   eval "client_secret=\"\${${variable}:?${variable} must be set}\""

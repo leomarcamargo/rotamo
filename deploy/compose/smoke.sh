@@ -40,7 +40,7 @@ if [[ "$warnings" == *"variable is not set"* ]]; then
 fi
 
 # Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.
-for project in src/Platform/Rotamo.Setup src/Services/Accounts/Rotamo.Accounts.API src/Services/Fleet/Rotamo.Fleet.API src/Services/Rides/Rotamo.Rides.API; do
+for project in src/Platform/Rotamo.Setup src/Services/Accounts/Rotamo.Accounts.API src/Services/Files/Rotamo.Files.API src/Services/Fleet/Rotamo.Fleet.API src/Services/Rides/Rotamo.Rides.API; do
   dotnet publish "$project" --configuration Release -t:PublishContainer -p:LocalRegistry=Docker
 done
 
@@ -67,7 +67,7 @@ assert_equal 'Keycloak token audience' rotamo-fleet-api "$audience"
 scopes=$(sed -n 's/.*"scope":"\([^"]*\)".*/\1/p' <<<"$claims" | tr ' ' '\n' | sort | paste -sd' ' -)
 assert_equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' "$scopes"
 
-for service in accounts:5101 fleet:5102 rides:5103; do
+for service in accounts:5101 files:5106 fleet:5102 rides:5103; do
   status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:${service#*:}/health")
   assert_equal "${service%:*} /health" 200 "$status"
 done
@@ -96,6 +96,23 @@ status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "A
 assert_equal 'Accounts status with the token of rides' 200 "$status"
 status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$account_status")
 assert_equal 'Accounts status with a token for Fleet' 401 "$status"
+
+# Files is internal and only accepts the services that own a folder. Accounts asks for the audience and the scope of
+# Files and reaches the route, which answers 404 for a file that does not exist. Rides gets a token for Fleet only.
+files_token=$(curl --fail --silent --show-error \
+  http://localhost:18080/realms/rotamo/protocol/openid-connect/token \
+  --data grant_type=client_credentials \
+  --data client_id=rotamo-accounts \
+  --data client_secret="$(setting KEYCLOAK_CLIENT_ACCOUNTS_SECRET)" \
+  --data-urlencode 'scope=rotamo-files-api files.read' |
+  sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+file=http://localhost:5106/api/v1/files/00000000-0000-0000-0000-000000000001
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$file")
+assert_equal 'Files without a token' 401 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $files_token" "$file")
+assert_equal 'Files with the token of accounts' 404 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$file")
+assert_equal 'Files with a token for Fleet' 401 "$status"
 
 api_key=$(curl --fail --silent --show-error \
   --header "X-Vault-Token: $(setting OPENBAO_ROOT_TOKEN)" \

@@ -4,6 +4,7 @@ namespace Rotamo.Infrastructure.CrossCutting.Security.Constants;
 public static class Audiences
 {
     public const string AccountsApi = "rotamo-accounts-api";
+    public const string FilesApi = "rotamo-files-api";
     public const string FleetApi = "rotamo-fleet-api";
     public const string RidesApi = "rotamo-rides-api";
     public const string BillingApi = "rotamo-billing-api";

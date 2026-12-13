@@ -121,7 +121,7 @@ var clientSecrets = new Dictionary<string, IResourceBuilder<ParameterResource>>(
 // which logs in with it. The role id is not secret and is rotamo-<client>.
 var approleSecretIds = new Dictionary<string, IResourceBuilder<ParameterResource>>();
 
-foreach (var client in new[] { "accounts", "fleet", "rides", "billing", "payments", "notifications", "simulator", "backoffice" })
+foreach (var client in new[] { "accounts", "files", "fleet", "rides", "billing", "payments", "notifications", "simulator", "backoffice" })
 {
     clientSecrets.Add(client, builder.AddParameter($"keycloak-client-{client}-secret", secret: true));
     approleSecretIds.Add(client, builder.AddParameter($"openbao-approle-{client}-secret-id", secret: true));
@@ -195,7 +195,7 @@ var setup = builder.AddDotnetProject("setup", "../Rotamo.Setup/Rotamo.Setup.cspr
 
 var loginPasswords = new Dictionary<string, IResourceBuilder<ParameterResource>>();
 
-foreach (var service in new[] { "accounts", "fleet", "rides", "billing", "payments", "notifications" })
+foreach (var service in new[] { "accounts", "files", "fleet", "rides", "billing", "payments", "notifications" })
 {
     var loginPassword = builder.AddParameter(
         $"sql-login-{service}-password",
@@ -230,6 +230,23 @@ var accounts = profile.Runs("accounts")
         .WithHttpHealthCheck("/health")
         .PublishToCompose(ComposeHealthchecks.Http("${ACCOUNTS_PORT}", "/health"), ["5101:${ACCOUNTS_PORT}"])
     : null;
+
+// Files keeps the files of every service in the Blob service, one container per folder. Like Accounts, it shows the
+// public address of the emulator in the signed URLs it returns. It is internal: the gateway has no route to it.
+if (profile.Runs("files"))
+{
+    builder.AddDotnetProject("files", "../../Services/Files/Rotamo.Files.API/Rotamo.Files.API.csproj")
+        .WithReference(ServiceDatabase("files"))
+        .WithReference(blobs!)
+        .WithEnvironment("Files__PublicBlobEndpoint", "http://localhost:10000")
+        .WithVault(openBao!, "files", approleSecretIds["files"])
+        .WithAuthentication(keycloak!)
+        .WaitForCompletion(setup)
+        .WaitFor(openBao!)
+        .WaitFor(storageResource!)
+        .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${FILES_PORT}", "/health"), ["5106:${FILES_PORT}"]);
+}
 
 var fleet = profile.Runs("fleet")
     ? builder.AddDotnetProject("fleet", "../../Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")

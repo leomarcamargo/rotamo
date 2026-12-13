@@ -18,6 +18,9 @@ internal static class RunProfiles
         ["accounts"] = new ServiceDependencies(
             Resources: [AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
             Calls: []),
+        ["files"] = new ServiceDependencies(
+            Resources: [AppHostResource.Storage, AppHostResource.Keycloak, AppHostResource.OpenBao],
+            Calls: []),
         ["fleet"] = new ServiceDependencies(
             Resources: [AppHostResource.Redis, AppHostResource.Keycloak, AppHostResource.OpenBao],
             Calls: []),
@@ -33,6 +36,9 @@ internal static class RunProfiles
             AdditionalResources: Enum.GetValues<AppHostResource>()),
         ["accounts"] = new ProfileDefinition(
             Services: ["accounts"],
+            AdditionalResources: []),
+        ["files"] = new ProfileDefinition(
+            Services: ["files"],
             AdditionalResources: []),
         ["fleet"] = new ProfileDefinition(
             Services: ["fleet"],

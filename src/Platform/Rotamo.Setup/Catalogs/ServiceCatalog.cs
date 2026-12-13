@@ -5,7 +5,7 @@ public static class ServiceCatalog
 {
     /// <summary>The service names, in lower case. Add a name here when a new service is introduced.</summary>
     public static IReadOnlyList<string> Services { get; } =
-        ["accounts", "fleet", "rides", "billing", "payments", "notifications"];
+        ["accounts", "files", "fleet", "rides", "billing", "payments", "notifications"];
 
     /// <summary>Gets the database name of a service, such as <c>fleet-db</c>.</summary>
     /// <param name="service">The service name.</param>

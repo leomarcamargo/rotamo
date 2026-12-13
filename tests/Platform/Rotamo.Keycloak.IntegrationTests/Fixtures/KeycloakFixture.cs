@@ -18,6 +18,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
     public static IReadOnlyList<string> Clients { get; } =
     [
         "accounts",
+        "files",
         "fleet",
         "rides",
         "billing",

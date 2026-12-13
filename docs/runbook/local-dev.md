@@ -42,6 +42,7 @@ typed: the development passwords are in the repository. The console prints the l
 | Resource | Address | Sign in |
 |---|---|---|
 | Accounts API | <http://localhost:5101> | a Keycloak token (see the [`.http` file](../../src/Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.http)) |
+| Files API | <http://localhost:5106> (internal) | a Keycloak token of a service client (see the [`.http` file](../../src/Services/Files/Rotamo.Files.API/Rotamo.Files.API.http)) |
 | Fleet API | <http://localhost:5102> | none yet |
 | Rides API | <http://localhost:5103> | none yet |
 | Keycloak | <http://localhost:18080> (health on 19000) | [admin](#keycloak-realm-rotamo) |
@@ -62,8 +63,9 @@ everything starts.
 
 | Profile | Services | Infrastructure besides SQL Server, RabbitMQ and `Rotamo.Setup` |
 |---|---|---|
-| `all` (default) | Accounts, Fleet, Rides | Redis, Azurite, Mailpit, Keycloak, OpenBao |
+| `all` (default) | Accounts, Files, Fleet, Rides | Redis, Azurite, Mailpit, Keycloak, OpenBao |
 | `accounts` | Accounts | Azurite, Keycloak, OpenBao |
+| `files` | Files | Azurite, Keycloak, OpenBao |
 | `fleet` | Fleet | Redis, Azurite, Keycloak, OpenBao |
 | `rides` | Accounts, Fleet, Rides | Redis, Azurite, Keycloak, OpenBao |
 
@@ -75,7 +77,7 @@ aspire run -- --profile rides
 dotnet run --project src/Platform/Rotamo.AppHost --launch-profile rides
 ```
 
-The same names are launch profiles of the AppHost, so an IDE can start one of them. The Accounts, Fleet and Rides
+The same names are launch profiles of the AppHost, so an IDE can start one of them. The Accounts, Files, Fleet and Rides
 solutions include the AppHost, and their `.slnLaunch` file lets Visual Studio start it with the profile of the service.
 
 Persistent containers started by another profile keep running in Docker. The dashboard shows what the current profile
@@ -183,6 +185,7 @@ developer machine.
 | `keycloak-admin-password` | `Admin#Dev1` |
 | `openbao-root-token` | `rotamo-dev-root-token` |
 | `keycloak-client-accounts-secret` | `rotamo-accounts-dev-secret` |
+| `keycloak-client-files-secret` | `rotamo-files-dev-secret` |
 | `keycloak-client-fleet-secret` | `rotamo-fleet-dev-secret` |
 | `keycloak-client-rides-secret` | `rotamo-rides-dev-secret` |
 | `keycloak-client-billing-secret` | `rotamo-billing-dev-secret` |
@@ -191,6 +194,7 @@ developer machine.
 | `keycloak-client-simulator-secret` | `rotamo-simulator-dev-secret` |
 | `keycloak-client-backoffice-secret` | `rotamo-backoffice-dev-secret` |
 | `openbao-approle-accounts-secret-id` | `rotamo-accounts-dev-secret-id` |
+| `openbao-approle-files-secret-id` | `rotamo-files-dev-secret-id` |
 | `openbao-approle-fleet-secret-id` | `rotamo-fleet-dev-secret-id` |
 | `openbao-approle-rides-secret-id` | `rotamo-rides-dev-secret-id` |
 | `openbao-approle-billing-secret-id` | `rotamo-billing-dev-secret-id` |
@@ -257,7 +261,8 @@ for anything not in the table fails with `invalid_scope`. A request with no scop
 | `rotamo-payments` | `rotamo-accounts-api` | `accounts.payment-methods.read` |
 | `rotamo-notifications` | `rotamo-accounts-api` | `accounts.contacts.read` |
 | `rotamo-simulator` | `rotamo-fleet-api`, `rotamo-payments-api` | `fleet.telemetry.ingest`, `payments.webhooks.write` |
-| `rotamo-accounts`, `rotamo-fleet`, `rotamo-billing` | none | none |
+| `rotamo-accounts` | `rotamo-files-api` | `files.write`, `files.read`, `files.delete` |
+| `rotamo-files`, `rotamo-fleet`, `rotamo-billing` | none | none |
 
 User clients use the authorization code flow with PKCE and receive the audience of every API they use:
 

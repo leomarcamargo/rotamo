@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Image name used by "dotnet publish /t:PublishContainer" and by the Compose file. -->
+    <ContainerRepository>rotamo/files</ContainerRepository>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Azure.Storage.Blobs" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.Api\Rotamo.Infrastructure.Api.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.StorageAccount\Rotamo.Infrastructure.CrossCutting.StorageAccount.csproj" />
+    <ProjectReference Include="..\..\..\Platform\Rotamo.ServiceDefaults\Rotamo.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Rotamo.Files.Application\Rotamo.Files.Application.csproj" />
+    <ProjectReference Include="..\Rotamo.Files.Infrastructure.Data\Rotamo.Files.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Vault\Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Security\Rotamo.Infrastructure.CrossCutting.Security.csproj" />
+  </ItemGroup>
+
+</Project>

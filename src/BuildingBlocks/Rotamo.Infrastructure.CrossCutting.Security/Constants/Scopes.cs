@@ -9,5 +9,8 @@ public static class Scopes
     public const string AccountsPaymentMethodsRead = "accounts.payment-methods.read";
     public const string AccountsContactsRead = "accounts.contacts.read";
     public const string AccountsStatusRead = "accounts.status.read";
+    public const string FilesWrite = "files.write";
+    public const string FilesRead = "files.read";
+    public const string FilesDelete = "files.delete";
     public const string PaymentsWebhooksWrite = "payments.webhooks.write";
 }

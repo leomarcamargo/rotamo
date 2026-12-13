@@ -36,4 +36,14 @@ public static class ClaimsPrincipalExtensions
 
         return user.FindFirst(SecurityClaimTypes.Email)?.Value ?? string.Empty;
     }
+
+    /// <summary>Gets the client that the token was issued to, from the <c>azp</c> claim.</summary>
+    /// <param name="user">The caller.</param>
+    /// <returns>The client id, or an empty text when the token has none.</returns>
+    public static string GetClientId(this ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        return user.FindFirst(SecurityClaimTypes.AuthorizedParty)?.Value ?? string.Empty;
+    }
 }

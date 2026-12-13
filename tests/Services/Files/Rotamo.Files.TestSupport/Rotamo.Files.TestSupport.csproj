@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Services\Files\Rotamo.Files.Application\Rotamo.Files.Application.csproj" />
+  </ItemGroup>
+</Project>
