@@ -10,10 +10,10 @@ namespace Rotamo.Accounts.Application.Commands.EnsureAccount;
 
 /// <summary>Handles <see cref="EnsureAccountCommand"/>.</summary>
 /// <param name="accountRepository">The account repository.</param>
-/// <param name="photoService">Creates the signed URL of the photo.</param>
+/// <param name="accountFileService">Gets the signed URL of the photo.</param>
 public sealed class EnsureAccountCommandHandler(
     IAccountRepository accountRepository,
-    IPhotoService photoService)
+    IAccountFileService accountFileService)
     : IRequestHandler<EnsureAccountCommand, AccountDto>
 {
     /// <inheritdoc />
@@ -35,7 +35,8 @@ public sealed class EnsureAccountCommandHandler(
             await accountRepository.SaveChangesAsync(cancellationToken);
         }
 
-        return account.ToDto(photoService.CreateUrl(account.PhotoBlobName));
+        var photoUrl = await accountFileService.GetUrlAsync(account.PhotoFileId, cancellationToken);
+        return account.ToDto(photoUrl);
     }
 
     private async Task<Account> CreateAsync(

@@ -23,11 +23,6 @@ public sealed class FakePaymentMethodRepository : IPaymentMethodRepository
         CancellationToken cancellationToken) =>
         Task.FromResult(Stored.FirstOrDefault(paymentMethod => paymentMethod.AccountId == accountId && paymentMethod.IsDefault));
 
-    public Task<bool> AnyAsync(
-        Guid accountId,
-        CancellationToken cancellationToken) =>
-        Task.FromResult(Stored.Any(paymentMethod => paymentMethod.AccountId == accountId));
-
     public Task AddAsync(
         PaymentMethod paymentMethod,
         CancellationToken cancellationToken)

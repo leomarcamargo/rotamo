@@ -8,6 +8,7 @@ using Rotamo.Accounts.Application.Dtos;
 using Rotamo.Accounts.Application.Queries.GetAccountById;
 using Rotamo.Accounts.Application.Queries.ListAccounts;
 using Rotamo.Accounts.Application.Queries.ListAccountStatusChanges;
+using Rotamo.Accounts.Application.Queries.ListDocuments;
 using Rotamo.Accounts.Domain.Enums;
 using Rotamo.Application.Core.Pagination;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
@@ -38,6 +39,10 @@ internal static class AccountEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         accounts.MapGet("/{id:guid}/status-history", ListStatusHistoryAsync)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        accounts.MapGet("/{id:guid}/documents", ListDocumentsAsync)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -72,6 +77,12 @@ internal static class AccountEndpoints
         IMediator mediator,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await mediator.Send(new GetAccountByIdQuery(id), cancellationToken));
+
+    private static async Task<Ok<IReadOnlyList<DocumentDto>>> ListDocumentsAsync(
+        Guid id,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new ListDocumentsQuery(id), cancellationToken));
 
     private static async Task<Ok<PagedResult<AccountStatusChangeDto>>> ListStatusHistoryAsync(
         Guid id,

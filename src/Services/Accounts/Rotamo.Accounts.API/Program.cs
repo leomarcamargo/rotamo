@@ -1,11 +1,11 @@
 using Rotamo.Accounts.API.Endpoints;
 using Rotamo.Accounts.API.Jobs;
+using Rotamo.Accounts.Application.Clients.Files;
 using Rotamo.Accounts.Application.Extensions;
 using Rotamo.Accounts.Infrastructure.Data.Extensions;
 using Rotamo.Infrastructure.Api.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 using Rotamo.Infrastructure.CrossCutting.Security.Extensions;
-using Rotamo.Infrastructure.CrossCutting.StorageAccount.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Vault.Extensions;
 using Rotamo.ServiceDefaults;
 
@@ -17,9 +17,6 @@ builder.Configuration.AddVault();
 builder.AddServiceDefaults();
 builder.AddAccountsData();
 
-// The "blobs" connection comes from the AppHost (Azurite locally). Only the photo container is used.
-builder.AddAzureBlobServiceClient("blobs");
-builder.Services.AddAzureBlobStorageProvider();
 builder.Services.AddAccountsApplication();
 builder.Services.AddApiDefaults();
 builder.Services.AddRotamoAuthentication();
@@ -33,7 +30,15 @@ builder.Services.AddRotamoAuthorization(options =>
     options.AddScopePolicy(Scopes.AccountsStatusRead, ClientIds.Rides);
 });
 builder.Services.AddOpenApi();
-builder.Services.AddHostedService<OrphanPhotoCleanupJob>();
+
+// Files keeps the photos and the scans of the documents. Every call carries the token of the accounts client, with the
+// scopes of that call (see FilesClient).
+builder.Services.AddClientCredentials();
+builder.Services.AddHttpClient<IFilesClient, FilesClient>(client => client.BaseAddress = new Uri("http://files"))
+    .AddClientCredentialsHandler();
+
+// Retries the deletion of the files that no account points at any more and that Files could not delete at once.
+builder.Services.AddHostedService<FileDeletionJob>();
 
 var app = builder.Build();
 

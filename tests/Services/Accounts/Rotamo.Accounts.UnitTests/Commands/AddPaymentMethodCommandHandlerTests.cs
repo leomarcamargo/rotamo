@@ -61,4 +61,37 @@ public sealed class AddPaymentMethodCommandHandlerTests
 
         _fakePaymentMethodRepository.Stored.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task Handle_WhenTheTokenWasAlreadyAdded_ShouldThrowBusinessException()
+    {
+        await _addPaymentMethodCommandHandler.Handle(
+            new AddPaymentMethodCommand(_account.Id, "tok_visa_4242", "Visa", "4242"),
+            Cancellation);
+
+        await Should.ThrowAsync<BusinessException>(
+            async () => await _addPaymentMethodCommandHandler.Handle(
+                new AddPaymentMethodCommand(_account.Id, "tok_visa_4242", "Visa", "4242"),
+                Cancellation));
+
+        _fakePaymentMethodRepository.Stored.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheAccountHoldsTheMaximum_ShouldThrowBusinessException()
+    {
+        for (var index = 0; index < PaymentMethod.MaximumPerAccount; index++)
+        {
+            await _addPaymentMethodCommandHandler.Handle(
+                new AddPaymentMethodCommand(_account.Id, $"tok_visa_424{index}", "Visa", "4242"),
+                Cancellation);
+        }
+
+        await Should.ThrowAsync<BusinessException>(
+            async () => await _addPaymentMethodCommandHandler.Handle(
+                new AddPaymentMethodCommand(_account.Id, "tok_visa_9999", "Visa", "9999"),
+                Cancellation));
+
+        _fakePaymentMethodRepository.Stored.Count.ShouldBe(PaymentMethod.MaximumPerAccount);
+    }
 }

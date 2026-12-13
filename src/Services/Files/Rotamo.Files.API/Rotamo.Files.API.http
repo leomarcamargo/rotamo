@@ -1,5 +1,6 @@
 @host = http://localhost:5106
-@fileId = 00000000-0000-0000-0000-000000000000
+# The id of the last file uploaded below. To use another file, replace the value of this line with its id.
+@fileId = {{upload.response.body.$.id}}
 @ownerId = 00000000-0000-0000-0000-000000000001
 
 @keycloak = http://localhost:18080
@@ -16,7 +17,10 @@ Content-Type: application/x-www-form-urlencoded
 
 grant_type=client_credentials&client_id=rotamo-accounts&client_secret=rotamo-accounts-dev-secret&scope=rotamo-files-api files.write files.read files.delete
 
-### Upload a file. It stays pending until it is confirmed.
+### Upload a file. It stays pending until it is confirmed. The id of the answer becomes fileId.
+# @name upload
+# Files decides the format from the first bytes, so the body below is only the header of a WebP (RIFF, a size, WEBP).
+# It is not a viewable picture, but it is accepted. A PDF for driver-licenses can start with %PDF-1.4.
 POST {{host}}/api/v1/files
 Authorization: Bearer {{accountsToken}}
 Content-Type: multipart/form-data; boundary=boundary
@@ -30,10 +34,10 @@ Content-Disposition: form-data; name="ownerId"
 
 {{ownerId}}
 --boundary
-Content-Disposition: form-data; name="file"; filename="photo.png"
-Content-Type: image/png
+Content-Disposition: form-data; name="file"; filename="photo.webp"
+Content-Type: image/webp
 
-< ./photo.png
+RIFF0000WEBP
 --boundary--
 
 ### Get the metadata of a file

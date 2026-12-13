@@ -4,16 +4,17 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Rotamo.Accounts.API.Requests;
 using Rotamo.Accounts.Application.Commands.AddPaymentMethod;
-using Rotamo.Accounts.Application.Commands.CompleteDriverLicense;
 using Rotamo.Accounts.Application.Commands.DeleteAccount;
 using Rotamo.Accounts.Application.Commands.EnsureAccount;
 using Rotamo.Accounts.Application.Commands.RemovePaymentMethod;
 using Rotamo.Accounts.Application.Commands.RemovePhoto;
 using Rotamo.Accounts.Application.Commands.SetDefaultPaymentMethod;
+using Rotamo.Accounts.Application.Commands.SubmitDriverLicense;
 using Rotamo.Accounts.Application.Commands.UpdateProfile;
 using Rotamo.Accounts.Application.Commands.UploadPhoto;
+using Rotamo.Accounts.Application.Constants;
 using Rotamo.Accounts.Application.Dtos;
-using Rotamo.Accounts.Application.Options;
+using Rotamo.Accounts.Application.Queries.ListDocuments;
 using Rotamo.Accounts.Application.Queries.ListPaymentMethods;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 using Rotamo.Infrastructure.CrossCutting.Security.Extensions;
@@ -23,8 +24,9 @@ namespace Rotamo.Accounts.API.Endpoints;
 /// <summary>The routes of the account of the caller.</summary>
 internal static class MeEndpoints
 {
-    // The photo plus the multipart framing. The exact size limit of the photo is checked by the use case.
-    private const long PhotoRequestLimit = PhotoOptions.MaximumAllowedBytes + (64 * 1024);
+    // The file plus the multipart framing. The exact size limit of the file is checked by the use case.
+    private const long PhotoRequestLimit = UploadLimits.ProfilePhotoBytes + (64 * 1024);
+    private const long DriverLicenseRequestLimit = UploadLimits.DriverLicenseScanBytes + (64 * 1024);
 
     /// <summary>Maps <c>/api/v1/me</c>.</summary>
     /// <param name="app">The route builder.</param>
@@ -47,12 +49,26 @@ internal static class MeEndpoints
 
         me.MapDelete("/", DeleteAsync)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        var documents = me.MapGroup("/documents");
+
+        documents.MapGet("/", ListDocumentsAsync)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        me.MapPut("/driver-license", CompleteDriverLicenseAsync)
+        // Antiforgery protects cookie sessions; these routes take a bearer token only.
+        documents.MapPut("/driver-license", SubmitDriverLicenseAsync)
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(DriverLicenseRequestLimit))
+            .Accepts<SubmitDriverLicenseRequest>("multipart/form-data")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         var paymentMethods = me.MapGroup("/payment-methods");
 
@@ -73,18 +89,19 @@ internal static class MeEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        // Antiforgery protects cookie sessions; these routes take a bearer token only.
         me.MapPut("/photo", UploadPhotoAsync)
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(PhotoRequestLimit))
             .Accepts<IFormFile>("multipart/form-data")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         me.MapDelete("/photo", RemovePhotoAsync)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         return app;
     }
@@ -121,14 +138,33 @@ internal static class MeEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Ok<AccountDto>> CompleteDriverLicenseAsync(
-        CompleteDriverLicenseRequest request,
+    private static async Task<Ok<IReadOnlyList<DocumentDto>>> ListDocumentsAsync(
         ClaimsPrincipal user,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(
-            new CompleteDriverLicenseCommand(user.GetSubjectId(), request.Number, request.Category, request.ExpiresOn),
-            cancellationToken));
+        TypedResults.Ok(await mediator.Send(new ListDocumentsQuery(user.GetSubjectId()), cancellationToken));
+
+    private static async Task<Ok<DocumentDto>> SubmitDriverLicenseAsync(
+        [FromForm] SubmitDriverLicenseRequest request,
+        ClaimsPrincipal user,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        // The scan is optional: without it the stream stays empty and the use case sends nothing to Files.
+        await using var scan = request.Scan?.OpenReadStream();
+        var scanLength = request.Scan?.Length ?? 0;
+        var scanFileName = request.Scan?.FileName;
+        var command = new SubmitDriverLicenseCommand(
+            user.GetSubjectId(),
+            request.Number,
+            request.Category,
+            request.ExpiresOn,
+            scan,
+            scanLength,
+            scanFileName);
+
+        return TypedResults.Ok(await mediator.Send(command, cancellationToken));
+    }
 
     private static async Task<Ok<IReadOnlyList<PaymentMethodSummaryDto>>> ListPaymentMethodsAsync(
         ClaimsPrincipal user,
@@ -174,7 +210,7 @@ internal static class MeEndpoints
         CancellationToken cancellationToken)
     {
         await using var content = photo.OpenReadStream();
-        var command = new UploadPhotoCommand(user.GetSubjectId(), content, photo.Length);
+        var command = new UploadPhotoCommand(user.GetSubjectId(), content, photo.Length, photo.FileName);
         return TypedResults.Ok(await mediator.Send(command, cancellationToken));
     }
 

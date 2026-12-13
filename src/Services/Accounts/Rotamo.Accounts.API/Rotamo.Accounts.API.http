@@ -49,16 +49,35 @@ Content-Type: application/json
   "phoneNumber": "+55 11 91234-5678"
 }
 
-### Complete my driver licence (simulated check)
-PUT {{host}}/api/v1/me/driver-license
+### Submit my driver licence, or its renewal (simulated check; the scan is optional: JPEG, PNG, WebP or PDF, up to 5 MB)
+PUT {{host}}/api/v1/me/documents/driver-license
 Authorization: Bearer {{riderToken}}
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=license-boundary
 
-{
-  "number": "12345678901",
-  "category": "B",
-  "expiresOn": "2030-12-31"
-}
+--license-boundary
+Content-Disposition: form-data; name="number"
+
+12345678901
+--license-boundary
+Content-Disposition: form-data; name="category"
+
+B
+--license-boundary
+Content-Disposition: form-data; name="expiresOn"
+
+2030-12-31
+--license-boundary
+Content-Disposition: form-data; name="scan"; filename="license.pdf"
+Content-Type: application/pdf
+
+%PDF-1.4
+%%EOF
+--license-boundary--
+
+### List my documents (the current ones and the history)
+GET {{host}}/api/v1/me/documents
+Authorization: Bearer {{riderToken}}
+Accept: application/json
 
 ### Add a payment method (the token is fictitious; the first one is the default)
 POST {{host}}/api/v1/me/payment-methods
@@ -86,22 +105,23 @@ DELETE {{host}}/api/v1/me/payment-methods/{{paymentMethodId}}
 Authorization: Bearer {{riderToken}}
 
 ### Upload my profile photo (JPEG, PNG or WebP, up to 2 MB)
+# The format comes from the first bytes, so the body below is only the header of a WebP, which is accepted.
 PUT {{host}}/api/v1/me/photo
 Authorization: Bearer {{riderToken}}
 Content-Type: multipart/form-data; boundary=photo-boundary
 
 --photo-boundary
-Content-Disposition: form-data; name="photo"; filename="photo.jpg"
-Content-Type: image/jpeg
+Content-Disposition: form-data; name="photo"; filename="photo.webp"
+Content-Type: image/webp
 
-< ./photo.jpg
+RIFF0000WEBP
 --photo-boundary--
 
 ### Remove my profile photo
 DELETE {{host}}/api/v1/me/photo
 Authorization: Bearer {{riderToken}}
 
-### Delete my account and my photo
+### Delete my account, my photo and my documents
 DELETE {{host}}/api/v1/me
 Authorization: Bearer {{riderToken}}
 
@@ -112,6 +132,11 @@ Accept: application/json
 
 ### Get an account (operator)
 GET {{host}}/api/v1/accounts/{{accountId}}
+Authorization: Bearer {{operatorToken}}
+Accept: application/json
+
+### Documents of an account (operator)
+GET {{host}}/api/v1/accounts/{{accountId}}/documents
 Authorization: Bearer {{operatorToken}}
 Accept: application/json
 

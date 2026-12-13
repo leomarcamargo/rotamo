@@ -1,12 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Rotamo.Accounts.Application.Commands.EnsureAccount;
-using Rotamo.Accounts.Application.Options;
 using Rotamo.Accounts.Application.Services;
 using Rotamo.Accounts.Domain.Entities;
+using Rotamo.Accounts.TestSupport.Fakes;
 using Rotamo.Accounts.UnitTests.Fakes;
 using Rotamo.Domain.Core.Exceptions;
 using Shouldly;
-using MsOptions = Microsoft.Extensions.Options.Options;
 
 namespace Rotamo.Accounts.UnitTests.Commands;
 
@@ -17,12 +16,9 @@ public sealed class EnsureAccountCommandHandlerTests
 
     public EnsureAccountCommandHandlerTests()
     {
-        var photoService = new PhotoService(
-            new FakeStorageProvider(),
-            MsOptions.Create(new PhotoOptions()),
-            NullLogger<PhotoService>.Instance);
+        var accountFileService = new AccountFileService(new FakeFilesClient(), NullLogger<AccountFileService>.Instance);
 
-        _ensureAccountCommandHandler = new EnsureAccountCommandHandler(_fakeAccountRepository, photoService);
+        _ensureAccountCommandHandler = new EnsureAccountCommandHandler(_fakeAccountRepository, accountFileService);
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

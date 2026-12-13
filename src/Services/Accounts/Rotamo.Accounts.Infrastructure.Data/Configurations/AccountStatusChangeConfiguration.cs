@@ -20,11 +20,8 @@ internal sealed class AccountStatusChangeConfiguration : EntityConfiguration<Acc
         builder.Property(statusChange => statusChange.OperatorId).IsRequired();
         builder.Property(statusChange => statusChange.OccurredAt).IsRequired();
 
-        builder.HasOne<Account>()
-            .WithMany()
-            .HasForeignKey(statusChange => statusChange.AccountId)
-            .OnDelete(DeleteBehavior.Cascade);
-
+        // No foreign key to the account: the history is kept when the account is deleted, so a person who was blocked
+        // and then deleted the account still has the record (ADR 0024).
         builder.HasIndex(statusChange => new { statusChange.AccountId, statusChange.OccurredAt });
     }
 }

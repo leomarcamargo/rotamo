@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Rotamo.Accounts.Application.Options;
+using Rotamo.Accounts.Application.Constants;
 using Rotamo.Accounts.IntegrationTests.Fixtures;
 using Shouldly;
 
@@ -24,7 +24,17 @@ public sealed class PhotoRequestLimitTests(AccountsApiFactory accountsApiFactory
 
         var limit = endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>();
 
-        limit.ShouldNotBeNull().MaxRequestBodySize.ShouldBe(PhotoOptions.MaximumAllowedBytes + MultipartFraming);
+        limit.ShouldNotBeNull().MaxRequestBodySize.ShouldBe(UploadLimits.ProfilePhotoBytes + MultipartFraming);
+    }
+
+    [Fact]
+    public void SubmitDriverLicense_ShouldLimitTheWholeBodyToTheLargestScanPlusTheMultipartFraming()
+    {
+        var endpoint = RouteEndpoints().Single(candidate => IsRoute(candidate, "PUT", "/api/v1/me/documents/driver-license"));
+
+        var limit = endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>();
+
+        limit.ShouldNotBeNull().MaxRequestBodySize.ShouldBe(UploadLimits.DriverLicenseScanBytes + MultipartFraming);
     }
 
     [Fact]
@@ -33,9 +43,10 @@ public sealed class PhotoRequestLimitTests(AccountsApiFactory accountsApiFactory
         var withLimit = RouteEndpoints()
             .Where(candidate => candidate.Metadata.GetMetadata<IRequestSizeLimitMetadata>() is not null)
             .Select(candidate => candidate.RoutePattern.RawText)
+            .Order()
             .ToList();
 
-        withLimit.ShouldBe(["/api/v1/me/photo"]);
+        withLimit.ShouldBe(["/api/v1/me/documents/driver-license", "/api/v1/me/photo"]);
     }
 
     private IEnumerable<RouteEndpoint> RouteEndpoints() =>

@@ -11,12 +11,12 @@ namespace Rotamo.Accounts.Application.Commands.BlockAccount;
 /// <summary>Handles <see cref="BlockAccountCommand"/>.</summary>
 /// <param name="accountRepository">The account repository.</param>
 /// <param name="accountStatusChangeRepository">The status history repository.</param>
-/// <param name="photoService">Creates the signed URL of the photo.</param>
+/// <param name="accountFileService">Gets the signed URL of the photo.</param>
 /// <param name="timeProvider">The clock.</param>
 public sealed class BlockAccountCommandHandler(
     IAccountRepository accountRepository,
     IAccountStatusChangeRepository accountStatusChangeRepository,
-    IPhotoService photoService,
+    IAccountFileService accountFileService,
     TimeProvider timeProvider)
     : IRequestHandler<BlockAccountCommand, AccountDto>
 {
@@ -35,6 +35,7 @@ public sealed class BlockAccountCommandHandler(
         accountStatusChangeRepository.Add(statusChange);
         await accountRepository.SaveChangesAsync(cancellationToken);
 
-        return account.ToDto(photoService.CreateUrl(account.PhotoBlobName));
+        var photoUrl = await accountFileService.GetUrlAsync(account.PhotoFileId, cancellationToken);
+        return account.ToDto(photoUrl);
     }
 }

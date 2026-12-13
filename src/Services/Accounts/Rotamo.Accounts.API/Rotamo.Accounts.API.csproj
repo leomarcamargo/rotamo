@@ -6,13 +6,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Azure.Storage.Blobs" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.Api\Rotamo.Infrastructure.Api.csproj" />
-    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.StorageAccount\Rotamo.Infrastructure.CrossCutting.StorageAccount.csproj" />
     <ProjectReference Include="..\..\..\Platform\Rotamo.ServiceDefaults\Rotamo.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Rotamo.Accounts.Application\Rotamo.Accounts.Application.csproj" />
     <ProjectReference Include="..\Rotamo.Accounts.Infrastructure.Data\Rotamo.Accounts.Infrastructure.Data.csproj" />

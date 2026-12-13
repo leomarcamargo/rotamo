@@ -22,11 +22,13 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0012](0012-single-active-ride-with-database-constraints-and-redis-lock.md) | Guarantee a single active ride with database constraints and serialize starts with a Redis lock | Accepted | 0004, 0005 | 0013, 0016, 0019 |
 | [0013](0013-reserve-the-vehicle-synchronously.md) | Reserve the vehicle synchronously and keep the rest of the flow asynchronous | Accepted | 0005, 0012 | 0022 |
 | [0014](0014-cqrs-with-mediator-fluentvalidation-and-manual-mapping.md) | Use CQRS with Mediator, validate commands with FluentValidation and map by hand | Accepted | 0004 | |
-| [0015](0015-clients-of-external-apis-live-in-the-application.md) | Keep the client of each external API in a Clients folder of the Application, behind an interface | Accepted | 0001, 0014 | 0022 |
+| [0015](0015-clients-of-external-apis-live-in-the-application.md) | Keep the client of each external API in a Clients folder of the Application, behind an interface | Accepted | 0001, 0014 | 0022, 0023 |
 | [0016](0016-start-rides-without-locks-when-redis-fails.md) | Start rides without locks when Redis fails | Accepted | 0012 | |
 | [0017](0017-one-client-per-service-one-audience-per-api-scopes-per-call.md) | Give each microservice its own client id, each API its own audience, and grant scopes per call | Accepted | 0004, 0007 | 0018, 0019, 0020, 0021 |
 | [0018](0018-store-secrets-in-openbao-with-one-approle-per-service.md) | Store secrets in OpenBao instead of HashiCorp Vault or an emulated Key Vault, with one AppRole per service | Accepted | 0004, 0017 | |
 | [0019](0019-check-the-account-status-synchronously-before-a-ride-starts.md) | Check the account status synchronously before a ride starts | Accepted | 0012, 0016, 0017 | |
-| [0020](0020-keep-the-payment-method-in-accounts-until-payments-exists.md) | Keep the payment method in Accounts until the Payments service exists | Accepted | 0001, 0017 | |
-| [0021](0021-keep-every-user-file-in-a-dedicated-files-service.md) | Keep every user file in a dedicated Files service | Accepted | 0001, 0017 0022 |
+| [0020](0020-keep-the-payment-method-in-accounts-until-payments-exists.md) | Keep the payment method in Accounts until the Payments service exists | Accepted | 0001, 0017 | 0024 |
+| [0021](0021-keep-every-user-file-in-a-dedicated-files-service.md) | Keep every user file in a dedicated Files service | Accepted | 0001, 0017 | 0022, 0023 |
 | [0022](0022-run-maintenance-jobs-inside-the-api-and-message-consumers-in-a-worker.md) | Run maintenance jobs inside the API and message consumers in a Worker | Accepted | 0013, 0015, 0021 | |
+| [0023](0023-model-account-documents-as-a-generic-document-with-parameters.md) | Model account documents as a generic document with parameters | Accepted | 0015, 0021 | |
+| [0024](0024-keep-the-status-history-when-an-account-is-deleted.md) | Keep the status history when an account is deleted | Accepted | 0020 | |

@@ -14,6 +14,9 @@ public sealed class PaymentMethod : AuditableEntity
     private const int LastFourLength = 4;
     private const string TokenPrefix = "tok_";
 
+    /// <summary>The most payment methods one account may hold.</summary>
+    public const int MaximumPerAccount = 5;
+
     // Used by Entity Framework.
     private PaymentMethod()
     {

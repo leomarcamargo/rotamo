@@ -43,11 +43,6 @@ public interface IAccountRepository
         int take,
         CancellationToken cancellationToken);
 
-    /// <summary>Lists the names of the photo blobs that accounts point at.</summary>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>The blob names, inside the photo container.</returns>
-    Task<IReadOnlySet<string>> ListPhotoBlobNamesAsync(CancellationToken cancellationToken);
-
     /// <summary>Adds an account and saves it.</summary>
     /// <param name="account">The new account.</param>
     /// <param name="cancellationToken">Cancels the call.</param>

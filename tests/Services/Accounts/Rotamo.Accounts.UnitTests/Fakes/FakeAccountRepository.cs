@@ -41,10 +41,6 @@ public sealed class FakeAccountRepository : IAccountRepository
         return Task.FromResult<(IReadOnlyList<Account>, int)>(([.. matching.Skip(skip).Take(take)], matching.Count));
     }
 
-    public Task<IReadOnlySet<string>> ListPhotoBlobNamesAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlySet<string>>(
-            Stored.Select(account => account.PhotoBlobName).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
     public Task AddAsync(
         Account account,
         CancellationToken cancellationToken)

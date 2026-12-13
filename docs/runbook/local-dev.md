@@ -64,10 +64,10 @@ everything starts.
 | Profile | Services | Infrastructure besides SQL Server, RabbitMQ and `Rotamo.Setup` |
 |---|---|---|
 | `all` (default) | Accounts, Files, Fleet, Rides | Redis, Azurite, Mailpit, Keycloak, OpenBao |
-| `accounts` | Accounts | Azurite, Keycloak, OpenBao |
+| `accounts` | Files, Accounts | Azurite, Keycloak, OpenBao |
 | `files` | Files | Azurite, Keycloak, OpenBao |
 | `fleet` | Fleet | Redis, Azurite, Keycloak, OpenBao |
-| `rides` | Accounts, Fleet, Rides | Redis, Azurite, Keycloak, OpenBao |
+| `rides` | Fleet, Files, Accounts, Rides | Redis, Azurite, Keycloak, OpenBao |
 
 ```shell
 aspire run -- --profile rides
@@ -237,6 +237,11 @@ cannot be read as the new text values and the existing rides have no account. Dr
 An `accounts-db` that already holds accounts has to be recreated after `SplitStatusHistoryAndPaymentMethods`: the block
 and the payment method that were columns of the account are now the `AccountStatusChanges` and `PaymentMethods` tables,
 and the migration does not copy them. Drop it the same way with `DROP DATABASE [accounts-db];`.
+
+An `accounts-db` that already holds accounts has to be recreated again after `AddDocumentsAndMovePhotoToFiles`: the photo
+and the driver licence that were columns of the account are now a file in the Files service and the `Documents` and
+`DocumentParameters` tables, and the migration does not copy them. Drop it the same way, and drop `files-db` and the
+blob containers too if they hold photos of the old accounts.
 
 The next start creates the database again, empty. Rides still in progress in `rides-db` point to the removed vehicles;
 finish or cancel them, or drop `rides-db` too.

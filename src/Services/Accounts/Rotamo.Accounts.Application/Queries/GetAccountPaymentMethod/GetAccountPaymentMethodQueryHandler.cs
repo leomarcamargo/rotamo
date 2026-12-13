@@ -1,7 +1,6 @@
 using Mediator;
 using Rotamo.Accounts.Application.Dtos;
 using Rotamo.Accounts.Domain.Abstractions;
-using Rotamo.Accounts.Domain.Entities;
 using Rotamo.Domain.Core.Exceptions;
 
 namespace Rotamo.Accounts.Application.Queries.GetAccountPaymentMethod;
@@ -18,9 +17,10 @@ public sealed class GetAccountPaymentMethodQueryHandler(IPaymentMethodRepository
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // An account that does not exist has no payment method either, so both cases are a 404.
+        // An account that does not exist has no payment method either, so both cases are a 404. The id in the message is
+        // the account, so the entity name says so.
         var paymentMethod = await paymentMethodRepository.GetDefaultAsync(request.AccountId, cancellationToken)
-            ?? throw new EntityNotFoundException(nameof(PaymentMethod), request.AccountId);
+            ?? throw new EntityNotFoundException("Default payment method of the account", request.AccountId);
 
         return new PaymentMethodDto(paymentMethod.AccountId, paymentMethod.Token, paymentMethod.Brand, paymentMethod.LastFour);
     }

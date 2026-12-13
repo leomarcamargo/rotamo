@@ -10,7 +10,7 @@ namespace Rotamo.Accounts.Application.Extensions;
 /// <summary>Registration of the Accounts use cases.</summary>
 public static class AccountsApplicationExtensions
 {
-    /// <summary>Adds the mediator, its handlers, the validation step, the validators and the photo services.</summary>
+    /// <summary>Adds the mediator, its handlers, the validation step, the validators and the file service.</summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddAccountsApplication(this IServiceCollection services)
@@ -24,12 +24,12 @@ public static class AccountsApplicationExtensions
             options.PipelineBehaviors = [typeof(ValidationBehavior<,>)];
         });
         services.AddValidatorsFromAssemblyContaining(typeof(AccountsApplicationExtensions));
-        services.AddOptions<PhotoOptions>()
-            .BindConfiguration(PhotoOptions.SectionName)
+        services.AddOptions<FileDeletionOptions>()
+            .BindConfiguration(FileDeletionOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
-        services.AddScoped<IPhotoService, PhotoService>();
-        services.AddScoped<IOrphanPhotoCleaner, OrphanPhotoCleaner>();
+        services.AddScoped<IAccountFileService, AccountFileService>();
+        services.AddScoped<IFileDeletionService, FileDeletionService>();
 
         return services;
     }

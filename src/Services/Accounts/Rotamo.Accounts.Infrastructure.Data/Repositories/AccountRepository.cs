@@ -58,20 +58,6 @@ internal sealed class AccountRepository(AccountsDbContext accountsDbContext) : I
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlySet<string>> ListPhotoBlobNamesAsync(CancellationToken cancellationToken)
-    {
-        var photos = await accountsDbContext.Accounts
-            .AsNoTracking()
-            .Where(account => account.PhotoVersion != null && account.PhotoExtension != null)
-            .Select(account => new { account.Id, Version = account.PhotoVersion!.Value, Extension = account.PhotoExtension! })
-            .ToListAsync(cancellationToken);
-
-        return photos
-            .Select(photo => Account.BlobNameOf(photo.Id, photo.Version, photo.Extension))
-            .ToHashSet(StringComparer.Ordinal);
-    }
-
-    /// <inheritdoc />
     public async Task AddAsync(
         Account account,
         CancellationToken cancellationToken)

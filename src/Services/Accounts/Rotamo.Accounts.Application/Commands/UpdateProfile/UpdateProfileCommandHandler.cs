@@ -10,10 +10,10 @@ namespace Rotamo.Accounts.Application.Commands.UpdateProfile;
 
 /// <summary>Handles <see cref="UpdateProfileCommand"/>.</summary>
 /// <param name="accountRepository">The account repository.</param>
-/// <param name="photoService">Creates the signed URL of the photo.</param>
+/// <param name="accountFileService">Gets the signed URL of the photo.</param>
 public sealed class UpdateProfileCommandHandler(
     IAccountRepository accountRepository,
-    IPhotoService photoService)
+    IAccountFileService accountFileService)
     : IRequestHandler<UpdateProfileCommand, AccountDto>
 {
     /// <inheritdoc />
@@ -29,6 +29,7 @@ public sealed class UpdateProfileCommandHandler(
         account.UpdateProfile(request.Name, request.PhoneNumber);
         await accountRepository.SaveChangesAsync(cancellationToken);
 
-        return account.ToDto(photoService.CreateUrl(account.PhotoBlobName));
+        var photoUrl = await accountFileService.GetUrlAsync(account.PhotoFileId, cancellationToken);
+        return account.ToDto(photoUrl);
     }
 }
