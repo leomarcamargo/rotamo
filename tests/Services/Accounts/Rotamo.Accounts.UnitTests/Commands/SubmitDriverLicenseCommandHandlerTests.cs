@@ -88,6 +88,15 @@ public sealed class SubmitDriverLicenseCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenTheLicenceIsNotAcceptable_ShouldRefuseBeforeSendingTheScan()
+    {
+        _fakeFilesClient.IsUnavailable = true;
+
+        await Should.ThrowAsync<BusinessException>(
+            async () => await _submitDriverLicenseCommandHandler.Handle(CommandFor(number: "123", scan: SampleImages.Pdf()), Cancellation));
+    }
+
+    [Fact]
     public async Task Handle_WhenTheScanIsNotAnAcceptedFile_ShouldRefuseAndSaveNothing()
     {
         await Should.ThrowAsync<ValidationException>(

@@ -79,6 +79,11 @@ through the client in `Clients/Files`, and keeps only the id of the file.
 - When Files does not answer, a read still answers 200 without the URLs, and an upload, a photo removal or the deletion
   of the account is refused with 503, so nothing is half done.
 - Deleting the account deletes the photo and the scans in Files first (LGPD: they are personal data).
+- A photo that a new one replaces is queued in the `FileDeletions` table in the same save that changes the account, and
+  deleted right away. If Files does not answer, a job in the API retries it every `FileDeletions:RetryInterval`
+  (15 minutes by default, `FileDeletions:BatchSize` files at a time) until Files has deleted it.
+- The size limits of the photo and of the scan repeat the policy of the folders in Files; a test compares them with the
+  configuration of Files.
 
 A document is generic: the type, the number and the scan are columns, and what only some kinds have (the category and the
 last day of a driver licence) is a `DocumentParameter` with a key and a value. A renewal is a new document and the
@@ -98,7 +103,7 @@ refuses a blocked account with 403; if Accounts does not answer, the start is re
 An account has several payment methods and exactly one is the default; the database enforces it with a filtered unique
 index. Adding and removing take a lock per account (`sp_getapplock`), so a removal that runs at the same time as an
 addition can never leave an account with payment methods and no default. The same token cannot be added twice to an
-account, and an account holds at most five. Only the gateway token and what is needed to show it are kept. Payments reads the default one through the service
+account, and an account holds at most five (counted under that lock). Choosing the default takes the same lock. Only the gateway token and what is needed to show it are kept. Payments reads the default one through the service
 route. The decision to keep them in Accounts until the Payments service exists is in
 [ADR 0020](../../../docs/adr/0020-keep-the-payment-method-in-accounts-until-payments-exists.md).
 

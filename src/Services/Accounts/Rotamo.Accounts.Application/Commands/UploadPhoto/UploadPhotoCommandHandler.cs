@@ -13,16 +13,20 @@ namespace Rotamo.Accounts.Application.Commands.UploadPhoto;
 /// <summary>
 /// Handles <see cref="UploadPhotoCommand"/>. The photo is sent to Files, which checks it and keeps it pending. It is
 /// confirmed before the account points at it, so the account never refers to a file that is about to expire. If the
-/// confirmation or the save fails, the new file is deleted, and if even that fails it expires by itself. The previous
-/// photo goes only after the account points at the new one.
+/// confirmation or the save fails, the new file is deleted. The previous photo is queued for deletion in the same save
+/// that makes the account point at the new one, and it is deleted right after; if Files does not answer, a job retries.
 /// </summary>
 /// <param name="accountRepository">The account repository.</param>
+/// <param name="fileDeletionRepository">The files that wait to be deleted in Files.</param>
 /// <param name="filesClient">The client of the Files service.</param>
 /// <param name="accountFileService">Gets the URL of the new photo and deletes the old file.</param>
+/// <param name="timeProvider">The clock.</param>
 public sealed class UploadPhotoCommandHandler(
     IAccountRepository accountRepository,
+    IFileDeletionRepository fileDeletionRepository,
     IFilesClient filesClient,
-    IAccountFileService accountFileService)
+    IAccountFileService accountFileService,
+    TimeProvider timeProvider)
     : IRequestHandler<UploadPhotoCommand, AccountDto>
 {
     /// <inheritdoc />
@@ -48,6 +52,10 @@ public sealed class UploadPhotoCommandHandler(
         {
             await filesClient.ConfirmAsync(file.Id, cancellationToken);
             previousFileId = account.ReplacePhoto(file.Id);
+
+            if (previousFileId is not null)
+                fileDeletionRepository.Add(FileDeletion.Request(previousFileId.Value, timeProvider));
+
             await accountRepository.SaveChangesAsync(cancellationToken);
         }
         catch
@@ -56,9 +64,22 @@ public sealed class UploadPhotoCommandHandler(
             throw;
         }
 
-        await accountFileService.TryDeleteAsync(previousFileId, cancellationToken);
+        await DeletePreviousAsync(previousFileId, cancellationToken);
 
         var photoUrl = await accountFileService.GetUrlAsync(file.Id, cancellationToken);
         return account.ToDto(photoUrl);
+    }
+
+    // The entry stays in the queue unless Files confirmed the delete, so the job picks up what is left.
+    private async Task DeletePreviousAsync(
+        Guid? previousFileId,
+        CancellationToken cancellationToken)
+    {
+        if (previousFileId is null)
+            return;
+
+        var deleted = await accountFileService.TryDeleteAsync(previousFileId, cancellationToken);
+        if (deleted)
+            await fileDeletionRepository.RemoveAsync(previousFileId.Value, cancellationToken);
     }
 }

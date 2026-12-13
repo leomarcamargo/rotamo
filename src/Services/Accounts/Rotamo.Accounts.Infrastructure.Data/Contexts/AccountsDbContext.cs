@@ -20,6 +20,9 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     /// <summary>The parameters of the documents.</summary>
     public DbSet<DocumentParameter> DocumentParameters => Set<DocumentParameter>();
 
+    /// <summary>The files that wait to be deleted in the Files service.</summary>
+    public DbSet<FileDeletion> FileDeletions => Set<FileDeletion>();
+
     /// <summary>The status history of the accounts.</summary>
     public DbSet<AccountStatusChange> AccountStatusChanges => Set<AccountStatusChange>();
 
@@ -33,6 +36,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         modelBuilder.ApplyConfiguration(new PaymentMethodConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentConfiguration());
         modelBuilder.ApplyConfiguration(new DocumentParameterConfiguration());
+        modelBuilder.ApplyConfiguration(new FileDeletionConfiguration());
         modelBuilder.ApplyConfiguration(new AccountStatusChangeConfiguration());
     }
 }

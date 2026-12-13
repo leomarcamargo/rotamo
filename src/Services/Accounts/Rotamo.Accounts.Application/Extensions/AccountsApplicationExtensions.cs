@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Rotamo.Accounts.Application.Options;
 using Rotamo.Accounts.Application.Services;
 using Rotamo.Accounts.Application.Services.Abstractions;
 using Rotamo.Application.Core.Behaviors;
@@ -23,7 +24,12 @@ public static class AccountsApplicationExtensions
             options.PipelineBehaviors = [typeof(ValidationBehavior<,>)];
         });
         services.AddValidatorsFromAssemblyContaining(typeof(AccountsApplicationExtensions));
+        services.AddOptions<FileDeletionOptions>()
+            .BindConfiguration(FileDeletionOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
         services.AddScoped<IAccountFileService, AccountFileService>();
+        services.AddScoped<IFileDeletionService, FileDeletionService>();
 
         return services;
     }

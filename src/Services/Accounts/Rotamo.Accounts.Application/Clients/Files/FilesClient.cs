@@ -133,8 +133,9 @@ public sealed class FilesClient(HttpClient httpClient) : IFilesClient
         return (body ?? []).ToDictionary(fileUrl => fileUrl.Id, fileUrl => fileUrl.Url);
     }
 
-    // Anything the call throws, except the cancellation of the caller, means that Files did not answer: a refused
-    // connection, a timeout of the resilience handler or an open circuit.
+    // What means that Files did not answer: a refused connection, a timeout, and what the resilience handler throws when
+    // it gives up (a timeout or an open circuit, whose types live in the Polly namespaces). Anything else is a bug in the
+    // caller and is not hidden as an outage.
     private async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
@@ -143,11 +144,18 @@ public sealed class FilesClient(HttpClient httpClient) : IFilesClient
         {
             return await httpClient.SendAsync(request, cancellationToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (IsOutage(exception, cancellationToken))
         {
             throw new DependencyUnavailableException("The Files service did not answer. Try again shortly", exception);
         }
     }
+
+    private static bool IsOutage(
+        Exception exception,
+        CancellationToken cancellationToken) =>
+        exception is HttpRequestException or TimeoutException ||
+        (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested) ||
+        exception.GetType().Namespace?.StartsWith("Polly", StringComparison.Ordinal) == true;
 
     // A refused token is a configuration problem, not a failure of Files: the message names it so the log is not just
     // "403 (Forbidden)".
@@ -172,8 +180,7 @@ public sealed class FilesClient(HttpClient httpClient) : IFilesClient
         HttpResponseMessage response,
         CancellationToken cancellationToken)
     {
-        var problem = await response.Content
-            .ReadFromJsonAsync<FilesValidationProblem>(_jsonSerializerOptions, cancellationToken);
+        var problem = await ReadProblemAsync(response, cancellationToken);
 
         var failures = (problem?.Errors ?? new Dictionary<string, string[]>())
             .SelectMany(field => field.Value.Select(message => new ValidationFailure(field.Key, message)))
@@ -183,5 +190,20 @@ public sealed class FilesClient(HttpClient httpClient) : IFilesClient
             failures.Add(new ValidationFailure("file", "The file was refused"));
 
         return new ValidationException(failures);
+    }
+
+    // A 400 that did not come from Files (a proxy page, an empty body) has no problem details to read.
+    private static async Task<FilesValidationProblem?> ReadProblemAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<FilesValidationProblem>(_jsonSerializerOptions, cancellationToken);
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException)
+        {
+            return null;
+        }
     }
 }

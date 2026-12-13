@@ -67,6 +67,14 @@ internal sealed class PaymentMethodRepository(
                 // payment methods always ends with a default.
                 await LockAccountAsync(paymentMethod.AccountId, cancellationToken);
 
+                // The limit is counted under the lock, so two additions that run together cannot both pass it.
+                var count = await accountsDbContext.PaymentMethods.CountAsync(
+                    other => other.AccountId == paymentMethod.AccountId,
+                    cancellationToken);
+
+                if (count >= PaymentMethod.MaximumPerAccount)
+                    throw new BusinessException($"An account may hold at most {PaymentMethod.MaximumPerAccount} payment methods");
+
                 accountsDbContext.PaymentMethods.Add(paymentMethod);
                 await accountsDbContext.SaveChangesAsync(cancellationToken);
                 await EnsureDefaultAsync(paymentMethod.AccountId, cancellationToken);
@@ -104,29 +112,52 @@ internal sealed class PaymentMethodRepository(
         Guid paymentMethodId,
         CancellationToken cancellationToken)
     {
-        var exists = await accountsDbContext.PaymentMethods
-            .AnyAsync(
-                paymentMethod => paymentMethod.AccountId == accountId && paymentMethod.Id == paymentMethodId,
-                cancellationToken);
+        // The context retries transient failures, so a transaction of our own has to run inside its execution strategy.
+        var strategy = accountsDbContext.Database.CreateExecutionStrategy();
 
-        if (!exists)
-            return false;
+        try
+        {
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await accountsDbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        // One statement swaps the default, so the unique index never sees two defaults. Only the two rows that change
-        // are touched, and ExecuteUpdate skips the audit interceptor, so the time is set here.
-        var now = timeProvider.GetUtcNow();
-        await accountsDbContext.PaymentMethods
-            .Where(paymentMethod =>
-                paymentMethod.AccountId == accountId &&
-                ((paymentMethod.IsDefault && paymentMethod.Id != paymentMethodId) ||
-                 (!paymentMethod.IsDefault && paymentMethod.Id == paymentMethodId)))
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(paymentMethod => paymentMethod.IsDefault, paymentMethod => paymentMethod.Id == paymentMethodId)
-                    .SetProperty(paymentMethod => paymentMethod.UpdatedAt, now),
-                cancellationToken);
+                // Under the same lock as adding and removing, so a removal cannot delete the new default between the
+                // check and the swap.
+                await LockAccountAsync(accountId, cancellationToken);
 
-        return true;
+                var isDefault = await accountsDbContext.PaymentMethods
+                    .Where(paymentMethod => paymentMethod.AccountId == accountId && paymentMethod.Id == paymentMethodId)
+                    .Select(paymentMethod => (bool?)paymentMethod.IsDefault)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (isDefault is null)
+                    return false;
+
+                if (isDefault.Value)
+                    return true;
+
+                // One statement swaps the default, so the unique index never sees two defaults. Only the two rows that
+                // change are touched, and ExecuteUpdate skips the audit interceptor, so the time is set here.
+                var now = timeProvider.GetUtcNow();
+                await accountsDbContext.PaymentMethods
+                    .Where(paymentMethod =>
+                        paymentMethod.AccountId == accountId &&
+                        ((paymentMethod.IsDefault && paymentMethod.Id != paymentMethodId) ||
+                         (!paymentMethod.IsDefault && paymentMethod.Id == paymentMethodId)))
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(paymentMethod => paymentMethod.IsDefault, paymentMethod => paymentMethod.Id == paymentMethodId)
+                            .SetProperty(paymentMethod => paymentMethod.UpdatedAt, now),
+                        cancellationToken);
+
+                await transaction.CommitAsync(cancellationToken);
+                return true;
+            });
+        }
+        catch (SqlException exception) when (exception.Number == LockNotGranted)
+        {
+            throw new BusinessException("The payment methods of the account are being changed by another request. Try again");
+        }
     }
 
     /// <inheritdoc />

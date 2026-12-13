@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Rotamo.Accounts.Application.Commands.UploadPhoto;
 using Rotamo.Accounts.Application.Constants;
 using Rotamo.Accounts.Application.Services;
@@ -16,6 +17,7 @@ public sealed class UploadPhotoCommandHandlerTests
 {
     private readonly FakeAccountRepository _fakeAccountRepository = new();
     private readonly FakeFilesClient _fakeFilesClient = new();
+    private readonly FakeFileDeletionRepository _fakeFileDeletionRepository = new();
     private readonly UploadPhotoCommandHandler _uploadPhotoCommandHandler;
     private readonly Account _account = Account.Register(Guid.CreateVersion7(), "Ana", "ana@demo.rotamo.local");
 
@@ -24,7 +26,12 @@ public sealed class UploadPhotoCommandHandlerTests
         _fakeAccountRepository.Stored.Add(_account);
         var accountFileService = new AccountFileService(_fakeFilesClient, NullLogger<AccountFileService>.Instance);
 
-        _uploadPhotoCommandHandler = new UploadPhotoCommandHandler(_fakeAccountRepository, _fakeFilesClient, accountFileService);
+        _uploadPhotoCommandHandler = new UploadPhotoCommandHandler(
+            _fakeAccountRepository,
+            _fakeFileDeletionRepository,
+            _fakeFilesClient,
+            accountFileService,
+            new FakeTimeProvider());
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -54,6 +61,29 @@ public sealed class UploadPhotoCommandHandlerTests
 
         _account.PhotoFileId.ShouldNotBe(first);
         _fakeFilesClient.FilesOf(_account.Id, FileFolders.ProfilePhotos).ShouldHaveSingleItem().Id.ShouldBe(_account.PhotoFileId!.Value);
+    }
+
+    [Fact]
+    public async Task Handle_WhenThePreviousFileIsDeleted_ShouldLeaveNothingInTheQueue()
+    {
+        await _uploadPhotoCommandHandler.Handle(CommandFor(_account.Id, SampleImages.Jpeg()), Cancellation);
+
+        await _uploadPhotoCommandHandler.Handle(CommandFor(_account.Id, SampleImages.Png()), Cancellation);
+
+        _fakeFileDeletionRepository.Queued.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_WhenThePreviousFileCannotBeDeleted_ShouldKeepItQueuedForTheRetry()
+    {
+        await _uploadPhotoCommandHandler.Handle(CommandFor(_account.Id, SampleImages.Jpeg()), Cancellation);
+        var previous = _account.PhotoFileId!.Value;
+        _fakeFilesClient.DeleteFails = true;
+
+        var result = await _uploadPhotoCommandHandler.Handle(CommandFor(_account.Id, SampleImages.Png()), Cancellation);
+
+        result.PhotoUrl.ShouldNotBeNull();
+        _fakeFileDeletionRepository.Queued.ShouldHaveSingleItem().FileId.ShouldBe(previous);
     }
 
     [Fact]

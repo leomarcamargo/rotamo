@@ -63,6 +63,15 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
             .ToListAsync();
     }
 
+    /// <summary>Reads the files that wait to be deleted in Files, straight from the database.</summary>
+    /// <returns>The queued files, none when the queue is empty.</returns>
+    public async Task<IReadOnlyList<FileDeletion>> ReadFileDeletionsAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var accountsDbContext = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        return await accountsDbContext.FileDeletions.AsNoTracking().ToListAsync();
+    }
+
     /// <summary>Reads the documents of an account straight from the database, oldest first.</summary>
     /// <param name="accountId">The account.</param>
     /// <returns>The documents, none when the account has none.</returns>

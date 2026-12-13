@@ -31,6 +31,9 @@ public sealed class DeleteAccountCommandHandler(
 
         account.EnsureCanBeDeleted();
 
+        // The files go first, so a person who asks for the deletion never keeps them (LGPD). If the save below then fails,
+        // the account stays and the ids it holds point at files that are gone, which the reads leave out; repeating the
+        // deletion finishes the job, and deleting what is already gone is not an error.
         await filesClient.DeleteByOwnerAsync(account.Id, FileFolders.ProfilePhotos, cancellationToken);
         await filesClient.DeleteByOwnerAsync(account.Id, FileFolders.DriverLicenses, cancellationToken);
 

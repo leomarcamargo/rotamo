@@ -42,6 +42,10 @@ We will model every document of an account as one generic `Document`, with its e
   kind live in the entity, and a parameter is read as text.
 - Looking for a document by one of its parameters (for instance, every licence that expires this month) is a query over a
   child table, not a column. If that becomes common, a column can be added for that parameter alone.
-- The upload and the account are two stores, so a crash between them can leave a confirmed file that nothing points at.
-  It is rare, harmless and removable by the owner id, and the alternative (saving first and confirming afterwards) would
-  need a way to undo the saved document.
+- The upload and the account are two stores. A file that the account stops pointing at (a replaced photo) is queued in the
+  `FileDeletions` table in the same transaction, deleted right away, and retried by a job in the API until Files has
+  deleted it, so a failed delete is never forgotten.
+- A new file that cannot be saved is deleted at once, and nothing queues it, because the database is what failed. If that
+  delete fails too, the confirmed file stays in Files until the owner's files are deleted by owner id. It needs two
+  failures at the same time. The alternative (saving first and confirming afterwards) would need a way to undo the saved
+  document.

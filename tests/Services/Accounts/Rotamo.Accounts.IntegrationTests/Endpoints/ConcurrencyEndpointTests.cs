@@ -42,6 +42,51 @@ public sealed class ConcurrencyEndpointTests(AccountsApiFactory accountsApiFacto
     }
 
     [Fact]
+    public async Task SetDefaultAndRemovePaymentMethod_WhenTheyRaceOnTheSameMethod_ShouldNeverLeaveAnAccountWithoutADefault()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var accountId = Guid.NewGuid();
+            await GetMeAsync(accountId);
+            await AddAsync(accountId, "tok_visa_4242");
+            var second = await AddAsync(accountId, "tok_master_5100");
+
+            using var gate = new ManualResetEventSlim(false);
+            var setDefault = Task.Run(() => SendAfterAsync(gate, accountId, HttpMethod.Put, $"/api/v1/me/payment-methods/{second}/default"), Cancellation);
+            var remove = Task.Run(() => SendAfterAsync(gate, accountId, HttpMethod.Delete, $"/api/v1/me/payment-methods/{second}"), Cancellation);
+            gate.Set();
+            await Task.WhenAll(setDefault, remove);
+
+            var methods = await accountsApiFactory.ReadPaymentMethodsAsync(accountId);
+            methods.ShouldNotBeEmpty();
+            methods.Count(method => method.IsDefault).ShouldBe(1);
+        }
+    }
+
+    [Fact]
+    public async Task AddPaymentMethod_WhenManyAdditionsRaceAtTheLimit_ShouldNeverExceedFiveMethods()
+    {
+        var accountId = Guid.NewGuid();
+        await GetMeAsync(accountId);
+
+        for (var index = 0; index < 3; index++)
+            await AddAsync(accountId, $"tok_visa_000{index}");
+
+        using var gate = new ManualResetEventSlim(false);
+        var additions = Enumerable.Range(0, 6)
+            .Select(index => Task.Run(
+                () => SendAfterAsync(gate, accountId, HttpMethod.Post, "/api/v1/me/payment-methods", new { token = $"tok_master_100{index}", brand = "Mastercard", lastFour = "5100" }),
+                Cancellation))
+            .ToList();
+
+        gate.Set();
+        var statuses = await Task.WhenAll(additions);
+
+        statuses.Count(status => status == HttpStatusCode.Created).ShouldBe(2);
+        (await accountsApiFactory.ReadPaymentMethodsAsync(accountId)).Count.ShouldBe(5);
+    }
+
+    [Fact]
     public async Task BlockAccount_WhenTwoOperatorsBlockTheSameAccountTogether_ShouldAnswerOneOkAndOneConflict()
     {
         var accountId = Guid.NewGuid();

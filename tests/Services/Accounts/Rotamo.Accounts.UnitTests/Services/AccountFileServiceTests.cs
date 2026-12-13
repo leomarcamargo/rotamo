@@ -49,6 +49,15 @@ public sealed class AccountFileServiceTests
     }
 
     [Fact]
+    public async Task GetUrlAsync_WhenFilesRefusesTheToken_ShouldReturnNullInsteadOfFailing()
+    {
+        var fileId = await StoredFileAsync();
+        _fakeFilesClient.RefusesToken = true;
+
+        (await _accountFileService.GetUrlAsync(fileId, Cancellation)).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task GetUrlsAsync_WhenThereAreNoFiles_ShouldNotCallFiles()
     {
         _fakeFilesClient.IsUnavailable = true;
@@ -59,23 +68,25 @@ public sealed class AccountFileServiceTests
     }
 
     [Fact]
-    public async Task TryDeleteAsync_ShouldDeleteTheFile()
+    public async Task TryDeleteAsync_ShouldDeleteTheFileAndSayItWorked()
     {
         var fileId = await StoredFileAsync();
 
-        await _accountFileService.TryDeleteAsync(fileId, Cancellation);
+        var deleted = await _accountFileService.TryDeleteAsync(fileId, Cancellation);
 
+        deleted.ShouldBeTrue();
         _fakeFilesClient.Files.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task TryDeleteAsync_WhenFilesIsDown_ShouldNotThrow()
+    public async Task TryDeleteAsync_WhenFilesIsDown_ShouldNotThrowAndSayItFailed()
     {
         var fileId = await StoredFileAsync();
         _fakeFilesClient.IsUnavailable = true;
 
-        await _accountFileService.TryDeleteAsync(fileId, Cancellation);
+        var deleted = await _accountFileService.TryDeleteAsync(fileId, Cancellation);
 
+        deleted.ShouldBeFalse();
         _fakeFilesClient.Files.ShouldHaveSingleItem();
     }
 }

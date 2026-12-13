@@ -24,12 +24,12 @@ public interface IAccountFileService
 
     /// <summary>
     /// Deletes a file that no account points at any more. A failure is logged and not thrown: the request has done what
-    /// it was asked, and a file left behind harms nobody.
+    /// it was asked. The caller decides whether a file that stayed behind is queued for a retry.
     /// </summary>
     /// <param name="fileId">The file, or <see langword="null"/> when there is nothing to delete.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>A task that completes when the delete was tried.</returns>
-    Task TryDeleteAsync(
+    /// <returns><see langword="true"/> when Files deleted the file or there was nothing to delete.</returns>
+    Task<bool> TryDeleteAsync(
         Guid? fileId,
         CancellationToken cancellationToken);
 }

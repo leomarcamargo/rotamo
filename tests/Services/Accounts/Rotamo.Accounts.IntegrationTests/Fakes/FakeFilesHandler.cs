@@ -35,6 +35,9 @@ public sealed class FakeFilesHandler : HttpMessageHandler
         if (Store.IsUnavailable)
             return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
 
+        if (Store.RefusesToken)
+            return new HttpResponseMessage(HttpStatusCode.Forbidden);
+
         var segments = request.RequestUri!.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
         try

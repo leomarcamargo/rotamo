@@ -45,28 +45,42 @@ public sealed partial class AccountFileService(
             LogUrlsUnavailable(exception, ids.Count);
             return new Dictionary<Guid, Uri>();
         }
+        catch (HttpRequestException exception)
+        {
+            // Files refused the token of Accounts: a configuration problem that must be fixed, but it must not stop
+            // every person from reading their account, so it is logged as an error and the files are left out.
+            LogUrlsRefused(exception, ids.Count);
+            return new Dictionary<Guid, Uri>();
+        }
     }
 
     /// <inheritdoc />
-    public async Task TryDeleteAsync(
+    public async Task<bool> TryDeleteAsync(
         Guid? fileId,
         CancellationToken cancellationToken)
     {
         if (fileId is null)
-            return;
+            return true;
 
         try
         {
             await filesClient.DeleteAsync(fileId.Value, cancellationToken);
+            return true;
         }
         catch (DependencyUnavailableException exception)
         {
             LogDeleteFailed(exception, fileId.Value);
+            return false;
         }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The Files service could not sign the URLs of {Count} file(s); they are left out of the answer")]
     private partial void LogUrlsUnavailable(
+        Exception exception,
+        int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The Files service refused the request for the URLs of {Count} file(s); check the client, the audience and the scopes of 'rotamo-accounts'")]
+    private partial void LogUrlsRefused(
         Exception exception,
         int count);
 

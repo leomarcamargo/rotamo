@@ -21,6 +21,12 @@ public sealed class FakeFilesClient : IFilesClient
     /// <summary>Gets or sets whether only the confirmation fails.</summary>
     public bool ConfirmFails { get; set; }
 
+    /// <summary>Gets or sets whether only the deletion of one file fails, as when Files fails on a single call.</summary>
+    public bool DeleteFails { get; set; }
+
+    /// <summary>Gets or sets whether the URLs are refused with 403, as when the realm lacks a scope.</summary>
+    public bool RefusesToken { get; set; }
+
     /// <summary>Gets a copy of the files that are stored now.</summary>
     public IReadOnlyList<FakeStoredFile> Files
     {
@@ -93,6 +99,9 @@ public sealed class FakeFilesClient : IFilesClient
     {
         ThrowWhenUnavailable();
 
+        if (DeleteFails)
+            throw new DependencyUnavailableException("Files answered 500 when Accounts deleted a file");
+
         lock (_lock)
             _files.RemoveAll(file => file.Id == fileId);
 
@@ -119,6 +128,9 @@ public sealed class FakeFilesClient : IFilesClient
         CancellationToken cancellationToken)
     {
         ThrowWhenUnavailable();
+
+        if (RefusesToken)
+            throw new HttpRequestException("Files refused the token of Accounts (403)", inner: null, System.Net.HttpStatusCode.Forbidden);
 
         lock (_lock)
         {

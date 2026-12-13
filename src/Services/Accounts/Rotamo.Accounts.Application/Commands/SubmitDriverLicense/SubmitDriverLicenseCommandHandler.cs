@@ -39,6 +39,9 @@ public sealed class SubmitDriverLicenseCommandHandler(
         if (!accountExists)
             throw new EntityNotFoundException(nameof(Account), request.AccountId);
 
+        // A licence that will be refused never sends its scan to Files.
+        Document.EnsureDriverLicenseIsAcceptable(request.Number, request.Category, request.ExpiresOn, timeProvider);
+
         var scanFileId = await UploadScanAsync(request, cancellationToken);
 
         Document document;

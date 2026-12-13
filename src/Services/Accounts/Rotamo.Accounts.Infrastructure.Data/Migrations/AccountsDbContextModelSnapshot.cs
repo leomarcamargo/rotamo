@@ -16,7 +16,7 @@ partial class AccountsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213044340_AddDocumentsAndMovePhotoToFiles";
+    public override string LastMigrationId => "20261213231036_AddFileDeletionQueue";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -182,6 +182,27 @@ partial class AccountsDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("DocumentParameters", "domain");
+            });
+
+        modelBuilder.Entity("Rotamo.Accounts.Domain.Entities.FileDeletion", b =>
+            {
+                b.Property<Guid>("FileId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("FileId");
+
+                b.HasIndex("RequestedAt");
+
+                b.ToTable("FileDeletions", "domain");
             });
 
         modelBuilder.Entity("Rotamo.Accounts.Domain.Entities.PaymentMethod", b =>

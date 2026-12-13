@@ -113,6 +113,33 @@ public sealed class Document : AuditableEntity
         Guid? fileId,
         TimeProvider timeProvider)
     {
+        var (normalizedNumber, normalizedCategory) = EnsureDriverLicenseIsAcceptable(number, category, expiresOn, timeProvider);
+
+        var parameters = new Dictionary<string, string>
+        {
+            [DocumentParameterNames.DriverLicenseCategory] = normalizedCategory,
+            [DocumentParameterNames.DriverLicenseExpirationDate] = expiresOn.ToString(DateFormat, CultureInfo.InvariantCulture),
+        };
+
+        return Create(accountId, DocumentType.DriverLicense, normalizedNumber, fileId, parameters, timeProvider);
+    }
+
+    /// <summary>
+    /// Checks the data of a driver licence without creating the document, so a caller can refuse it before it sends a scan
+    /// anywhere.
+    /// </summary>
+    /// <param name="number">The licence number, 11 digits.</param>
+    /// <param name="category">The licence category.</param>
+    /// <param name="expiresOn">The last day the licence is valid.</param>
+    /// <param name="timeProvider">The clock.</param>
+    /// <returns>The number and the category as they are kept: trimmed, and the category in upper case.</returns>
+    /// <exception cref="BusinessException">The number, the category or the date is not acceptable.</exception>
+    public static (string Number, string Category) EnsureDriverLicenseIsAcceptable(
+        string number,
+        string category,
+        DateOnly expiresOn,
+        TimeProvider timeProvider)
+    {
         ArgumentNullException.ThrowIfNull(number);
         ArgumentNullException.ThrowIfNull(category);
         ArgumentNullException.ThrowIfNull(timeProvider);
@@ -131,13 +158,7 @@ public sealed class Document : AuditableEntity
         if (expiresOn < today)
             throw new BusinessException("The driver licence is expired");
 
-        var parameters = new Dictionary<string, string>
-        {
-            [DocumentParameterNames.DriverLicenseCategory] = normalizedCategory,
-            [DocumentParameterNames.DriverLicenseExpirationDate] = expiresOn.ToString(DateFormat, CultureInfo.InvariantCulture),
-        };
-
-        return Create(accountId, DocumentType.DriverLicense, normalizedNumber, fileId, parameters, timeProvider);
+        return (normalizedNumber, normalizedCategory);
     }
 
     /// <summary>Reads a parameter.</summary>

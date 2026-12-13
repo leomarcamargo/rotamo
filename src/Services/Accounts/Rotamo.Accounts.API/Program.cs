@@ -1,4 +1,5 @@
 using Rotamo.Accounts.API.Endpoints;
+using Rotamo.Accounts.API.Jobs;
 using Rotamo.Accounts.Application.Clients.Files;
 using Rotamo.Accounts.Application.Extensions;
 using Rotamo.Accounts.Infrastructure.Data.Extensions;
@@ -35,6 +36,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddClientCredentials();
 builder.Services.AddHttpClient<IFilesClient, FilesClient>(client => client.BaseAddress = new Uri("http://files"))
     .AddClientCredentialsHandler();
+
+// Retries the deletion of the files that no account points at any more and that Files could not delete at once.
+builder.Services.AddHostedService<FileDeletionJob>();
 
 var app = builder.Build();
 
