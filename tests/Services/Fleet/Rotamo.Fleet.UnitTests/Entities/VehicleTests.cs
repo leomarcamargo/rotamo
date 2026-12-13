@@ -32,10 +32,8 @@ public sealed class VehicleTests
     [InlineData(VehicleCategory.Economy, default(EnergyType))]
     public void Create_WhenTheCategoryOrEnergyTypeIsUndefined_ShouldThrow(
         VehicleCategory category,
-        EnergyType energyType)
-    {
+        EnergyType energyType) =>
         Should.Throw<ArgumentOutOfRangeException>(() => Vehicle.Create("ABC-1234", "Compact", category, energyType));
-    }
 
     [Fact]
     public void Update_ShouldChangeTheRegistrationDataAndKeepTheStatus()

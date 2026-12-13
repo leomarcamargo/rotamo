@@ -18,8 +18,8 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
     private const int DuplicateConstraintKey = 2627;
 
     /// <inheritdoc />
-    public async Task<(IReadOnlyList<Ride> Items, int TotalCount)> ListByRiderAsync(
-        Guid riderId,
+    public async Task<(IReadOnlyList<Ride> Items, int TotalCount)> ListByAccountAsync(
+        Guid accountId,
         RideStatus? status,
         int skip,
         int take,
@@ -27,7 +27,7 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
     {
         var query = ridesDbContext.Rides
             .AsNoTracking()
-            .Where(ride => ride.RiderId == riderId);
+            .Where(ride => ride.AccountId == accountId);
 
         if (status is not null)
             query = query.Where(ride => ride.Status == status);
@@ -46,11 +46,11 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
     /// <inheritdoc />
     public async Task<IReadOnlyList<Ride>> GetByVehicleIdAsync(
         Guid vehicleId,
-        Guid riderId,
+        Guid accountId,
         CancellationToken cancellationToken) =>
         await ridesDbContext.Rides
             .AsNoTracking()
-            .Where(ride => ride.VehicleId == vehicleId && ride.RiderId == riderId)
+            .Where(ride => ride.VehicleId == vehicleId && ride.AccountId == accountId)
             .OrderByDescending(ride => ride.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -66,19 +66,19 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
     /// <inheritdoc />
     public async Task<Ride?> FindByIdAsync(
         Guid id,
-        Guid riderId,
+        Guid accountId,
         CancellationToken cancellationToken) =>
         await ridesDbContext.Rides.FirstOrDefaultAsync(
-            ride => ride.Id == id && ride.RiderId == riderId,
+            ride => ride.Id == id && ride.AccountId == accountId,
             cancellationToken);
 
     /// <inheritdoc />
     public Task<Ride?> GetByIdAsync(
         Guid id,
-        Guid riderId,
+        Guid accountId,
         CancellationToken cancellationToken) =>
         ridesDbContext.Rides.AsNoTracking().FirstOrDefaultAsync(
-            ride => ride.Id == id && ride.RiderId == riderId,
+            ride => ride.Id == id && ride.AccountId == accountId,
             cancellationToken);
 
     /// <inheritdoc />
@@ -120,11 +120,11 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
     }
 
     /// <inheritdoc />
-    public Task<bool> HasActiveRideForRiderAsync(
-        Guid riderId,
+    public Task<bool> HasActiveRideForAccountAsync(
+        Guid accountId,
         CancellationToken cancellationToken) =>
         ridesDbContext.Rides.AnyAsync(
-            ride => ride.RiderId == riderId &&
+            ride => ride.AccountId == accountId &&
                 (ride.Status == RideStatus.Pending || ride.Status == RideStatus.InProgress),
             cancellationToken);
 
@@ -134,8 +134,8 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
         if (exception.InnerException is not SqlException { Number: DuplicateIndexKey or DuplicateConstraintKey } sqlException)
             return null;
 
-        if (sqlException.Message.Contains(RideConfiguration.ActiveRiderIndexName, StringComparison.Ordinal))
-            return "The rider already has a ride in progress";
+        if (sqlException.Message.Contains(RideConfiguration.ActiveAccountIndexName, StringComparison.Ordinal))
+            return "The account already has a ride in progress";
 
         if (sqlException.Message.Contains(RideConfiguration.ActiveVehicleIndexName, StringComparison.Ordinal))
             return "The vehicle already has a ride in progress";

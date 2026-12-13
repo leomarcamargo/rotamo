@@ -6,13 +6,13 @@ paths:
 
 # Concurrency
 
-The rule is "one active ride per vehicle and one per rider". The database holds it; Redis only serializes.
+The rule is "one active ride per vehicle and one per account". The database holds it; Redis only serializes.
 
 ## Layers of protection
 
 1. **Database (the guarantee).** Filtered unique indexes on the active statuses, plus `rowversion`. A violation of
    the index is translated to a `BusinessException` (409). It works with Redis up, down or slow.
-2. **Redis lock (serialization).** `RideStartLock` takes the vehicle lock and then the rider lock, always in that
+2. **Redis lock (serialization).** `RideStartLock` takes the vehicle lock and then the account lock, always in that
    order, so two starts never wait for each other. It reduces contention and failed inserts; it is never the only
    protection (ADR 0012).
 3. **Fleet reservation.** The vehicle is reserved and confirmed synchronously in Fleet with
@@ -21,7 +21,7 @@ The rule is "one active ride per vehicle and one per rider". The database holds 
 ## Rules
 
 - Never replace or relax a database constraint because a lock exists.
-- Lock names come from `RideStartLock.VehicleLockName` and `RiderLockName`. Do not build a name elsewhere.
+- Lock names come from `RideStartLock.VehicleLockName` and `AccountLockName`. Do not build a name elsewhere.
 - Take locks in the fixed order. A new lock extends the order; document it in the type that takes them.
 - A lock is held through a lease that is always disposed, and the release never throws (`ILockReleaseService`).
 - A lock that is not acquired in `AcquireTimeout` is contention: answer 409, do not wait longer.

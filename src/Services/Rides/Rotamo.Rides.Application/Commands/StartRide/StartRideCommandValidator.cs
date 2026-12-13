@@ -9,6 +9,6 @@ public sealed class StartRideCommandValidator : AbstractValidator<StartRideComma
     public StartRideCommandValidator()
     {
         RuleFor(command => command.VehicleId).NotEmpty();
-        RuleFor(command => command.RiderId).NotEmpty();
+        RuleFor(command => command.AccountId).NotEmpty();
     }
 }

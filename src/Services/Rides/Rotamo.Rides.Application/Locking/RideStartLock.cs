@@ -8,8 +8,8 @@ using Rotamo.Rides.Application.Services.Abstractions;
 namespace Rotamo.Rides.Application.Locking;
 
 /// <summary>
-/// Serializes ride starts for one vehicle and one rider. The locks are always taken in the same order (vehicle, then
-/// rider), so two starts can never wait for each other. The locks only serialize: the unique indexes of the database
+/// Serializes ride starts for one vehicle and one account. The locks are always taken in the same order (vehicle, then
+/// account), so two starts can never wait for each other. The locks only serialize: the unique indexes of the database
 /// hold the rule when a lock is missing. When the lock store itself fails (Redis is down), the start goes on without
 /// locks and is logged, so the database alone keeps the rule.
 /// </summary>
@@ -28,14 +28,14 @@ public sealed partial class RideStartLock(
     /// <returns>The lock name.</returns>
     public static string VehicleLockName(Guid vehicleId) => $"rides:lock:vehicle:{vehicleId}";
 
-    /// <summary>Gets the name of the lock that guards a rider.</summary>
-    /// <param name="riderId">The rider identifier.</param>
+    /// <summary>Gets the name of the lock that guards an account.</summary>
+    /// <param name="accountId">The account identifier.</param>
     /// <returns>The lock name.</returns>
-    public static string RiderLockName(Guid riderId) => $"rides:lock:rider:{riderId}";
+    public static string AccountLockName(Guid accountId) => $"rides:lock:account:{accountId}";
 
-    /// <summary>Takes the vehicle lock and then the rider lock, or refuses the start.</summary>
+    /// <summary>Takes the vehicle lock and then the account lock, or refuses the start.</summary>
     /// <param name="vehicleId">The vehicle identifier.</param>
-    /// <param name="riderId">The rider identifier.</param>
+    /// <param name="accountId">The account identifier.</param>
     /// <param name="cancellationToken">The token of the caller.</param>
     /// <returns>
     /// The lease that holds both locks until it is disposed, or one that holds none when the lock store fails.
@@ -43,7 +43,7 @@ public sealed partial class RideStartLock(
     /// <exception cref="BusinessException">Another start holds one of the locks.</exception>
     public async ValueTask<RideStartLease> AcquireAsync(
         Guid vehicleId,
-        Guid riderId,
+        Guid accountId,
         CancellationToken cancellationToken)
     {
         var timeout = rideLockOptions.Value.AcquireTimeout;
@@ -56,23 +56,23 @@ public sealed partial class RideStartLock(
         }
         catch (Exception exception) when (IsLockStoreFailure(exception, cancellationToken))
         {
-            LogRunningWithoutLocks(logger, exception, vehicleId, riderId);
+            LogRunningWithoutLocks(logger, exception, vehicleId, accountId);
             return RideStartLease.WithoutLocks(cancellationToken);
         }
 
         if (vehicleHandle is null)
             throw new BusinessException($"Another ride is being started for vehicle '{vehicleId}'. Try again shortly");
 
-        IDistributedSynchronizationHandle? riderHandle;
+        IDistributedSynchronizationHandle? accountHandle;
         try
         {
-            riderHandle = await distributedLockProvider
-                .TryAcquireLockAsync(RiderLockName(riderId), timeout, cancellationToken);
+            accountHandle = await distributedLockProvider
+                .TryAcquireLockAsync(AccountLockName(accountId), timeout, cancellationToken);
         }
         catch (Exception exception) when (IsLockStoreFailure(exception, cancellationToken))
         {
             await lockReleaseService.TryReleaseAsync(vehicleHandle);
-            LogRunningWithoutLocks(logger, exception, vehicleId, riderId);
+            LogRunningWithoutLocks(logger, exception, vehicleId, accountId);
             return RideStartLease.WithoutLocks(cancellationToken);
         }
         catch
@@ -81,13 +81,13 @@ public sealed partial class RideStartLock(
             throw;
         }
 
-        if (riderHandle is null)
+        if (accountHandle is null)
         {
             await lockReleaseService.TryReleaseAsync(vehicleHandle);
-            throw new BusinessException($"Another ride is being started for rider '{riderId}'. Try again shortly");
+            throw new BusinessException($"Another ride is being started for account '{accountId}'. Try again shortly");
         }
 
-        return new RideStartLease(vehicleHandle, riderHandle, lockReleaseService, cancellationToken);
+        return new RideStartLease(vehicleHandle, accountHandle, lockReleaseService, cancellationToken);
     }
 
     // A cancelled caller is not a failure of the store, and neither is a business refusal.
@@ -99,10 +99,10 @@ public sealed partial class RideStartLock(
 
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "The lock store failed; starting the ride of vehicle {VehicleId} and rider {RiderId} without locks. The database keeps the single active ride rule")]
+        Message = "The lock store failed; starting the ride of vehicle {VehicleId} and account {AccountId} without locks. The database keeps the single active ride rule")]
     private static partial void LogRunningWithoutLocks(
         ILogger logger,
         Exception exception,
         Guid vehicleId,
-        Guid riderId);
+        Guid accountId);
 }

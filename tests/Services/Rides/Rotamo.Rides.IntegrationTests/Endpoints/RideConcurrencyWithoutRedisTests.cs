@@ -14,12 +14,12 @@ public sealed class RideConcurrencyWithoutRedisTests(RidesApiFactory ridesApiFac
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task StartRide_WhenRedisStopsInTheMiddleOfTheTest_ShouldKeepOneActiveRidePerVehicleAndRider()
+    public async Task StartRide_WhenRedisStopsInTheMiddleOfTheTest_ShouldKeepOneActiveRidePerVehicleAndAccount()
     {
-        // With Redis up, one ride starts normally and holds its vehicle and its rider.
+        // With Redis up, one ride starts normally and holds its vehicle and its account.
         var heldVehicleId = ridesApiFactory.FleetHandler.AddVehicle();
-        var heldRiderId = Guid.NewGuid();
-        var before = await RideLoad.StartAllAsync(_httpClient, [(heldVehicleId, heldRiderId)], Cancellation);
+        var heldAccountId = Guid.NewGuid();
+        var before = await RideLoad.StartAllAsync(_httpClient, [(heldVehicleId, heldAccountId)], Cancellation);
         before.ShouldBe([HttpStatusCode.Created]);
 
         await ridesApiFactory.StopRedisAsync();
@@ -33,24 +33,24 @@ public sealed class RideConcurrencyWithoutRedisTests(RidesApiFactory ridesApiFac
         vehicleCodes.Count(code => code == HttpStatusCode.Conflict).ShouldBe(ParallelStarts - 1);
         (await RideLoad.CountActiveAsync(ridesApiFactory, vehicleId, null, Cancellation)).ShouldBe(1);
 
-        // Same rider: the unique index refuses the losers and their vehicles are given back.
-        var riderId = Guid.NewGuid();
+        // Same account: the unique index refuses the losers and their vehicles are given back.
+        var accountId = Guid.NewGuid();
         var vehicleIds = Enumerable.Range(0, ParallelStarts).Select(_ => ridesApiFactory.FleetHandler.AddVehicle()).ToArray();
-        var sameRider = vehicleIds.Select(id => (id, riderId)).ToArray();
-        var riderCodes = await RideLoad.StartAllAsync(_httpClient, sameRider, Cancellation);
+        var sameAccount = vehicleIds.Select(id => (id, accountId)).ToArray();
+        var accountCodes = await RideLoad.StartAllAsync(_httpClient, sameAccount, Cancellation);
 
-        riderCodes.Count(code => code == HttpStatusCode.Created).ShouldBe(1, string.Join(',', riderCodes.Distinct()));
-        riderCodes.Count(code => code == HttpStatusCode.Conflict).ShouldBe(ParallelStarts - 1);
-        (await RideLoad.CountActiveAsync(ridesApiFactory, null, riderId, Cancellation)).ShouldBe(1);
+        accountCodes.Count(code => code == HttpStatusCode.Created).ShouldBe(1, string.Join(',', accountCodes.Distinct()));
+        accountCodes.Count(code => code == HttpStatusCode.Conflict).ShouldBe(ParallelStarts - 1);
+        (await RideLoad.CountActiveAsync(ridesApiFactory, null, accountId, Cancellation)).ShouldBe(1);
         vehicleIds.Count(id => ridesApiFactory.FleetHandler.StatusOf(id) != "Available").ShouldBe(1);
 
-        // The ride that started before the outage still blocks its vehicle and its rider.
+        // The ride that started before the outage still blocks its vehicle and its account.
         var again = await RideLoad.StartAllAsync(
             _httpClient,
-            [(heldVehicleId, Guid.NewGuid()), (ridesApiFactory.FleetHandler.AddVehicle(), heldRiderId)],
+            [(heldVehicleId, Guid.NewGuid()), (ridesApiFactory.FleetHandler.AddVehicle(), heldAccountId)],
             Cancellation);
         again.ShouldAllBe(code => code == HttpStatusCode.Conflict);
         (await RideLoad.CountActiveAsync(ridesApiFactory, heldVehicleId, null, Cancellation)).ShouldBe(1);
-        (await RideLoad.CountActiveAsync(ridesApiFactory, null, heldRiderId, Cancellation)).ShouldBe(1);
+        (await RideLoad.CountActiveAsync(ridesApiFactory, null, heldAccountId, Cancellation)).ShouldBe(1);
     }
 }

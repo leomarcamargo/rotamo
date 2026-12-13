@@ -10,7 +10,7 @@ public sealed class GetMyRidesQueryValidator : AbstractValidator<GetMyRidesQuery
     /// <summary>Declares the rules.</summary>
     public GetMyRidesQueryValidator()
     {
-        RuleFor(query => query.RiderId).NotEmpty();
+        RuleFor(query => query.AccountId).NotEmpty();
         RuleFor(query => query.Status).IsInEnum();
 
         // The upper limit keeps the number of skipped rows within an int.

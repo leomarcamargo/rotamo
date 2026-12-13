@@ -9,6 +9,6 @@ public sealed class CancelRideCommandValidator : AbstractValidator<CancelRideCom
     public CancelRideCommandValidator()
     {
         RuleFor(command => command.Id).NotEmpty();
-        RuleFor(command => command.RiderId).NotEmpty();
+        RuleFor(command => command.AccountId).NotEmpty();
     }
 }

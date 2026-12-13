@@ -17,10 +17,8 @@ public sealed class ReservationTests
     [InlineData(ReservationStatus.Expired, false)]
     public void Holds_ShouldDependOnTheStatus(
         ReservationStatus status,
-        bool holds)
-    {
+        bool holds) =>
         ReservationIn(status).Holds(_timeProvider).ShouldBe(holds);
-    }
 
     [Theory]
     [InlineData(ReservationStatus.Active, false)]

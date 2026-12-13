@@ -27,8 +27,5 @@ public sealed class ClaimsPrincipalExtensionsTests
     }
 
     [Fact]
-    public void GetSubjectId_WhenThereIsNoSubject_ShouldReturnEmpty()
-    {
-        new ClaimsPrincipal(new ClaimsIdentity()).GetSubjectId().ShouldBe(Guid.Empty);
-    }
+    public void GetSubjectId_WhenThereIsNoSubject_ShouldReturnEmpty() => new ClaimsPrincipal(new ClaimsIdentity()).GetSubjectId().ShouldBe(Guid.Empty);
 }

@@ -42,31 +42,31 @@ public sealed class FakeRideRepository : IRideRepository
         CancellationToken cancellationToken) =>
         Task.FromResult(false);
 
-    public Task<bool> HasActiveRideForRiderAsync(
-        Guid riderId,
+    public Task<bool> HasActiveRideForAccountAsync(
+        Guid accountId,
         CancellationToken cancellationToken) =>
         Task.FromResult(false);
 
     public Task<Ride?> FindByIdAsync(
         Guid id,
-        Guid riderId,
+        Guid accountId,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<Ride?> GetByIdAsync(
         Guid id,
-        Guid riderId,
+        Guid accountId,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<IReadOnlyList<Ride>> GetByVehicleIdAsync(
         Guid vehicleId,
-        Guid riderId,
+        Guid accountId,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-    public Task<(IReadOnlyList<Ride> Items, int TotalCount)> ListByRiderAsync(
-        Guid riderId,
+    public Task<(IReadOnlyList<Ride> Items, int TotalCount)> ListByAccountAsync(
+        Guid accountId,
         RideStatus? status,
         int skip,
         int take,

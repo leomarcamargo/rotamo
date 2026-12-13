@@ -11,7 +11,7 @@ using Rotamo.Rides.Domain.Entities;
 namespace Rotamo.Rides.Application.Commands.StartRide;
 
 /// <summary>
-/// Handles <see cref="StartRideCommand"/>. Locks on the vehicle and on the rider serialize concurrent starts, and the
+/// Handles <see cref="StartRideCommand"/>. Locks on the vehicle and on the account serialize concurrent starts, and the
 /// operation stops if either lock is lost. The vehicle is reserved and confirmed in Fleet before the ride is stored;
 /// if anything fails after the reservation, it is released.
 /// </summary>
@@ -39,7 +39,7 @@ public sealed class StartRideCommandHandler(
 
         // A contended lock is refused after a short wait, before Fleet or the database are touched.
         await using var rideStartLease = await rideStartLock
-            .AcquireAsync(request.VehicleId, request.RiderId, cancellationToken);
+            .AcquireAsync(request.VehicleId, request.AccountId, cancellationToken);
 
         try
         {
@@ -62,17 +62,17 @@ public sealed class StartRideCommandHandler(
     {
         var vehicleId = request.VehicleId;
 
-        // A fast answer for the rider, before the call to Fleet. The unique index is the final guarantee.
-        var riderHasActiveRide = await rideRepository.HasActiveRideForRiderAsync(request.RiderId, leaseToken);
-        if (riderHasActiveRide)
-            throw new BusinessException($"Rider '{request.RiderId}' already has a ride in progress");
+        // A fast answer for the account, before the call to Fleet. The unique index is the final guarantee.
+        var accountHasActiveRide = await rideRepository.HasActiveRideForAccountAsync(request.AccountId, leaseToken);
+        if (accountHasActiveRide)
+            throw new BusinessException($"Account '{request.AccountId}' already has a ride in progress");
 
         // A fast answer for the vehicle. The unique index of the database is the final guarantee.
         var vehicleHasActiveRide = await rideRepository.HasActiveRideAsync(vehicleId, leaseToken);
         if (vehicleHasActiveRide)
             throw new BusinessException($"Vehicle '{vehicleId}' already has a ride in progress");
 
-        var ride = Ride.Request(vehicleId, request.RiderId);
+        var ride = Ride.Request(vehicleId, request.AccountId);
 
         try
         {

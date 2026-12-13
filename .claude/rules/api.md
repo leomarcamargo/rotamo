@@ -20,7 +20,7 @@ The API project only translates HTTP into a use case and back. A reference imple
 - Declare the errors the route can answer: `.ProducesValidationProblem()` and
   `.ProducesProblem(StatusCodes.Status404NotFound)` or `409`.
 - Every handler method takes a `CancellationToken` and passes it on.
-- A request body is a record in `Requests/`, named `<UseCase>Request`. Values that are not in the body (the rider)
+- A request body is a record in `Requests/`, named `<UseCase>Request`. Values that are not in the body (the account)
   are mapped to the command here. The command is not the request.
 
 ## Identity
@@ -29,9 +29,9 @@ The API project only translates HTTP into a use case and back. A reference imple
   (`Rotamo.Infrastructure.CrossCutting.Security`) validates the token: issuer, the audience of the API and the
   signature. User routes use the `rider` or `operator` policy; service-to-service routes use the policy of their scope
   (`options.AddScopePolicy(Scopes.<Scope>, ClientIds.<Client>)` in `Program.cs`). Declare 401 and 403 on the group.
-- The caller is the `ClaimsPrincipal` of the handler method. The rider is `user.GetSubjectId()` (the `sub` claim,
-  `Guid.Empty` when it is not a Guid, which the validator refuses with a 400). Do not read claims inside handlers: the rider is a field of the command.
-- A resource is always read and changed together with its owner. Another rider's resource answers 404.
+- The caller is the `ClaimsPrincipal` of the handler method. The account is `user.GetSubjectId()` (the `sub` claim,
+  `Guid.Empty` when it is not a Guid, which the validator refuses with a 400). Do not read claims inside handlers: the account is a field of the command.
+- A resource is always read and changed together with its owner. Another account's resource answers 404.
 
 ## Errors
 

@@ -9,6 +9,6 @@ public sealed class GetRideByIdQueryValidator : AbstractValidator<GetRideByIdQue
     public GetRideByIdQueryValidator()
     {
         RuleFor(query => query.Id).NotEmpty();
-        RuleFor(query => query.RiderId).NotEmpty();
+        RuleFor(query => query.AccountId).NotEmpty();
     }
 }

@@ -11,10 +11,10 @@ internal sealed class RideConfiguration : EntityConfiguration<Ride>
     /// <summary>The name of the index that allows one active ride per vehicle.</summary>
     public const string ActiveVehicleIndexName = "IX_Rides_VehicleId_Active";
 
-    /// <summary>The name of the index that allows one active ride per rider.</summary>
-    public const string ActiveRiderIndexName = "IX_Rides_RiderId_Active";
+    /// <summary>The name of the index that allows one active ride per account.</summary>
+    public const string ActiveAccountIndexName = "IX_Rides_AccountId_Active";
 
-    // The rides that hold their vehicle and their rider. The database is the final guarantee of the rule.
+    // The rides that hold their vehicle and their account. The database is the final guarantee of the rule.
     private const string ActiveFilter = "[Status] IN ('Pending', 'InProgress')";
 
     /// <inheritdoc />
@@ -24,7 +24,7 @@ internal sealed class RideConfiguration : EntityConfiguration<Ride>
         builder.HasKey(ride => ride.Id);
         builder.Property(ride => ride.Id).ValueGeneratedNever();
         builder.Property(ride => ride.VehicleId).IsRequired();
-        builder.Property(ride => ride.RiderId).IsRequired();
+        builder.Property(ride => ride.AccountId).IsRequired();
         builder.Property(ride => ride.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
         builder.Property(ride => ride.StartedAt);
         builder.Property(ride => ride.FinishedAt);
@@ -35,7 +35,7 @@ internal sealed class RideConfiguration : EntityConfiguration<Ride>
         builder.HasIndex(ride => ride.VehicleId, ActiveVehicleIndexName)
             .IsUnique()
             .HasFilter(ActiveFilter);
-        builder.HasIndex(ride => ride.RiderId, ActiveRiderIndexName)
+        builder.HasIndex(ride => ride.AccountId, ActiveAccountIndexName)
             .IsUnique()
             .HasFilter(ActiveFilter);
         builder.HasIndex(ride => ride.VehicleId);

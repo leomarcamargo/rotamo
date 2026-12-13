@@ -6,8 +6,8 @@ Accepted
 
 ## Context
 
-The central rule of Rotamo is one active ride per vehicle and one per rider. Two requests that start a ride for the
-same vehicle or the same rider at the same time must never both succeed, and the rule must hold even when a cache or a
+The central rule of Rotamo is one active ride per vehicle and one per account. Two requests that start a ride for the
+same vehicle or the same account at the same time must never both succeed, and the rule must hold even when a cache or a
 lock service is unavailable.
 
 A distributed lock alone cannot give that guarantee. A lock can expire while its holder is paused, the holder can lose
@@ -29,9 +29,9 @@ The alternatives considered were:
 
 We will make the database the guarantee and use a Redis lock only to serialize starts.
 
-- Filtered unique indexes in `rides-db` on the vehicle and on the rider, over the active statuses, reject a second
+- Filtered unique indexes in `rides-db` on the vehicle and on the account, over the active statuses, reject a second
   active ride whatever the lock does.
-- A start takes `rides:lock:vehicle:{id}` and then `rides:lock:rider:{id}` with DistributedLock.Redis. The order is
+- A start takes `rides:lock:vehicle:{id}` and then `rides:lock:account:{id}` with DistributedLock.Redis. The order is
   always the same, so two starts can never wait for each other.
 - Each lock is acquired with `TryAcquireLockAsync` and a short, configurable timeout. When a lock is not obtained the
   start is refused with a 409 ProblemDetails that explains the contention, before Fleet or the database are called. If
@@ -41,7 +41,7 @@ We will make the database the guarantee and use a Redis lock only to serialize s
 
 ## Consequences
 
-Concurrent starts for the same vehicle or rider are refused early and cheaply, and the database still holds the rule if
+Concurrent starts for the same vehicle or account are refused early and cheaply, and the database still holds the rule if
 the lock is lost, expires or is missing.
 
 The lock gives no safety by itself, so no rule may be moved from the database to the lock. Each start does two lock

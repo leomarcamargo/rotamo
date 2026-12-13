@@ -163,7 +163,7 @@ public sealed class Vehicle : AuditableEntity, IVersioned
         Status = VehicleStatus.Maintenance;
     }
 
-    /// <summary>Stops offering an available vehicle to riders.</summary>
+    /// <summary>Stops offering an available vehicle to users.</summary>
     /// <exception cref="BusinessException">The vehicle is not available.</exception>
     public void MarkUnavailable()
     {

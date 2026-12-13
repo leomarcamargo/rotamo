@@ -25,7 +25,7 @@ Replace `Rides` and `Ride` with the service and the subject. Read `.claude/rules
 Everything lives in `Rotamo.<Service>.Application/Commands/<UseCase>/` or `Queries/<UseCase>/`, one type per file:
 
 1. `<UseCase>Command.cs` or `<UseCase>Query.cs`: a `sealed record` that implements `IRequest<TResponse>`, with every
-   input as a parameter, one per line, including the owner (`RiderId` in Rides) when the resource has one. Fleet vehicles
+   input as a parameter, one per line, including the owner (`AccountId` in Rides) when the resource has one. Fleet vehicles
    have no owner. Document each parameter.
 2. `<UseCase>CommandValidator.cs` (`<UseCase>QueryValidator.cs` for a query): an `AbstractValidator<T>` with one
    `RuleFor` per input (`NotEmpty()` for ids, limits for numbers and strings). `ValidationBehavior` runs it before the handler; do not validate again inside.
@@ -39,7 +39,7 @@ Everything lives in `Rotamo.<Service>.Application/Commands/<UseCase>/` or `Queri
    - A query handler uses the read-only repository method (`GetByIdAsync`, no tracking), never `FindByIdAsync`.
 4. A new DTO goes in `Dtos/` and its mapping in `Mappings/` (manual, no AutoMapper). A new repository method goes in
    the Domain contract (`IRideRepository`) and in the Infrastructure.Data repository.
-5. A flow that races (one active ride per vehicle and rider) also follows `.claude/rules/concurrency.md`.
+5. A flow that races (one active ride per vehicle and account) also follows `.claude/rules/concurrency.md`.
 
 Mediator and the validators are discovered by `Add<Service>Application`; no registration is needed for a handler that
 sits in the Application assembly.

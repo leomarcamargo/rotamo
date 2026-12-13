@@ -225,7 +225,7 @@ DROP DATABASE [fleet-db];
 ```
 
 The same goes for a `rides-db` that already holds rides, after `RideStateMachineAndActiveIndexes`: the old numeric status
-cannot be read as the new text values and the existing rides have no rider. Drop it the same way with
+cannot be read as the new text values and the existing rides have no account. Drop it the same way with
 `DROP DATABASE [rides-db];`.
 
 The next start creates the database again, empty. Rides still in progress in `rides-db` point to the removed vehicles;

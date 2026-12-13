@@ -18,22 +18,13 @@ public sealed class ResourceOwnerAuthorizationHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenAnotherUserOwnsTheResource_ShouldFail()
-    {
-        (await HandleAsync(Guid.NewGuid(), Guid.NewGuid().ToString())).ShouldBeFalse();
-    }
+    public async Task Handle_WhenAnotherUserOwnsTheResource_ShouldFail() => (await HandleAsync(Guid.NewGuid(), Guid.NewGuid().ToString())).ShouldBeFalse();
 
     [Fact]
-    public async Task Handle_WhenTheUserIsAnAdministrator_ShouldSucceed()
-    {
-        (await HandleAsync(Guid.NewGuid(), Guid.NewGuid().ToString(), Roles.Admin)).ShouldBeTrue();
-    }
+    public async Task Handle_WhenTheUserIsAnAdministrator_ShouldSucceed() => (await HandleAsync(Guid.NewGuid(), Guid.NewGuid().ToString(), Roles.Admin)).ShouldBeTrue();
 
     [Fact]
-    public async Task Handle_WhenTheSubjectIsNotAGuidAndTheOwnerIsEmpty_ShouldFail()
-    {
-        (await HandleAsync(Guid.Empty, "not-a-guid")).ShouldBeFalse();
-    }
+    public async Task Handle_WhenTheSubjectIsNotAGuidAndTheOwnerIsEmpty_ShouldFail() => (await HandleAsync(Guid.Empty, "not-a-guid")).ShouldBeFalse();
 
     private static async Task<bool> HandleAsync(
         Guid ownerId,

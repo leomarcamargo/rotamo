@@ -1,7 +1,7 @@
 @host = http://localhost:5103
 @rideId = 00000000-0000-0000-0000-000000000000
 @vehicleId = 00000000-0000-0000-0000-000000000000
-# Access token of a rider: the audience must be rotamo-rides-api, the role rider, and "sub" is the rider id. Riders
+# Access token of an account: the audience must be rotamo-rides-api, the role rider, and "sub" is the account id. Accounts
 # sign in through the gateway (Scalar) or the back office; Rides cannot be called without that token.
 @token = paste-the-access-token-here
 
