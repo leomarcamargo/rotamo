@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\..\..\src\Services\Files\Rotamo.Files.API\Rotamo.Files.API.csproj" />
     <ProjectReference Include="..\Rotamo.Files.TestSupport\Rotamo.Files.TestSupport.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Security.TestSupport\Rotamo.Security.TestSupport.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Testing.Containers\Rotamo.Testing.Containers.csproj" />
   </ItemGroup>
 
   <ItemGroup>

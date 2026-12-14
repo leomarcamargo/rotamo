@@ -9,6 +9,7 @@ using Rotamo.Accounts.Infrastructure.Data.Contexts;
 using Rotamo.Accounts.IntegrationTests.Fakes;
 using Rotamo.Infrastructure.CrossCutting.Security.Abstractions;
 using Rotamo.Security.TestSupport.Extensions;
+using Rotamo.Testing.Containers;
 using Testcontainers.MsSql;
 
 namespace Rotamo.Accounts.IntegrationTests.Fixtures;
@@ -16,7 +17,7 @@ namespace Rotamo.Accounts.IntegrationTests.Fixtures;
 /// <summary>Hosts the Accounts API against a SQL Server container, with the Files service faked. Requires Docker.</summary>
 public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
+    private MsSqlContainer _sqlContainer = null!;
 
     /// <summary>Stands in for the Files service behind the real client of Accounts.</summary>
     public FakeFilesHandler FilesHandler { get; } = new();
@@ -26,7 +27,7 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     public async ValueTask InitializeAsync()
     {
-        await _sqlContainer.StartAsync();
+        _sqlContainer = await SqlServerContainers.StartAsync();
 
         // The API never migrates (Rotamo.Setup does), so the test applies the migrations itself.
         await using var scope = Services.CreateAsyncScope();
@@ -36,7 +37,8 @@ public sealed class AccountsApiFactory : WebApplicationFactory<Program>, IAsyncL
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        await _sqlContainer.DisposeAsync();
+        if (_sqlContainer is not null)
+            await _sqlContainer.DisposeAsync();
     }
 
     /// <summary>Reads an account straight from the database.</summary>

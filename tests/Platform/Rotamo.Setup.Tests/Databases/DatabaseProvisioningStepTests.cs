@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Rotamo.Setup.Catalogs;
 using Rotamo.Setup.Databases;
 using Rotamo.Setup.Options;
+using Rotamo.Testing.Containers;
 using Shouldly;
 using Testcontainers.MsSql;
 
@@ -12,11 +13,15 @@ namespace Rotamo.Setup.Tests.Databases;
 /// <summary>Runs the step against a real SQL Server container. Requires Docker.</summary>
 public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
 {
-    private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
+    private MsSqlContainer _sqlContainer = null!;
 
-    public async ValueTask InitializeAsync() => await _sqlContainer.StartAsync();
+    public async ValueTask InitializeAsync() => _sqlContainer = await SqlServerContainers.StartAsync();
 
-    public async ValueTask DisposeAsync() => await _sqlContainer.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        if (_sqlContainer is not null)
+            await _sqlContainer.DisposeAsync();
+    }
 
     [Fact]
     public async Task RunAsync_ShouldCreateADatabaseAndARestrictedLoginPerService()

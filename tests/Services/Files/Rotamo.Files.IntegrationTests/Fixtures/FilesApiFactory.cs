@@ -10,6 +10,7 @@ using Rotamo.Files.Infrastructure.Data.Contexts;
 using Rotamo.Infrastructure.Core.Storages;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 using Rotamo.Security.TestSupport.Extensions;
+using Rotamo.Testing.Containers;
 using Testcontainers.MsSql;
 
 namespace Rotamo.Files.IntegrationTests.Fixtures;
@@ -21,7 +22,7 @@ public sealed class FilesApiFactory : WebApplicationFactory<Program>, IAsyncLife
     private const string AzuriteAccountKey = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
     private const int AzuriteBlobPort = 10000;
 
-    private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
+    private MsSqlContainer _sqlContainer = null!;
 
     private readonly IContainer _azuriteContainer = new ContainerBuilder("mcr.microsoft.com/azure-storage/azurite:3.37.0")
         .WithCommand("azurite-blob", "--blobHost", "0.0.0.0", "--skipApiVersionCheck", "--disableProductStyleUrl")
@@ -31,7 +32,20 @@ public sealed class FilesApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(_sqlContainer.StartAsync(), _azuriteContainer.StartAsync());
+        // Both start together. SQL Server is started again if it exits during its start, and its container is kept even
+        // when Azurite fails, so DisposeAsync removes it.
+        var azuriteStart = _azuriteContainer.StartAsync();
+        var sqlStart = SqlServerContainers.StartAsync();
+
+        try
+        {
+            await Task.WhenAll(azuriteStart, sqlStart);
+        }
+        finally
+        {
+            if (sqlStart.IsCompletedSuccessfully)
+                _sqlContainer = sqlStart.Result;
+        }
 
         // The API never migrates (Rotamo.Setup does), so the test applies the migrations itself.
         await using var scope = Services.CreateAsyncScope();
@@ -41,7 +55,9 @@ public sealed class FilesApiFactory : WebApplicationFactory<Program>, IAsyncLife
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        await _sqlContainer.DisposeAsync();
+        if (_sqlContainer is not null)
+            await _sqlContainer.DisposeAsync();
+
         await _azuriteContainer.DisposeAsync();
     }
 

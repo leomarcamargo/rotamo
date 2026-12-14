@@ -8,6 +8,7 @@ using Rotamo.Infrastructure.CrossCutting.Security.Abstractions;
 using Rotamo.Rides.Infrastructure.Data.Contexts;
 using Rotamo.Rides.IntegrationTests.Fakes;
 using Rotamo.Security.TestSupport.Extensions;
+using Rotamo.Testing.Containers;
 using Testcontainers.MsSql;
 using Testcontainers.Redis;
 
@@ -16,7 +17,7 @@ namespace Rotamo.Rides.IntegrationTests.Fixtures;
 /// <summary>Hosts the Rides API against SQL Server and Redis containers, with a fake Fleet and a fake Accounts. Requires Docker.</summary>
 public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
+    private MsSqlContainer _sqlContainer = null!;
     private readonly RedisContainer _redisContainer = new RedisBuilder("redis:8.12.2").Build();
 
     public FakeFleetHandler FleetHandler { get; } = new();
@@ -28,7 +29,20 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(_sqlContainer.StartAsync(), _redisContainer.StartAsync());
+        // Both start together. SQL Server is started again if it exits during its start, and its container is kept even
+        // when Redis fails, so DisposeAsync removes it.
+        var redisStart = _redisContainer.StartAsync();
+        var sqlStart = SqlServerContainers.StartAsync();
+
+        try
+        {
+            await Task.WhenAll(redisStart, sqlStart);
+        }
+        finally
+        {
+            if (sqlStart.IsCompletedSuccessfully)
+                _sqlContainer = sqlStart.Result;
+        }
 
         // The API never migrates (Rotamo.Setup does), so the test applies the migrations itself.
         await using var scope = Services.CreateAsyncScope();
@@ -42,7 +56,9 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        await _sqlContainer.DisposeAsync();
+        if (_sqlContainer is not null)
+            await _sqlContainer.DisposeAsync();
+
         await _redisContainer.DisposeAsync();
     }
 

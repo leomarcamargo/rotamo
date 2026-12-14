@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Rotamo.Setup.Abstractions;
 using Rotamo.Setup.Extensions;
 using Shouldly;
+using Rotamo.Testing.Containers;
 using Testcontainers.MsSql;
 
 namespace Rotamo.Setup.Tests.Migrations;
@@ -11,11 +12,15 @@ namespace Rotamo.Setup.Tests.Migrations;
 /// <summary>Runs the registered service migrations against a real SQL Server container. Requires Docker.</summary>
 public sealed class ServiceMigrationTests : IAsyncLifetime
 {
-    private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
+    private MsSqlContainer _sqlContainer = null!;
 
-    public async ValueTask InitializeAsync() => await _sqlContainer.StartAsync();
+    public async ValueTask InitializeAsync() => _sqlContainer = await SqlServerContainers.StartAsync();
 
-    public async ValueTask DisposeAsync() => await _sqlContainer.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        if (_sqlContainer is not null)
+            await _sqlContainer.DisposeAsync();
+    }
 
     [Fact]
     public async Task MigrateAsync_ShouldCreateTheTablesOfEachServiceInItsOwnDatabase()
