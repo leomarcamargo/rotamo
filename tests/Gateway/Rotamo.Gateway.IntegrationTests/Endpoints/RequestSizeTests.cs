@@ -53,7 +53,7 @@ public sealed class RequestSizeTests(GatewayFactory gatewayFactory)
         {
             Content = new ByteArrayContent(new byte[size]),
         };
-        request.Headers.Authorization = new("Bearer", TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.AccountsApi, Roles.Rider));
+        request.Headers.Authorization = new("Bearer", TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.AccountsApi, Roles.Account));
 
         return await gatewayFactory.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
     }

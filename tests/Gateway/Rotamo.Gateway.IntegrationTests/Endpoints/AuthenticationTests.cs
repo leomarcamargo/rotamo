@@ -45,7 +45,7 @@ public sealed class AuthenticationTests(GatewayFactory gatewayFactory)
     {
         gatewayFactory.Backend.Clear();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/rides");
-        request.Headers.Authorization = new("Bearer", TestTokenIssuer.ForUser(Guid.CreateVersion7(), audience, Roles.Rider));
+        request.Headers.Authorization = new("Bearer", TestTokenIssuer.ForUser(Guid.CreateVersion7(), audience, Roles.Account));
 
         using var response = await gatewayFactory.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
 
@@ -61,7 +61,7 @@ public sealed class AuthenticationTests(GatewayFactory gatewayFactory)
     {
         gatewayFactory.Backend.Clear();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/rides");
-        request.Headers.Authorization = new("Bearer", TestTokenIssuer.ForUser(Guid.CreateVersion7(), audience, Roles.Rider));
+        request.Headers.Authorization = new("Bearer", TestTokenIssuer.ForUser(Guid.CreateVersion7(), audience, Roles.Account));
 
         using var response = await gatewayFactory.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
 

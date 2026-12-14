@@ -27,7 +27,7 @@ The API project only translates HTTP into a use case and back. A reference imple
 
 - The group requires authorization (`.RequireAuthorization(...)`), and the shared security library
   (`Rotamo.Infrastructure.CrossCutting.Security`) validates the token: issuer, the audience of the API and the
-  signature. User routes use the `rider` or `operator` policy; service-to-service routes use the policy of their scope
+  signature. User routes use the `account` or `operator` policy; service-to-service routes use the policy of their scope
   (`options.AddScopePolicy(Scopes.<Scope>, ClientIds.<Client>)` in `Program.cs`). Declare 401 and 403 on the group.
 - The caller is the `ClaimsPrincipal` of the handler method. The account is `user.GetSubjectId()` (the `sub` claim,
   `Guid.Empty` when it is not a Guid, which the validator refuses with a 400). Do not read claims inside handlers: the account is a field of the command.

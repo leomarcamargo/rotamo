@@ -15,8 +15,8 @@ public sealed class RateLimitTests(GatewayFactory gatewayFactory)
         using var limited = gatewayFactory.WithWebHostBuilder(builder =>
             builder.UseSetting("Gateway:RateLimiting:UserPermitLimit", "2"));
         var client = limited.CreateClient();
-        var busy = TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Rider);
-        var other = TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Rider);
+        var busy = TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Account);
+        var other = TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Account);
 
         var statuses = new List<HttpStatusCode>();
         HttpResponseMessage? refused = null;

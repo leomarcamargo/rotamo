@@ -32,7 +32,7 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
     public async Task GetMe_WhenTheTokenIsForAnotherApi_ShouldReturnUnauthorized()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me");
-        request.WithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.RidesApi, Roles.Rider));
+        request.WithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.RidesApi, Roles.Account));
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
@@ -40,7 +40,7 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
     }
 
     [Fact]
-    public async Task GetMe_WhenTheUserIsAnOperatorWithoutTheRiderRole_ShouldReturnForbidden()
+    public async Task GetMe_WhenTheUserIsAnOperatorWithoutTheAccountRole_ShouldReturnForbidden()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me").WithOperator();
 
@@ -102,7 +102,7 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
         await PutAsync(accountId, "/api/v1/me", new { name = "Ana Maria", phoneNumber = (string?)null });
         var newEmail = $"{accountId:N}.new@demo.rotamo.local";
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me");
-        request.WithToken(TestTokenIssuer.ForProfile(accountId, Audiences.AccountsApi, "Ana Souza", newEmail, Roles.Rider));
+        request.WithToken(TestTokenIssuer.ForProfile(accountId, Audiences.AccountsApi, "Ana Souza", newEmail, Roles.Account));
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
@@ -117,7 +117,7 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
     {
         var accountId = Guid.NewGuid();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me");
-        request.WithToken(TestTokenIssuer.ForProfile(accountId, Audiences.AccountsApi, string.Empty, HttpRequestMessageExtensions.EmailOf(accountId), Roles.Rider));
+        request.WithToken(TestTokenIssuer.ForProfile(accountId, Audiences.AccountsApi, string.Empty, HttpRequestMessageExtensions.EmailOf(accountId), Roles.Account));
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
@@ -129,7 +129,7 @@ public sealed class MeEndpointTests(AccountsApiFactory accountsApiFactory)
     public async Task GetMe_WhenTheTokenHasNoEmail_ShouldReturnBadRequestWithTheField()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/me");
-        request.WithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.AccountsApi, Roles.Rider));
+        request.WithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.AccountsApi, Roles.Account));
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 

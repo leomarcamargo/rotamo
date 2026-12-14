@@ -27,7 +27,7 @@ internal static class RideEndpoints
     public static IEndpointRouteBuilder MapRideEndpoints(this IEndpointRouteBuilder app)
     {
         var rides = app.MapGroup("/api/v1/rides")
-            .RequireAuthorization(SecurityPolicies.Rider)
+            .RequireAuthorization(SecurityPolicies.Account)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 

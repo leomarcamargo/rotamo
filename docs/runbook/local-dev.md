@@ -254,7 +254,7 @@ Admin console: <http://localhost:18080> (user and password from the parameters a
 
 | User | Password | Role |
 |---|---|---|
-| `rider@demo` | `Rider#Dev1` | `rider` |
+| `account@demo` | `Account#Dev1` | `account` |
 | `operator@demo` | `Operator#Dev1` | `fleet-operator` |
 
 Service clients use the client credentials flow. Their secret is the `keycloak-client-<name>-secret` parameter, which

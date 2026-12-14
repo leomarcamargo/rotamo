@@ -22,7 +22,7 @@ keeps everything else.
 
 ## Endpoints
 
-The account of the caller, for a user with the role `rider` (audience `rotamo-accounts-api`):
+The account of the caller, for a user with the role `account` (audience `rotamo-accounts-api`):
 
 | Method | Route | Errors |
 |---|---|---|

@@ -56,7 +56,7 @@ public sealed class CorrelationIdTests(GatewayFactory gatewayFactory)
     private async Task<HttpResponseMessage> SendAsync(string? correlationId)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/rides");
-        request.Headers.Authorization = new("Bearer", TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Rider));
+        request.Headers.Authorization = new("Bearer", TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Account));
 
         if (correlationId is not null)
             request.Headers.TryAddWithoutValidation(Header, correlationId);

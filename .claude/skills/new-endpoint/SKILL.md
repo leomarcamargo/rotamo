@@ -60,7 +60,7 @@ In `Rotamo.<Service>.API`:
 
 3. Add the handler method: `TypedResults`, `IMediator`, `CancellationToken`, the owner from `user.GetSubjectId()`
    (a `ClaimsPrincipal user` parameter) when the resource has one, and nothing else. Creation returns `Created<T>` with the `Location` of the new resource.
-4. Authorization policy: `.RequireAuthorization(SecurityPolicies.Rider)` (or `Operator`) on the group for user
+4. Authorization policy: `.RequireAuthorization(SecurityPolicies.Account)` (or `Operator`) on the group for user
    routes; `.RequireAuthorization(Scopes.<Scope>)` for a route that another service calls, with the scope registered
    in `Program.cs` by `AddScopePolicy` (and its allowed client, when only one service may call it). Add tests for 401
    (no token), 403 (wrong role, scope or client) and a token for another API (401). The test factory trusts the tokens of

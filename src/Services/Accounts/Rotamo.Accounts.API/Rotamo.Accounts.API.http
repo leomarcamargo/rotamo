@@ -3,11 +3,11 @@
 
 @keycloak = http://localhost:18080
 
-# The routes of /me need the token of a user with the role rider (the audience must be rotamo-accounts-api; sign in with
-# rider@demo through the gateway or Scalar). The /accounts routes need a user with the role fleet-operator or admin.
+# The routes of /me need the token of a user with the role account (the audience must be rotamo-accounts-api; sign in with
+# account@demo through the gateway or Scalar). The /accounts routes need a user with the role fleet-operator or admin.
 # The service routes need the token of the client that owns the scope, which the requests below issue with the
 # development secrets.
-@riderToken = paste-the-access-token-here
+@accountToken = paste-the-access-token-here
 @operatorToken = paste-the-access-token-here
 @ridesToken = {{ridesToken.response.body.$.access_token}}
 @paymentsToken = {{paymentsToken.response.body.$.access_token}}
@@ -36,12 +36,12 @@ grant_type=client_credentials&client_id=rotamo-notifications&client_secret=rotam
 
 ### Get my account (created from the token on the first call)
 GET {{host}}/api/v1/me
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 Accept: application/json
 
 ### Change my profile
 PUT {{host}}/api/v1/me
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 Content-Type: application/json
 
 {
@@ -51,7 +51,7 @@ Content-Type: application/json
 
 ### Submit my driver licence, or its renewal (simulated check; the scan is optional: JPEG, PNG, WebP or PDF, up to 5 MB)
 PUT {{host}}/api/v1/me/documents/driver-license
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 Content-Type: multipart/form-data; boundary=license-boundary
 
 --license-boundary
@@ -76,12 +76,12 @@ Content-Type: application/pdf
 
 ### List my documents (the current ones and the history)
 GET {{host}}/api/v1/me/documents
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 Accept: application/json
 
 ### Add a payment method (the token is fictitious; the first one is the default)
 POST {{host}}/api/v1/me/payment-methods
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 Content-Type: application/json
 
 {
@@ -92,22 +92,22 @@ Content-Type: application/json
 
 ### List my payment methods
 GET {{host}}/api/v1/me/payment-methods
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 Accept: application/json
 
 ### Make a payment method the default
 @paymentMethodId = 00000000-0000-0000-0000-000000000000
 PUT {{host}}/api/v1/me/payment-methods/{{paymentMethodId}}/default
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 
 ### Remove a payment method
 DELETE {{host}}/api/v1/me/payment-methods/{{paymentMethodId}}
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 
 ### Upload my profile photo (JPEG, PNG or WebP, up to 2 MB)
 # The format comes from the first bytes, so the body below is only the header of a WebP, which is accepted.
 PUT {{host}}/api/v1/me/photo
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 Content-Type: multipart/form-data; boundary=photo-boundary
 
 --photo-boundary
@@ -119,11 +119,11 @@ RIFF0000WEBP
 
 ### Remove my profile photo
 DELETE {{host}}/api/v1/me/photo
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 
 ### Delete my account, my photo and my documents
 DELETE {{host}}/api/v1/me
-Authorization: Bearer {{riderToken}}
+Authorization: Bearer {{accountToken}}
 
 ### List accounts (operator)
 GET {{host}}/api/v1/accounts?status=Active&page=1&pageSize=20

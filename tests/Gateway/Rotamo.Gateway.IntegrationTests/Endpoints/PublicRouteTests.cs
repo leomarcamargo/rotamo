@@ -38,7 +38,7 @@ public sealed class PublicRouteTests(GatewayFactory gatewayFactory)
         string service)
     {
         gatewayFactory.Backend.Clear();
-        var token = TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Rider);
+        var token = TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Account);
         using var request = new HttpRequestMessage(new HttpMethod(method), path);
         request.Headers.Authorization = new("Bearer", token);
 
@@ -72,7 +72,7 @@ public sealed class PublicRouteTests(GatewayFactory gatewayFactory)
         string path)
     {
         gatewayFactory.Backend.Clear();
-        var token = TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Rider, Roles.Admin);
+        var token = TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.RidesApi, Roles.Account, Roles.Admin);
         using var request = new HttpRequestMessage(new HttpMethod(method), path);
         request.Headers.Authorization = new("Bearer", token);
 

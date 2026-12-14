@@ -10,17 +10,17 @@ public sealed class RealmRoleClaimsMapperTests
     [Fact]
     public void Map_ShouldAddOneRoleClaimPerRealmRole()
     {
-        var principal = PrincipalWith("""{"roles":["rider","admin"]}""");
+        var principal = PrincipalWith("""{"roles":["account","admin"]}""");
 
         RealmRoleClaimsMapper.Map(principal);
 
-        principal.FindAll(SecurityClaimTypes.Role).Select(claim => claim.Value).ShouldBe(["rider", "admin"]);
+        principal.FindAll(SecurityClaimTypes.Role).Select(claim => claim.Value).ShouldBe(["account", "admin"]);
     }
 
     [Theory]
     [InlineData("not json")]
     [InlineData("""{"other":[]}""")]
-    [InlineData("""{"roles":"rider"}""")]
+    [InlineData("""{"roles":"account"}""")]
     public void Map_WhenTheClaimHasNoRoleList_ShouldAddNothing(string realmAccess)
     {
         var principal = PrincipalWith(realmAccess);

@@ -19,7 +19,7 @@ Accept: application/json
 GET {{host}}/api/v1/rides
 Accept: application/json
 
-### A public route with a token (role rider)
+### A public route with a token (role account)
 GET {{host}}/api/v1/rides
 Accept: application/json
 Authorization: Bearer {{token}}

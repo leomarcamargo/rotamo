@@ -14,7 +14,7 @@ internal static class HttpRequestMessageExtensions
     public static HttpRequestMessage WithAccount(
         this HttpRequestMessage request,
         Guid accountId) =>
-        request.WithToken(TestTokenIssuer.ForUser(accountId, Audiences.RidesApi, Roles.Rider));
+        request.WithToken(TestTokenIssuer.ForUser(accountId, Audiences.RidesApi, Roles.Account));
 
     /// <summary>Sends the request with a bearer token.</summary>
     /// <param name="request">The request.</param>
