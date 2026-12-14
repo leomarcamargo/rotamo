@@ -10,6 +10,8 @@ Rules in `.claude/rules/` load when a matching file is read or edited:
 - `domain.md`: Domain projects.
 - `api.md`: API projects.
 - `concurrency.md`: the Rides service and the Redis building block.
+- `backoffice.md`: the Blazor back office in `src/Web/`.
+- `gateway.md`: the YARP gateway in `src/Gateway/` (routing and edge policies, no business rule).
 - `testing.md`: everything under `tests/`.
 
 Skills in `.claude/skills/`:
@@ -18,6 +20,7 @@ Skills in `.claude/skills/`:
 - `add-migration`: any change to an EF Core model.
 - `new-service`: add a microservice.
 - `new-endpoint`: add or change a route with its use case, validator, `.http` entry and tests.
+- `new-backoffice-page`: add or change a page of the back office with its typed client method, navigation and tests.
 - `write-adr`: record an architecture decision.
 
 Agents in `.claude/agents/`:
