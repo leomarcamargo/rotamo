@@ -1,5 +1,6 @@
 using Rotamo.Fleet.API.Endpoints;
 using Rotamo.Fleet.API.Jobs;
+using Rotamo.Fleet.Application.Clients.Files;
 using Rotamo.Fleet.Application.Extensions;
 using Rotamo.Fleet.Application.Options;
 using Rotamo.Fleet.Infrastructure.Data.Extensions;
@@ -32,6 +33,12 @@ builder.Services.AddOptions<ReservationOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddHostedService<ReservationExpiryJob>();
+
+// Files keeps the photos of the vehicles. Every call carries the token of the fleet client, with the scopes of that call
+// (see FilesClient). Reading a vehicle degrades without its photo when Files does not answer.
+builder.Services.AddClientCredentials();
+builder.Services.AddHttpClient<IFilesClient, FilesClient>(client => client.BaseAddress = new Uri("http://files"))
+    .AddClientCredentialsHandler();
 
 var app = builder.Build();
 

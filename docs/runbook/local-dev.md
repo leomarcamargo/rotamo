@@ -45,6 +45,7 @@ typed: the development passwords are in the repository. The console prints the l
 | Accounts API | <http://localhost:5101> | a Keycloak token (see the [`.http` file](../../src/Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.http)) |
 | Files API | <http://localhost:5106> (internal) | a Keycloak token of a service client (see the [`.http` file](../../src/Services/Files/Rotamo.Files.API/Rotamo.Files.API.http)) |
 | Fleet API | <http://localhost:5102> | a Keycloak token |
+| Back office | <http://localhost:5100> | `operator@demo` (see [Keycloak](#keycloak-realm-rotamo)); an `account@demo` login is refused |
 | Rides API | <http://localhost:5103> | a Keycloak token |
 | Keycloak | <http://localhost:18080> (health on 19000) | [admin](#keycloak-realm-rotamo) |
 | OpenBao | <http://localhost:8200> | [root token](#openbao) |
@@ -64,12 +65,13 @@ everything starts.
 
 | Profile | Services | Infrastructure besides SQL Server, RabbitMQ and `Rotamo.Setup` |
 |---|---|---|
-| `all` (default) | Accounts, Files, Fleet, Rides, Gateway | Redis, Azurite, Mailpit, Keycloak, OpenBao |
+| `all` (default) | Accounts, Files, Fleet, Rides, Gateway, Back office | Redis, Azurite, Mailpit, Keycloak, OpenBao |
 | `accounts` | Files, Accounts | Azurite, Keycloak, OpenBao |
 | `files` | Files | Azurite, Keycloak, OpenBao |
-| `fleet` | Fleet | Redis, Azurite, Keycloak, OpenBao |
-| `rides` | Fleet, Files, Accounts, Rides | Redis, Azurite, Keycloak, OpenBao |
+| `fleet` | Files, Fleet | Redis, Azurite, Keycloak, OpenBao |
+| `rides` | Files, Fleet, Accounts, Rides | Redis, Azurite, Keycloak, OpenBao |
 | `gateway` | Files, Accounts, Fleet, Rides, Gateway | Redis, Azurite, Keycloak, OpenBao |
+| `backoffice` | Files, Accounts, Fleet, Back office | Redis, Azurite, Keycloak, OpenBao |
 
 ```shell
 aspire run -- --profile rides
@@ -268,8 +270,8 @@ for anything not in the table fails with `invalid_scope`. A request with no scop
 | `rotamo-payments` | `rotamo-accounts-api` | `accounts.payment-methods.read` |
 | `rotamo-notifications` | `rotamo-accounts-api` | `accounts.contacts.read` |
 | `rotamo-simulator` | `rotamo-fleet-api`, `rotamo-payments-api` | `fleet.telemetry.ingest`, `payments.webhooks.write` |
-| `rotamo-accounts` | `rotamo-files-api` | `files.write`, `files.read`, `files.delete` |
-| `rotamo-files`, `rotamo-fleet`, `rotamo-billing` | none | none |
+| `rotamo-accounts`, `rotamo-fleet` | `rotamo-files-api` | `files.write`, `files.read`, `files.delete` |
+| `rotamo-files`, `rotamo-billing` | none | none |
 
 User clients use the authorization code flow with PKCE and receive the audience of every API they use:
 
@@ -283,6 +285,10 @@ Get a token as Rides:
 ```shell
 curl --data grant_type=client_credentials --data client_id=rotamo-rides --data client_secret=rotamo-rides-dev-secret --data-urlencode "scope=rotamo-fleet-api fleet.reservations.write fleet.telemetry.read" http://localhost:18080/realms/rotamo/protocol/openid-connect/token
 ```
+
+The sign-in page uses the `rotamo` login theme (`infra/keycloak/themes/rotamo`, copied into the image and chosen by
+`loginTheme` in the realm). It has the colors and the logo of the back office; change its look in `css/rotamo.css`, and
+restart Keycloak to see it, because the image is rebuilt on start.
 
 The realm is imported from `infra/keycloak/realm-rotamo.json` on every start and Keycloak keeps no volume, so changes
 made in the console are lost on restart. Edit the JSON file instead. Client secrets are `${KEYCLOAK_CLIENT_<NAME>_SECRET}` placeholders that Keycloak fills from

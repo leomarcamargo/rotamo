@@ -68,12 +68,6 @@ internal sealed class VehicleRepository(FleetDbContext fleetDbContext) : IVehicl
         fleetDbContext.Vehicles.FirstOrDefaultAsync(vehicle => vehicle.Id == id, cancellationToken);
 
     /// <inheritdoc />
-    public Task<Reservation?> FindReservationAsync(
-        Guid rideId,
-        CancellationToken cancellationToken) =>
-        fleetDbContext.Reservations.FirstOrDefaultAsync(reservation => reservation.RideId == rideId, cancellationToken);
-
-    /// <inheritdoc />
     public async Task<IReadOnlyList<Guid>> ListIdsWithExpiredReservationAsync(
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
@@ -92,9 +86,6 @@ internal sealed class VehicleRepository(FleetDbContext fleetDbContext) : IVehicl
 
     /// <inheritdoc />
     public void Add(Vehicle vehicle) => fleetDbContext.Vehicles.Add(vehicle);
-
-    /// <inheritdoc />
-    public void Add(Reservation reservation) => fleetDbContext.Reservations.Add(reservation);
 
     /// <inheritdoc />
     public async Task SaveChangesAsync(CancellationToken cancellationToken)

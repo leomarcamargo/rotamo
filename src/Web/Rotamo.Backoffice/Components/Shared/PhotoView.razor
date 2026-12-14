@@ -1,0 +1,34 @@
+@if (Url is not null)
+{
+    <img class="photo @CssClass" src="@Url" alt="@Alt" onerror="this.hidden=true;this.nextElementSibling.hidden=false" />
+    <div class="photo photo-placeholder @CssClass" role="img" aria-label="@PlaceholderLabel" hidden>@Icon</div>
+}
+else
+{
+    <div class="photo photo-placeholder @CssClass" role="img" aria-label="@PlaceholderLabel">@Icon</div>
+}
+
+@code {
+    [Parameter] public Uri? Url { get; set; }
+
+    [Parameter] public string Alt { get; set; } = string.Empty;
+
+    [Parameter] public string? CssClass { get; set; }
+
+    /// <summary>What the photo is of: <c>vehicle</c> or <c>account</c>. It picks the icon of the placeholder.</summary>
+    [Parameter] public string Kind { get; set; } = "vehicle";
+
+    private string PlaceholderLabel => Kind == "account" ? "No profile photo" : "No vehicle photo";
+
+    private RenderFragment Icon => Kind == "account" ? AccountIcon : VehicleIcon;
+
+    private static readonly RenderFragment VehicleIcon = builder =>
+    {
+        builder.AddMarkupContent(0, "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12.5V9l1.8-4.5h10.4L17 9v3.5M3 12.5h14v3H3zM6 15.5v1.5M14 15.5v1.5M5.5 10h9\" /></svg>");
+    };
+
+    private static readonly RenderFragment AccountIcon = builder =>
+    {
+        builder.AddMarkupContent(0, "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"7\" r=\"3.5\" /><path d=\"M3.5 17c.8-3.2 3.3-5 6.5-5s5.7 1.8 6.5 5\" /></svg>");
+    };
+}

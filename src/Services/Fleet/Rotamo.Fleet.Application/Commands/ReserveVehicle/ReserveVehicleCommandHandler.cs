@@ -12,10 +12,12 @@ namespace Rotamo.Fleet.Application.Commands.ReserveVehicle;
 
 /// <summary>Handles <see cref="ReserveVehicleCommand"/>.</summary>
 /// <param name="vehicleRepository">The vehicle repository.</param>
+/// <param name="reservationRepository">The reservation repository.</param>
 /// <param name="reservationOptions">How long reservations last.</param>
 /// <param name="timeProvider">The clock.</param>
 public sealed class ReserveVehicleCommandHandler(
     IVehicleRepository vehicleRepository,
+    IReservationRepository reservationRepository,
     IOptions<ReservationOptions> reservationOptions,
     TimeProvider timeProvider)
     : IRequestHandler<ReserveVehicleCommand, ReservationDto>
@@ -32,7 +34,7 @@ public sealed class ReserveVehicleCommandHandler(
         var vehicle = await vehicleRepository.FindForUpdateAsync(request.VehicleId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Vehicle), request.VehicleId);
 
-        var existing = await vehicleRepository.FindReservationAsync(request.RideId, cancellationToken);
+        var existing = await reservationRepository.FindByRideIdAsync(request.RideId, cancellationToken);
         if (existing is not null)
             return Repeat(existing, request);
 
@@ -41,12 +43,12 @@ public sealed class ReserveVehicleCommandHandler(
 
         var until = now.Add(reservationOptions.Value.Duration);
         var reservation = vehicle.Reserve(request.RideId, until, timeProvider);
-        vehicleRepository.Add(reservation);
+        reservationRepository.Add(reservation);
 
         if (await vehicleRepository.TrySaveChangesAsync(cancellationToken))
             return reservation.ToDto();
 
-        var winner = await vehicleRepository.FindReservationAsync(request.RideId, cancellationToken)
+        var winner = await reservationRepository.FindByRideIdAsync(request.RideId, cancellationToken)
             ?? throw new BusinessException($"Vehicle '{request.VehicleId}' was taken by another request");
 
         return Repeat(winner, request);
@@ -61,7 +63,7 @@ public sealed class ReserveVehicleCommandHandler(
         if (vehicle is not { Status: VehicleStatus.Reserved, RideId: { } lapsedRideId } || vehicle.ReservedUntil > now)
             return;
 
-        var lapsed = await vehicleRepository.FindReservationAsync(lapsedRideId, cancellationToken);
+        var lapsed = await reservationRepository.FindByRideIdAsync(lapsedRideId, cancellationToken);
         if (lapsed?.Status == ReservationStatus.Active)
             lapsed.Expire();
 

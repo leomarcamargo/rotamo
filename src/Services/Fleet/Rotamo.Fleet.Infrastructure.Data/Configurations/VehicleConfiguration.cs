@@ -22,6 +22,7 @@ internal sealed class VehicleConfiguration : EntityConfiguration<Vehicle>
         builder.Property(vehicle => vehicle.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
         builder.Property(vehicle => vehicle.RideId);
         builder.Property(vehicle => vehicle.ReservedUntil);
+        builder.Property(vehicle => vehicle.PhotoFileId);
 
         // The expiry job looks for reserved vehicles past their deadline.
         builder.HasIndex(vehicle => new { vehicle.Status, vehicle.ReservedUntil });

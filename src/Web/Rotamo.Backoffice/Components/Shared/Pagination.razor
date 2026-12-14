@@ -1,0 +1,19 @@
+<nav class="pagination" aria-label="Pagination">
+    <button type="button" class="btn btn-secondary" disabled="@(PageNumber <= 1)"
+            @onclick="() => OnPageChanged.InvokeAsync(PageNumber - 1)">
+        Previous
+    </button>
+    <span class="pagination-status">Page @PageNumber of @Math.Max(TotalPages, 1)</span>
+    <button type="button" class="btn btn-secondary" disabled="@(PageNumber >= TotalPages)"
+            @onclick="() => OnPageChanged.InvokeAsync(PageNumber + 1)">
+        Next
+    </button>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public int PageNumber { get; set; }
+
+    [Parameter, EditorRequired] public int TotalPages { get; set; }
+
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+}

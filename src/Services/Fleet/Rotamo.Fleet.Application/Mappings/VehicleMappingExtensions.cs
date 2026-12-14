@@ -8,7 +8,10 @@ internal static class VehicleMappingExtensions
 {
     /// <summary>Maps a vehicle.</summary>
     /// <param name="vehicle">The vehicle.</param>
+    /// <param name="photoUrl">The signed URL of the photo, when it was asked for.</param>
     /// <returns>The DTO.</returns>
-    public static VehicleDto ToDto(this Vehicle vehicle) =>
-        new(vehicle.Id, vehicle.Plate, vehicle.Model, vehicle.Category, vehicle.EnergyType, vehicle.Status);
+    public static VehicleDto ToDto(
+        this Vehicle vehicle,
+        Uri? photoUrl = null) =>
+        new(vehicle.Id, vehicle.Plate, vehicle.Model, vehicle.Category, vehicle.EnergyType, vehicle.Status, photoUrl);
 }

@@ -9,22 +9,26 @@ Rotamo is the evolution of Urbanify, a two-API vehicle rental system.
 
 ## Current state
 
-Four services and a gateway run today. Each service has its own database, and they talk only through HTTP APIs:
+Four services, a gateway and a back office run today. Each service has its own database, and they talk only through HTTP APIs:
 
 - **Accounts**: the profile of each person, payment methods, documents (the driver licence first), the reference to the profile photo, and the block of an account with its history. It keeps no file: photos and scans are in Files.
 - **Files**: the files of other services, internal only: the format comes from the first bytes, each folder has its own
   policy, read URLs are signed and short, and an upload nobody confirms is removed. Accounts keeps the profile photo and the scans of the documents there.
-- **Fleet**: vehicles and their idempotent reservations.
+- **Fleet**: vehicles, their photo (kept in Files) and their idempotent reservations.
 - **Rides**: the ride lifecycle. Starting a ride checks the account status in Accounts, takes a Redis lock, reserves the
   vehicle in Fleet and stores the ride, compensating when a step fails.
 - **Gateway**: the only entry point for clients, on port 5000 (YARP). It publishes only the public routes of Accounts,
   Fleet and Rides, rejects calls without a valid token, limits the rate per user and per address and the size of a body,
   adds CORS and a correlation id, and serves the API reference (Scalar) at `/scalar` with the sign-in of Keycloak.
+- **Back office**: the screen of the operators, on port 5100 (Blazor, interactive server rendering, no UI framework). It signs the
+  operator in with Keycloak, keeps the tokens on the server and calls Fleet and Accounts directly with the token of the
+  operator: vehicles (list, register, edit, maintenance, photo) and accounts (profile and photo, documents, status history,
+  block and unblock). See [the README](src/Web/README.md).
 
 The database holds the rule of one active ride per vehicle and per account with filtered unique indexes; the Redis lock
 only serializes the starts. Every API validates the JWT tokens of Keycloak with the shared security library, and the
-account is the `sub` claim of the token. Messaging, telemetry, billing, payments, notifications and the
-backoffice are tracked in the [roadmap](https://github.com/users/leomarcamargo/projects/1).
+account is the `sub` claim of the token. Messaging, telemetry, billing, payments and notifications
+are tracked in the [roadmap](https://github.com/users/leomarcamargo/projects/1).
 
 ![Architecture](./docs/architecture/architecture.png)
 

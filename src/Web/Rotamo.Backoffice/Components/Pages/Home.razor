@@ -1,0 +1,181 @@
+@page "/"
+@rendermode RenderModes.InteractiveServerNoPrerender
+@implements IDisposable
+@inject IDashboardService DashboardService
+
+<PageTitle>Home</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Home</h1>
+        <p>How the fleet and the accounts stand right now.</p>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <LoadingIndicator Message="Loading the overview…" />
+}
+else if (_error is not null)
+{
+    <ErrorAlert Error="_error" OnRetry="LoadAsync" />
+}
+else if (_summary is not null)
+{
+    <div class="kpis">
+        <div class="kpi">
+            <span class="kpi-label">Vehicles</span>
+            <span class="kpi-value">@_summary.VehicleTotal.ToString("N0")</span>
+            <span class="kpi-note">in the fleet</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">Available</span>
+            <span class="kpi-value">@_summary.Vehicles(VehicleStatuses.Available).ToString("N0")</span>
+            <span class="kpi-note">ready for a ride</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">In use</span>
+            <span class="kpi-value">@_summary.InUsePercent%</span>
+            <span class="kpi-note">@_summary.VehiclesInUse.ToString("N0") reserved or in a ride</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-label">Accounts</span>
+            <span class="kpi-value">@_summary.AccountTotal.ToString("N0")</span>
+            <span class="kpi-note">@_summary.Accounts(AccountStatuses.Blocked).ToString("N0") blocked</span>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <section class="card">
+            <h2>Fleet by status</h2>
+            @if (_summary.VehicleTotal == 0)
+            {
+                <p class="muted">No vehicle is registered yet.</p>
+            }
+            else
+            {
+                <div class="fleet-chart">
+                    <div class="donut">
+                        <svg viewBox="0 0 36 36" role="img" aria-label="Fleet by status">
+                            <circle class="donut-track" cx="18" cy="18" r="15.9155" />
+                            @foreach (var arc in Arcs)
+                            {
+                                <circle class="donut-segment seg-@arc.Tone" cx="18" cy="18" r="15.9155"
+                                        stroke-dasharray="@Number(arc.Length) @Number(100 - arc.Length)" stroke-dashoffset="@Number(-arc.Start)" />
+                            }
+                        </svg>
+                        <div class="donut-center">
+                            <strong>@_summary.VehicleTotal.ToString("N0")</strong>
+                            <span>vehicles</span>
+                        </div>
+                    </div>
+                    <ul class="legend">
+                        @foreach (var segment in Segments)
+                        {
+                            <li>
+                                <span class="dot dot-@segment.Tone"></span>
+                                <a href="vehicles?status=@segment.Status">@segment.Label</a>
+                                <span class="count">@_summary.Vehicles(segment.Status).ToString("N0")</span>
+                                <span class="share">@Share(segment.Status)%</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </section>
+
+        <section class="card">
+            <h2>Newest accounts</h2>
+            @if (_summary.RecentAccounts.Count == 0)
+            {
+                <p class="muted">No account yet.</p>
+            }
+            else
+            {
+                <ul class="recent-list">
+                    @foreach (var account in _summary.RecentAccounts)
+                    {
+                        <li>
+                            <div class="identity">
+                                <PhotoView Url="account.PhotoUrl" Alt="@account.Name" CssClass="photo-thumb" Kind="account" />
+                                <span class="identity-text">
+                                    <a class="identity-title" href="accounts/details/@account.Id">@account.Name</a>
+                                    <span class="identity-sub">@DateTimeFormat.Format(account.CreatedAt)</span>
+                                </span>
+                            </div>
+                            <StatusBadge Status="@account.Status" />
+                        </li>
+                    }
+                </ul>
+                <p><a href="accounts">See all accounts</a></p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private DashboardSummary? _summary;
+    private bool _loading = true;
+    private PageError? _error;
+
+    private static readonly (string Status, string Label, string Tone)[] Segments =
+    [
+        (VehicleStatuses.Available, "Available", "success"),
+        (VehicleStatuses.Reserved, "Reserved", "reserved"),
+        (VehicleStatuses.InRide, "In a ride", "info"),
+        (VehicleStatuses.Maintenance, "In maintenance", "warning"),
+        (VehicleStatuses.Unavailable, "Unavailable", "danger"),
+    ];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _summary = await DashboardService.GetSummaryAsync(_disposeCts.Token);
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token))
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    // The arcs of the donut, in percent of the circumference. Statuses with no vehicle have no arc.
+    private IEnumerable<(string Tone, double Length, double Start)> Arcs
+    {
+        get
+        {
+            var start = 0.0;
+
+            foreach (var segment in Segments)
+            {
+                var length = 100.0 * _summary!.Vehicles(segment.Status) / _summary.VehicleTotal;
+                if (length <= 0)
+                    continue;
+
+                yield return (segment.Tone, length, start);
+                start += length;
+            }
+        }
+    }
+
+    private string Share(string status) =>
+        _summary!.VehicleTotal == 0 ? "0" : Math.Round(100.0 * _summary.Vehicles(status) / _summary.VehicleTotal).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Number(double value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
+}

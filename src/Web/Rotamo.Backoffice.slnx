@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Security/Rotamo.Infrastructure.CrossCutting.Security.csproj" />
+    <Project Path="../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Vault/Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
+  </Folder>
+  <Folder Name="/src/Platform/">
+    <Project Path="../Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
+    <Project Path="../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/Web/">
+    <Project Path="Rotamo.Backoffice/Rotamo.Backoffice.csproj" />
+  </Folder>
+  <Folder Name="/tests/Web/">
+    <Project Path="../../tests/Web/Rotamo.Backoffice.IntegrationTests/Rotamo.Backoffice.IntegrationTests.csproj" />
+    <Project Path="../../tests/Web/Rotamo.Backoffice.UnitTests/Rotamo.Backoffice.UnitTests.csproj" />
+  </Folder>
+</Solution>

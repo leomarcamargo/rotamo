@@ -13,6 +13,59 @@ public sealed class VehicleTests
     private DateTimeOffset Deadline => _timeProvider.GetUtcNow().AddMinutes(5);
 
     [Fact]
+    public void ReplacePhoto_WhenThereIsNoPhoto_ShouldReturnNull()
+    {
+        var vehicle = Vehicle.Create("ABC-1234", "Compact", VehicleCategory.Economy, EnergyType.Electric);
+        var fileId = Guid.CreateVersion7();
+
+        var previous = vehicle.ReplacePhoto(fileId);
+
+        previous.ShouldBeNull();
+        vehicle.PhotoFileId.ShouldBe(fileId);
+    }
+
+    [Fact]
+    public void ReplacePhoto_WhenThereIsAPhoto_ShouldReturnThePreviousOne()
+    {
+        var vehicle = Vehicle.Create("ABC-1234", "Compact", VehicleCategory.Economy, EnergyType.Electric);
+        var first = Guid.CreateVersion7();
+        vehicle.ReplacePhoto(first);
+
+        var previous = vehicle.ReplacePhoto(Guid.CreateVersion7());
+
+        previous.ShouldBe(first);
+    }
+
+    [Fact]
+    public void ReplacePhoto_WhenTheFileIsEmpty_ShouldThrow()
+    {
+        var vehicle = Vehicle.Create("ABC-1234", "Compact", VehicleCategory.Economy, EnergyType.Electric);
+
+        Should.Throw<ArgumentException>(() => vehicle.ReplacePhoto(Guid.Empty));
+    }
+
+    [Fact]
+    public void RemovePhoto_WhenThereIsAPhoto_ShouldClearItAndReturnIt()
+    {
+        var vehicle = Vehicle.Create("ABC-1234", "Compact", VehicleCategory.Economy, EnergyType.Electric);
+        var fileId = Guid.CreateVersion7();
+        vehicle.ReplacePhoto(fileId);
+
+        var removed = vehicle.RemovePhoto();
+
+        removed.ShouldBe(fileId);
+        vehicle.PhotoFileId.ShouldBeNull();
+    }
+
+    [Fact]
+    public void RemovePhoto_WhenThereIsNoPhoto_ShouldReturnNull()
+    {
+        var vehicle = Vehicle.Create("ABC-1234", "Compact", VehicleCategory.Economy, EnergyType.Electric);
+
+        vehicle.RemovePhoto().ShouldBeNull();
+    }
+
+    [Fact]
     public void Create_ShouldReturnAnAvailableVehicle()
     {
         var vehicle = Vehicle.Create("ABC-1234", "Compact", VehicleCategory.Economy, EnergyType.Electric);

@@ -1,6 +1,8 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Rotamo.Application.Core.Behaviors;
+using Rotamo.Fleet.Application.Services;
+using Rotamo.Fleet.Application.Services.Abstractions;
 
 namespace Rotamo.Fleet.Application.Extensions;
 
@@ -19,6 +21,7 @@ public static class FleetApplicationExtensions
             options.PipelineBehaviors = [typeof(ValidationBehavior<,>)];
         });
         services.AddValidatorsFromAssemblyContaining(typeof(FleetApplicationExtensions));
+        services.AddScoped<IVehicleFileService, VehicleFileService>();
 
         return services;
     }

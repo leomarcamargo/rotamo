@@ -1,0 +1,57 @@
+@page "/vehicles/new"
+@rendermode RenderModes.InteractiveServerNoPrerender
+@implements IDisposable
+@inject IFleetApiClient FleetApiClient
+@inject NavigationManager NavigationManager
+
+<PageTitle>New vehicle</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>New vehicle</h1>
+        <p>A new vehicle is available as soon as it is saved.</p>
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <ErrorAlert Error="_error" />
+}
+
+<VehicleForm Model="_model" Saving="_saving" SubmitText="Register vehicle" OnValidSubmit="SaveAsync" />
+
+@code {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private readonly VehicleFormModel _model = new();
+    private bool _saving;
+    private PageError? _error;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _error = null;
+
+        try
+        {
+            var vehicle = await FleetApiClient.CreateVehicleAsync(
+                new VehicleRequest(_model.Plate.Trim(), _model.Model.Trim(), _model.Category, _model.EnergyType),
+                _disposeCts.Token);
+
+            NavigationManager.NavigateTo($"vehicles/details/{vehicle.Id}");
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token))
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
+}

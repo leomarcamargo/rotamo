@@ -1,0 +1,93 @@
+@page "/vehicles/edit/{Id:guid}"
+@rendermode RenderModes.InteractiveServerNoPrerender
+@implements IDisposable
+@inject IFleetApiClient FleetApiClient
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit vehicle</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Edit vehicle</h1>
+        <p>Changes the registration data. The status does not change.</p>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <LoadingIndicator Message="Loading the vehicle…" />
+}
+else
+{
+    @if (_error is not null)
+    {
+        <ErrorAlert Error="_error" />
+    }
+
+    @if (_loaded)
+    {
+        <VehicleForm Model="_model" Saving="_saving" SubmitText="Save changes" CancelHref="@($"vehicles/details/{Id}")" OnValidSubmit="SaveAsync" />
+    }
+}
+
+@code {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private readonly VehicleFormModel _model = new();
+    private bool _loading = true;
+    private bool _loaded;
+    private bool _saving;
+    private PageError? _error;
+
+    [Parameter] public Guid Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var vehicle = await FleetApiClient.GetVehicleAsync(Id, _disposeCts.Token);
+            _model.Plate = vehicle.Plate;
+            _model.Model = vehicle.Model;
+            _model.Category = vehicle.Category;
+            _model.EnergyType = vehicle.EnergyType;
+            _loaded = true;
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token))
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _error = null;
+
+        try
+        {
+            await FleetApiClient.UpdateVehicleAsync(
+                Id,
+                new VehicleRequest(_model.Plate.Trim(), _model.Model.Trim(), _model.Category, _model.EnergyType),
+                _disposeCts.Token);
+
+            NavigationManager.NavigateTo($"vehicles/details/{Id}");
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token))
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
+}

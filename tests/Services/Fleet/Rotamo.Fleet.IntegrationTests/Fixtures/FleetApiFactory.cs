@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Rotamo.Fleet.Infrastructure.Data.Contexts;
+using Rotamo.Fleet.IntegrationTests.Fakes;
+using Rotamo.Infrastructure.CrossCutting.Security.Abstractions;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 using Rotamo.Security.TestSupport.Extensions;
 using Rotamo.Security.TestSupport.Tokens;
@@ -21,6 +23,9 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     /// <summary>The clock of the API. It only moves when a test advances it, and so does the expiry job.</summary>
     public FakeTimeProvider TimeProvider { get; } = new(System.TimeProvider.System.GetUtcNow());
+
+    /// <summary>Stands in for the Files service behind the real client of Fleet.</summary>
+    public FakeFilesHandler FilesHandler { get; } = new();
 
     /// <summary>Creates a client signed in as a fleet operator.</summary>
     /// <returns>The client.</returns>
@@ -66,7 +71,17 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
     {
         var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString()) { InitialCatalog = "fleet-db" };
         builder.UseSetting("ConnectionStrings:fleet-db", connectionString.ConnectionString);
+
+        // The token endpoint is never called: the fake provider answers in place of Keycloak.
+        builder.UseSetting("Keycloak:TokenEndpoint", "http://keycloak.test/token");
+        builder.UseSetting("Keycloak:ClientId", "rotamo-fleet");
+        builder.UseSetting("Keycloak:ClientSecret", "test-secret");
         builder.UseTestAuthentication();
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(TimeProvider));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(TimeProvider);
+            services.AddSingleton<IClientCredentialsTokenProvider>(new FakeClientCredentialsTokenProvider());
+            services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => FilesHandler));
+        });
     }
 }

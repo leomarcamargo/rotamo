@@ -6,9 +6,11 @@ namespace Rotamo.Fleet.Application.Commands.ReleaseExpiredReservations;
 
 /// <summary>Handles <see cref="ReleaseExpiredReservationsCommand"/>.</summary>
 /// <param name="vehicleRepository">The vehicle repository.</param>
+/// <param name="reservationRepository">The reservation repository.</param>
 /// <param name="timeProvider">The clock.</param>
 public sealed class ReleaseExpiredReservationsCommandHandler(
     IVehicleRepository vehicleRepository,
+    IReservationRepository reservationRepository,
     TimeProvider timeProvider)
     : IRequestHandler<ReleaseExpiredReservationsCommand, int>
 {
@@ -28,7 +30,7 @@ public sealed class ReleaseExpiredReservationsCommandHandler(
             if (vehicle is not { Status: VehicleStatus.Reserved, RideId: { } rideId } || vehicle.ReservedUntil > now)
                 continue;
 
-            var reservation = await vehicleRepository.FindReservationAsync(rideId, cancellationToken);
+            var reservation = await reservationRepository.FindByRideIdAsync(rideId, cancellationToken);
             if (reservation?.Status == ReservationStatus.Active)
                 reservation.Expire();
 

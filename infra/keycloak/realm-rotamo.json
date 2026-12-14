@@ -1,5 +1,7 @@
 {
   "realm": "rotamo",
+  "displayName": "Rotamo",
+  "loginTheme": "rotamo",
   "enabled": true,
   "sslRequired": "none",
   "registrationAllowed": false,
@@ -111,7 +113,12 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "defaultClientScopes": [],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "rotamo-files-api",
+        "files.write",
+        "files.read",
+        "files.delete"
+      ]
     },
     {
       "clientId": "rotamo-rides",
@@ -231,7 +238,8 @@
         "http://localhost:5100"
       ],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5100/*"
       },
       "defaultClientScopes": [
         "basic",

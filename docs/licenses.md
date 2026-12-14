@@ -56,7 +56,7 @@ pwsh -File .github/licenses/update-report.ps1
 | BSD-3-Clause | 5 |
 | LicenseRef-Microsoft-Identity-Native | 1 |
 | LicenseRef-Microsoft-SqlClient-SNI | 1 |
-| MIT | 174 |
+| MIT | 176 |
 
 | Package | License |
 |---|---|
@@ -127,7 +127,9 @@ pwsh -File .github/licenses/update-report.ps1
 | MessagePack | MIT |
 | MessagePack.Annotations | MIT |
 | Microsoft.ApplicationInsights | MIT |
+| Microsoft.AspNetCore.App.Internal.Assets | MIT |
 | Microsoft.AspNetCore.Authentication.JwtBearer | MIT |
+| Microsoft.AspNetCore.Authentication.OpenIdConnect | MIT |
 | Microsoft.AspNetCore.Mvc.Testing | MIT |
 | Microsoft.AspNetCore.OpenApi | MIT |
 | Microsoft.AspNetCore.TestHost | MIT |

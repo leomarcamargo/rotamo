@@ -15,6 +15,7 @@ public sealed class ServiceTokenTests(KeycloakFixture keycloakFixture)
 
     public static TheoryData<string, string, string, string> GrantedTokens => new()
     {
+        { "fleet", "rotamo-files-api files.write files.read files.delete", "files.write files.read files.delete", "rotamo-files-api" },
         { "rides", "rotamo-fleet-api fleet.reservations.write fleet.telemetry.read", "fleet.reservations.write fleet.telemetry.read", "rotamo-fleet-api" },
         { "rides", "rotamo-fleet-api fleet.telemetry.read", "fleet.telemetry.read", "rotamo-fleet-api" },
         { "rides", "rotamo-accounts-api accounts.status.read", "accounts.status.read", "rotamo-accounts-api" },

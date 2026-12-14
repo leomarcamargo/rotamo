@@ -69,6 +69,22 @@ Authorization: Bearer {{operatorToken}}
 DELETE {{host}}/api/v1/vehicles/{{vehicleId}}/maintenance
 Authorization: Bearer {{operatorToken}}
 
+### Replace the photo of a vehicle (JPEG, PNG or WebP, up to 2 MB). The body is the header of a PNG, enough for Files to accept it.
+PUT {{host}}/api/v1/vehicles/{{vehicleId}}/photo
+Authorization: Bearer {{operatorToken}}
+Content-Type: multipart/form-data; boundary=rotamo
+
+--rotamo
+Content-Disposition: form-data; name="photo"; filename="car.png"
+Content-Type: image/png
+
+< ./car.png
+--rotamo--
+
+### Remove the photo of a vehicle
+DELETE {{host}}/api/v1/vehicles/{{vehicleId}}/photo
+Authorization: Bearer {{operatorToken}}
+
 ### Reserve a vehicle for a ride
 POST {{host}}/api/v1/vehicles/{{vehicleId}}/reservations
 Authorization: Bearer {{serviceToken}}

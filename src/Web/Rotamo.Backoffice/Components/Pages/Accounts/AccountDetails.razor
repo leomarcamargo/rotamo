@@ -1,0 +1,249 @@
+@page "/accounts/details/{Id:guid}"
+@rendermode RenderModes.InteractiveServerNoPrerender
+@implements IDisposable
+@inject IAccountsApiClient AccountsApiClient
+@inject TimeProvider TimeProvider
+
+<PageTitle>@(_account?.Name ?? "Account")</PageTitle>
+
+@if (_loading)
+{
+    <LoadingIndicator Message="Loading the account…" />
+}
+else if (_account is null && _error is not null)
+{
+    <ErrorAlert Error="_error" OnRetry="LoadAsync" />
+}
+else if (_account is not null)
+{
+    <div class="page-header">
+        <div class="page-title">
+            <PhotoView Url="_account.PhotoUrl" Alt="@_account.Name" CssClass="photo-thumb" Kind="account" />
+            <div>
+                <h1>@_account.Name</h1>
+                <p>@_account.Email</p>
+            </div>
+            <StatusBadge Status="@_account.Status" />
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary" href="accounts">Back to the list</a>
+            @if (_account.Status == AccountStatuses.Blocked)
+            {
+                <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="() => _dialog = Dialog.Unblock">Unblock account</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-danger" disabled="@_busy" @onclick="() => _dialog = Dialog.Block">Block account</button>
+            }
+        </div>
+    </div>
+
+    @if (_error is not null)
+    {
+        <ErrorAlert Error="_error" />
+    }
+
+    @if (_message is not null)
+    {
+        <div class="alert alert-success" role="status">@_message</div>
+    }
+
+    <section class="card">
+        <h2>Profile</h2>
+        <div class="photo-row">
+            <PhotoView Url="_account.PhotoUrl" Alt="@_account.Name" Kind="account" />
+            <dl class="details">
+                <div><dt>Name</dt><dd>@_account.Name</dd></div>
+                <div><dt>E-mail</dt><dd>@_account.Email</dd></div>
+                <div><dt>Phone</dt><dd>@(_account.PhoneNumber ?? "—")</dd></div>
+                <div><dt>Created</dt><dd>@DateTimeFormat.Format(_account.CreatedAt)</dd></div>
+                <div class="details-wide"><dt>Identifier</dt><dd class="mono">@_account.Id</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Documents</h2>
+        @if (_documents.Count == 0)
+        {
+            <p class="muted">No document was submitted.</p>
+        }
+        else
+        {
+            <div class="document-list">
+                @foreach (var document in _documents)
+                {
+                    <DocumentCard Document="document" Today="Today" />
+                }
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Status history</h2>
+        @if (_history.TotalCount == 0)
+        {
+            <p class="muted">The account was never blocked.</p>
+        }
+        else
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Reason</th>
+                        <th scope="col">Operator</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var change in _history.Items)
+                    {
+                        <tr>
+                            <td data-label="When" class="nowrap">@DateTimeFormat.Format(change.OccurredAt)</td>
+                            <td data-label="Action"><StatusBadge Status="@change.Action" /></td>
+                            <td data-label="Reason">@(change.Reason ?? "—")</td>
+                            <td data-label="Operator" class="mono">@change.OperatorId</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <Pagination PageNumber="_history.Page" TotalPages="_history.TotalPages" OnPageChanged="LoadHistoryPageAsync" />
+        }
+    </section>
+}
+
+@if (_dialog == Dialog.Block)
+{
+    <Modal Title="Block this account?" OnClose="CloseDialog">
+        <p class="muted">A blocked account cannot start rides. The reason is kept in the status history.</p>
+        <EditForm Model="_blockForm" OnValidSubmit="BlockAsync" FormName="block">
+            <DataAnnotationsValidator />
+            <div class="field">
+                <label for="reason">Reason</label>
+                <InputTextArea id="reason" @bind-Value="_blockForm.Reason" rows="3" maxlength="500" />
+                <ValidationMessage For="() => _blockForm.Reason" class="validation-message" />
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" @onclick="CloseDialog">Cancel</button>
+                <button type="submit" class="btn btn-danger" disabled="@_busy">Block account</button>
+            </div>
+        </EditForm>
+    </Modal>
+}
+else if (_dialog == Dialog.Unblock)
+{
+    <Modal Title="Unblock this account?" OnClose="CloseDialog">
+        <p class="muted">The account can start rides again. The unblock is kept in the status history.</p>
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" @onclick="CloseDialog">Cancel</button>
+            <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="UnblockAsync">Unblock account</button>
+        </div>
+    </Modal>
+}
+
+@code {
+    private const int HistoryPageSize = 10;
+
+    private enum Dialog
+    {
+        None,
+        Block,
+        Unblock,
+    }
+
+    private readonly CancellationTokenSource _disposeCts = new();
+    private readonly BlockAccountFormModel _blockForm = new();
+    private AccountResponse? _account;
+    private IReadOnlyList<DocumentResponse> _documents = [];
+    private PagedResponse<StatusChangeResponse> _history = new([], 1, HistoryPageSize, 0);
+    private bool _loading = true;
+    private bool _busy;
+    private PageError? _error;
+    private string? _message;
+    private Dialog _dialog = Dialog.None;
+
+    [Parameter] public Guid Id { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(TimeProvider.GetLocalNow().Date);
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _account = await AccountsApiClient.GetAccountAsync(Id, _disposeCts.Token);
+            _documents = await AccountsApiClient.ListDocumentsAsync(Id, _disposeCts.Token);
+            _history = await AccountsApiClient.ListStatusHistoryAsync(Id, 1, HistoryPageSize, _disposeCts.Token);
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token))
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void CloseDialog() => _dialog = Dialog.None;
+
+    private Task LoadHistoryPageAsync(int page) =>
+        RunAsync(
+            async () => _history = await AccountsApiClient.ListStatusHistoryAsync(Id, page, HistoryPageSize, _disposeCts.Token),
+            message: null);
+
+    private Task BlockAsync() =>
+        RunAsync(
+            async () =>
+            {
+                _account = await AccountsApiClient.BlockAsync(Id, _blockForm.Reason.Trim(), _disposeCts.Token);
+                _blockForm.Reason = string.Empty;
+                _history = await AccountsApiClient.ListStatusHistoryAsync(Id, 1, HistoryPageSize, _disposeCts.Token);
+            },
+            "The account is blocked.");
+
+    private Task UnblockAsync() =>
+        RunAsync(
+            async () =>
+            {
+                _account = await AccountsApiClient.UnblockAsync(Id, _disposeCts.Token);
+                _history = await AccountsApiClient.ListStatusHistoryAsync(Id, 1, HistoryPageSize, _disposeCts.Token);
+            },
+            "The account is unblocked.");
+
+    private async Task RunAsync(
+        Func<Task> action,
+        string? message)
+    {
+        _busy = true;
+        _error = null;
+        _message = null;
+        _dialog = Dialog.None;
+
+        try
+        {
+            await action();
+            _message = message;
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token))
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
+}

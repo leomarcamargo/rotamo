@@ -1,0 +1,57 @@
+<EditForm Model="Model" OnValidSubmit="OnValidSubmit" FormName="vehicle">
+    <DataAnnotationsValidator />
+
+    <div class="card">
+        <div class="form-grid">
+            <div class="field">
+                <label for="plate">Plate</label>
+                <InputText id="plate" @bind-Value="Model.Plate" maxlength="15" />
+                <ValidationMessage For="() => Model.Plate" class="validation-message" />
+            </div>
+            <div class="field">
+                <label for="model">Model</label>
+                <InputText id="model" @bind-Value="Model.Model" maxlength="100" />
+                <ValidationMessage For="() => Model.Model" class="validation-message" />
+            </div>
+            <div class="field">
+                <label for="category">Category</label>
+                <InputSelect id="category" @bind-Value="Model.Category">
+                    <option value="">Choose…</option>
+                    @foreach (var category in VehicleCategories.All)
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => Model.Category" class="validation-message" />
+            </div>
+            <div class="field">
+                <label for="energy">Energy type</label>
+                <InputSelect id="energy" @bind-Value="Model.EnergyType">
+                    <option value="">Choose…</option>
+                    @foreach (var energyType in VehicleEnergyTypes.All)
+                    {
+                        <option value="@energyType">@energyType</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => Model.EnergyType" class="validation-message" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" disabled="@Saving">@(Saving ? "Saving…" : SubmitText)</button>
+            <a class="btn btn-secondary" href="@CancelHref">Cancel</a>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public VehicleFormModel Model { get; set; } = default!;
+
+    [Parameter, EditorRequired] public EventCallback OnValidSubmit { get; set; }
+
+    [Parameter] public bool Saving { get; set; }
+
+    [Parameter] public string SubmitText { get; set; } = "Save";
+
+    [Parameter] public string CancelHref { get; set; } = "vehicles";
+}

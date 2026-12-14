@@ -1,10 +1,14 @@
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Rotamo.Application.Core.Pagination;
 using Rotamo.Fleet.Application.Commands.ActivateVehicle;
 using Rotamo.Fleet.Application.Commands.CreateVehicle;
 using Rotamo.Fleet.Application.Commands.PutVehicleInMaintenance;
+using Rotamo.Fleet.Application.Commands.RemoveVehiclePhoto;
 using Rotamo.Fleet.Application.Commands.UpdateVehicle;
+using Rotamo.Fleet.Application.Commands.UploadVehiclePhoto;
+using Rotamo.Fleet.Application.Constants;
 using Rotamo.Fleet.Application.Dtos;
 using Rotamo.Fleet.Application.Queries.GetLatestTelemetry;
 using Rotamo.Fleet.Application.Queries.GetVehicleById;
@@ -19,6 +23,9 @@ namespace Rotamo.Fleet.API.Endpoints;
 internal static class VehicleEndpoints
 {
     private const int DefaultPageSize = 20;
+
+    // The photo plus the multipart framing; the limit of the folder itself is checked by Files.
+    private const long PhotoRequestLimit = UploadLimits.VehiclePhotoBytes + (64 * 1024);
 
     /// <summary>Maps <c>/api/v1/vehicles</c>.</summary>
     /// <param name="app">The route builder.</param>
@@ -62,6 +69,18 @@ internal static class VehicleEndpoints
         operatorRoutes.MapDelete("/{id:guid}/maintenance", ActivateAsync)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        operatorRoutes.MapPut("/{id:guid}/photo", UploadPhotoAsync)
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(PhotoRequestLimit))
+            .Accepts<IFormFile>("multipart/form-data")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        operatorRoutes.MapDelete("/{id:guid}/photo", RemovePhotoAsync)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return app;
     }
@@ -125,4 +144,21 @@ internal static class VehicleEndpoints
         IMediator mediator,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await mediator.Send(new ActivateVehicleCommand(id), cancellationToken));
+
+    private static async Task<Ok<VehicleDto>> UploadPhotoAsync(
+        Guid id,
+        IFormFile photo,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        await using var content = photo.OpenReadStream();
+        var command = new UploadVehiclePhotoCommand(id, content, photo.Length, photo.FileName);
+        return TypedResults.Ok(await mediator.Send(command, cancellationToken));
+    }
+
+    private static async Task<Ok<VehicleDto>> RemovePhotoAsync(
+        Guid id,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new RemoveVehiclePhotoCommand(id), cancellationToken));
 }

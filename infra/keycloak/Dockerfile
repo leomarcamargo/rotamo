@@ -3,3 +3,5 @@
 FROM quay.io/keycloak/keycloak:26.8.2
 
 COPY realm-rotamo.json /opt/keycloak/data/import/
+# The sign-in page of the realm (loginTheme in the realm file), with the look of the back office.
+COPY themes/ /opt/keycloak/themes/

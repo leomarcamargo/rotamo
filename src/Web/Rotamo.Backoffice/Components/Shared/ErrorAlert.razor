@@ -1,0 +1,21 @@
+<div class="alert alert-error" role="alert">
+    <p>@Error.Message</p>
+    @if (Error.SessionExpired)
+    {
+        <a class="btn btn-primary" href="@SignInUrl" data-enhance-nav="false">Sign in again</a>
+    }
+    else if (OnRetry.HasDelegate)
+    {
+        <button type="button" class="btn btn-secondary" @onclick="OnRetry">Try again</button>
+    }
+</div>
+
+@code {
+    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+
+    [Parameter, EditorRequired] public PageError Error { get; set; } = default!;
+
+    [Parameter] public EventCallback OnRetry { get; set; }
+
+    private string SignInUrl => $"login?returnUrl={Uri.EscapeDataString(NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Insert(0, "/"))}";
+}
