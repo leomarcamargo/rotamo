@@ -35,7 +35,7 @@ internal static class SetupServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        builder.Services.AddSingleton(TopologyCatalog.Empty);
+        builder.Services.AddSingleton(RotamoTopology.Create());
 
         // Aspire injects ConnectionStrings:sql and ConnectionStrings:rabbitmq through WithReference.
         var sqlConnectionString = builder.Configuration.GetConnectionString("sql")

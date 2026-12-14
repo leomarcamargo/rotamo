@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\..\src\BuildingBlocks\Rotamo.Infrastructure.Persistence\Rotamo.Infrastructure.Persistence.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Security\Rotamo.Infrastructure.CrossCutting.Security.csproj" />
     <ProjectReference Include="..\Rotamo.Testing.Containers\Rotamo.Testing.Containers.csproj" />
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\Rotamo.Contracts\Rotamo.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

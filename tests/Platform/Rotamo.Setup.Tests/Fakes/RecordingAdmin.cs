@@ -1,5 +1,5 @@
+using Rotamo.Contracts.Topologies;
 using Rotamo.Setup.Abstractions;
-
 
 namespace Rotamo.Setup.Tests.Fakes;
 
@@ -16,10 +16,10 @@ internal sealed class RecordingAdmin : IBrokerAdmin
     }
 
     public Task DeclareQueueAsync(
-        string name,
+        QueueDefinition queue,
         CancellationToken cancellationToken)
     {
-        Calls.Add($"queue {name}");
+        Calls.Add($"queue {queue.Name}");
         return Task.CompletedTask;
     }
 

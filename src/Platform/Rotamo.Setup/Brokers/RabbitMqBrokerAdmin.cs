@@ -1,4 +1,5 @@
 using RabbitMQ.Client;
+using Rotamo.Contracts.Topologies;
 using Rotamo.Setup.Abstractions;
 
 namespace Rotamo.Setup.Brokers;
@@ -14,15 +15,31 @@ internal sealed class RabbitMqBrokerAdmin(IChannel channel) : IBrokerAdmin
 
     /// <inheritdoc />
     public Task DeclareQueueAsync(
-        string name,
-        CancellationToken cancellationToken) =>
-        channel.QueueDeclareAsync(
-            name,
+        QueueDefinition queue,
+        CancellationToken cancellationToken)
+    {
+        var arguments = new Dictionary<string, object?> { ["x-queue-type"] = "quorum" };
+
+        if (queue.SingleActiveConsumer)
+            arguments["x-single-active-consumer"] = true;
+
+        if (queue.MessageTtl is { } messageTtl)
+            arguments["x-message-ttl"] = (int)messageTtl.TotalMilliseconds;
+
+        if (queue.DeadLetterExchange is not null)
+            arguments["x-dead-letter-exchange"] = queue.DeadLetterExchange;
+
+        if (queue.DeadLetterRoutingKey is not null)
+            arguments["x-dead-letter-routing-key"] = queue.DeadLetterRoutingKey;
+
+        return channel.QueueDeclareAsync(
+            queue.Name,
             durable: true,
             exclusive: false,
             autoDelete: false,
-            arguments: new Dictionary<string, object?> { ["x-queue-type"] = "quorum" },
+            arguments: arguments,
             cancellationToken: cancellationToken);
+    }
 
     /// <inheritdoc />
     public Task BindAsync(
