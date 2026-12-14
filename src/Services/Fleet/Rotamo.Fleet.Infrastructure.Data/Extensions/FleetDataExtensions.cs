@@ -22,6 +22,7 @@ public static class FleetDataExtensions
 
         builder.AddServiceDbContext<FleetDbContext>(ConnectionStringName);
         builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
+        builder.Services.AddScoped<IReservationRepository, ReservationRepository>();
 
         return builder;
     }

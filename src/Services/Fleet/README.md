@@ -6,7 +6,7 @@ Owns the vehicles, their status and their reservations. Formerly the Vehicles AP
 
 | Project | Content |
 |---|---|
-| `Rotamo.Fleet.Domain` | Entities (`Vehicle`, `Reservation`), enums and the repository contract |
+| `Rotamo.Fleet.Domain` | Entities (`Vehicle`, `Reservation`), enums and the repository contracts (`IVehicleRepository`, `IReservationRepository`) |
 | `Rotamo.Fleet.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators |
 | `Rotamo.Fleet.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
 | `Rotamo.Fleet.API` | HTTP endpoints, on port 5102, and the job that releases expired reservations |

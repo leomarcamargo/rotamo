@@ -4,8 +4,9 @@ using Rotamo.Fleet.Domain.Enums;
 namespace Rotamo.Fleet.Domain.Abstractions;
 
 /// <summary>
-/// Stores the vehicles and their reservations. What <c>Add</c> receives and what the <c>ForUpdate</c> and reservation
-/// reads return is written together by <see cref="SaveChangesAsync"/> or <see cref="TrySaveChangesAsync"/>.
+/// Stores the vehicles. What <c>Add</c> receives and what <see cref="FindForUpdateAsync"/> returns is written by
+/// <see cref="SaveChangesAsync"/> or <see cref="TrySaveChangesAsync"/>, together with what <see cref="IReservationRepository"/>
+/// received or returned, in one transaction.
 /// </summary>
 public interface IVehicleRepository
 {
@@ -49,14 +50,6 @@ public interface IVehicleRepository
         Guid id,
         CancellationToken cancellationToken);
 
-    /// <summary>Reads the reservation of a ride.</summary>
-    /// <param name="rideId">The ride.</param>
-    /// <param name="cancellationToken">Cancels the query.</param>
-    /// <returns>The reservation, or <see langword="null"/>.</returns>
-    Task<Reservation?> FindReservationAsync(
-        Guid rideId,
-        CancellationToken cancellationToken);
-
     /// <summary>Lists the reserved vehicles whose reservation is past its deadline, the oldest first, up to a batch.</summary>
     /// <param name="now">The current time.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
@@ -76,10 +69,6 @@ public interface IVehicleRepository
     /// <summary>Adds a vehicle to be saved.</summary>
     /// <param name="vehicle">The vehicle.</param>
     void Add(Vehicle vehicle);
-
-    /// <summary>Adds a reservation to be saved.</summary>
-    /// <param name="reservation">The reservation.</param>
-    void Add(Reservation reservation);
 
     /// <summary>Saves the pending additions and changes, all or none, failing when another request got there first.</summary>
     /// <param name="cancellationToken">Cancels the save.</param>

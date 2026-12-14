@@ -8,9 +8,11 @@ namespace Rotamo.Fleet.Application.Commands.ConfirmReservation;
 
 /// <summary>Handles <see cref="ConfirmReservationCommand"/>.</summary>
 /// <param name="vehicleRepository">The vehicle repository.</param>
+/// <param name="reservationRepository">The reservation repository.</param>
 /// <param name="timeProvider">The clock.</param>
 public sealed class ConfirmReservationCommandHandler(
     IVehicleRepository vehicleRepository,
+    IReservationRepository reservationRepository,
     TimeProvider timeProvider)
     : IRequestHandler<ConfirmReservationCommand, Unit>
 {
@@ -28,7 +30,7 @@ public sealed class ConfirmReservationCommandHandler(
             var vehicle = await vehicleRepository.FindForUpdateAsync(request.VehicleId, cancellationToken)
                 ?? throw new EntityNotFoundException(nameof(Vehicle), request.VehicleId);
 
-            var reservation = await vehicleRepository.FindReservationAsync(request.RideId, cancellationToken);
+            var reservation = await reservationRepository.FindByRideIdAsync(request.RideId, cancellationToken);
             if (reservation is null || reservation.VehicleId != vehicle.Id)
                 throw new EntityNotFoundException(nameof(Reservation), request.RideId);
 

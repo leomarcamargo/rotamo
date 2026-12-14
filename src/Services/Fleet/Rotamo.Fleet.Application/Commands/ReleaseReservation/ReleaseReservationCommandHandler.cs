@@ -8,7 +8,10 @@ namespace Rotamo.Fleet.Application.Commands.ReleaseReservation;
 
 /// <summary>Handles <see cref="ReleaseReservationCommand"/>.</summary>
 /// <param name="vehicleRepository">The vehicle repository.</param>
-public sealed class ReleaseReservationCommandHandler(IVehicleRepository vehicleRepository)
+/// <param name="reservationRepository">The reservation repository.</param>
+public sealed class ReleaseReservationCommandHandler(
+    IVehicleRepository vehicleRepository,
+    IReservationRepository reservationRepository)
     : IRequestHandler<ReleaseReservationCommand, Unit>
 {
     private const int Attempts = 3;
@@ -25,7 +28,7 @@ public sealed class ReleaseReservationCommandHandler(IVehicleRepository vehicleR
             var vehicle = await vehicleRepository.FindForUpdateAsync(request.VehicleId, cancellationToken)
                 ?? throw new EntityNotFoundException(nameof(Vehicle), request.VehicleId);
 
-            var reservation = await vehicleRepository.FindReservationAsync(request.RideId, cancellationToken);
+            var reservation = await reservationRepository.FindByRideIdAsync(request.RideId, cancellationToken);
             var reservationHolds = reservation is { Status: ReservationStatus.Active or ReservationStatus.Confirmed } &&
                 reservation.VehicleId == vehicle.Id;
 
