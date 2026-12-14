@@ -2,7 +2,10 @@ using Rotamo.Contracts.Topologies;
 
 namespace Rotamo.Setup.Abstractions;
 
-/// <summary>The broker operations needed to declare the topology. Every operation is idempotent.</summary>
+/// <summary>
+/// The broker operations needed to declare the topology. Declaring again is idempotent for an identical definition; the
+/// broker refuses a queue that exists with different arguments, so changing one needs a new queue.
+/// </summary>
 public interface IBrokerAdmin
 {
     /// <summary>Declares a durable topic exchange.</summary>

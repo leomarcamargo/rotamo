@@ -37,7 +37,7 @@ public sealed class BrokerTopologyIntegrationTests(RabbitMqFixture rabbitMqFixtu
         var cancellationToken = TestContext.Current.CancellationToken;
         await RunSetupAsync(cancellationToken);
 
-        var queues = (await rabbitMqFixture.GetListAsync("queues", cancellationToken))
+        var queues = (await ReadQueuesAsync(cancellationToken))
             .ToDictionary(queue => queue.GetProperty("name").GetString()!);
 
         foreach (var queueDefinition in RotamoTopology.Create().Queues)
@@ -151,17 +151,59 @@ public sealed class BrokerTopologyIntegrationTests(RabbitMqFixture rabbitMqFixtu
 
     private async Task<TopologySnapshot> ReadTopologyAsync(CancellationToken cancellationToken)
     {
-        var queues = (await rabbitMqFixture.GetListAsync("queues", cancellationToken))
+        var queues = (await ReadQueuesAsync(cancellationToken))
             .Select(queue => $"{queue.GetProperty("name").GetString()} {queue.GetProperty("arguments")}")
             .Order()
             .ToList();
-        var bindings = (await rabbitMqFixture.GetListAsync("bindings", cancellationToken))
-            .Where(binding => binding.GetProperty("source").GetString() != string.Empty)
+        var bindings = (await ReadBindingsAsync(cancellationToken))
             .Select(binding => $"{binding.GetProperty("source").GetString()} {binding.GetProperty("destination").GetString()} {binding.GetProperty("routing_key").GetString()}")
             .Order()
             .ToList();
 
         return new TopologySnapshot(queues, bindings);
+    }
+
+    // The management API is fed asynchronously, so a list read right after the Setup can still miss entries: wait for
+    // every entry of the catalog before using it.
+    private Task<IReadOnlyList<JsonElement>> ReadQueuesAsync(CancellationToken cancellationToken)
+    {
+        var expected = RotamoTopology.Create().Queues.Count;
+
+        return ReadUntilAsync("queues", queues => queues.Count == expected, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<JsonElement>> ReadBindingsAsync(CancellationToken cancellationToken)
+    {
+        var expected = RotamoTopology.Create().Bindings.Count;
+
+        var bindings = await ReadUntilAsync(
+            "bindings",
+            candidates => candidates.Count(IsFromAnExchange) == expected,
+            cancellationToken);
+
+        return [.. bindings.Where(IsFromAnExchange)];
+    }
+
+    // Bindings of the default exchange have an empty source and belong to the broker, not to the catalog.
+    private static bool IsFromAnExchange(JsonElement binding) => binding.GetProperty("source").GetString() != string.Empty;
+
+    private async Task<IReadOnlyList<JsonElement>> ReadUntilAsync(
+        string path,
+        Func<IReadOnlyList<JsonElement>, bool> isComplete,
+        CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(_waitLimit);
+
+        while (true)
+        {
+            var elements = await rabbitMqFixture.GetListAsync(path, timeout.Token);
+
+            if (isComplete(elements))
+                return elements;
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
+        }
     }
 
     private static async Task<bool> WaitForAsync(

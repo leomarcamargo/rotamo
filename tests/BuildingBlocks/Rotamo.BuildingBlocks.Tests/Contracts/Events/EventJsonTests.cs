@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Rotamo.Contracts.Events;
 using Rotamo.Contracts.Events.Fleet;
 using Rotamo.Contracts.Events.Rides;
@@ -54,6 +55,52 @@ public sealed class EventJsonTests
         var body = EventJson.Serialize(new VehicleUnlocked(Guid.CreateVersion7(), Guid.CreateVersion7(), _moment));
 
         System.Text.Encoding.UTF8.GetString(body).ShouldContain("\"vehicleId\"");
+    }
+
+    [Fact]
+    public void Deserialize_WhenTheBodyHasNoFields_ShouldThrowForEveryEvent()
+    {
+        AssertRefusesEmptyBody<RideRequested>();
+        AssertRefusesEmptyBody<RideStarted>();
+        AssertRefusesEmptyBody<RideFinished>();
+        AssertRefusesEmptyBody<RideCancelled>();
+        AssertRefusesEmptyBody<RideFailed>();
+        AssertRefusesEmptyBody<VehicleUnlocked>();
+        AssertRefusesEmptyBody<VehicleUnlockFailed>();
+        AssertRefusesEmptyBody<VehicleStatusChanged>();
+    }
+
+    [Fact]
+    public void Deserialize_WhenARequiredFieldIsMissing_ShouldThrow()
+    {
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { vehicleId = Guid.CreateVersion7(), rideId = Guid.CreateVersion7() });
+
+        Should.Throw<JsonException>(() => EventJson.Deserialize<VehicleUnlocked>(body));
+    }
+
+    [Fact]
+    public void Deserialize_WhenANonNullableFieldIsNull_ShouldThrow()
+    {
+        var body = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            vehicleId = Guid.CreateVersion7(),
+            rideId = Guid.CreateVersion7(),
+            reason = (string?)null,
+            failedAt = _moment,
+        });
+
+        Should.Throw<JsonException>(() => EventJson.Deserialize<VehicleUnlockFailed>(body));
+    }
+
+    [Fact]
+    public void Options_ShouldBeReadOnly() => EventJson.Options.IsReadOnly.ShouldBeTrue();
+
+    private static void AssertRefusesEmptyBody<TEvent>()
+        where TEvent : IIntegrationEvent
+    {
+        var body = "{}"u8.ToArray();
+
+        Should.Throw<JsonException>(() => EventJson.Deserialize<TEvent>(body));
     }
 
     private static void RoundTrip<TEvent>(TEvent payload)

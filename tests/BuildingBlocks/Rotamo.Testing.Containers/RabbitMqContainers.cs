@@ -5,7 +5,7 @@ namespace Rotamo.Testing.Containers;
 /// <summary>Starts the RabbitMQ container that the integration tests share the definition of.</summary>
 public static class RabbitMqContainers
 {
-    /// <summary>The image of the RabbitMQ container. The AppHost uses the same version.</summary>
+    /// <summary>The image of the RabbitMQ container. A test in the AppHost tests checks that the AppHost uses the same version.</summary>
     public const string Image = "rabbitmq:4.4.1-management";
 
     /// <summary>The port of the management API, which tests use to read the topology.</summary>

@@ -53,4 +53,22 @@ public sealed class EventEnvelopeTests
 
         Should.Throw<FormatException>(() => EventEnvelope.FromHeaders(headers));
     }
+
+    [Theory]
+    [InlineData(EventHeaders.Id, "not-a-guid")]
+    [InlineData(EventHeaders.Time, "yesterday-ish")]
+    [InlineData(EventHeaders.AggregateVersion, "abc")]
+    [InlineData(EventHeaders.AggregateVersion, "-1")]
+    [InlineData(EventHeaders.AggregateVersion, "99999999999999999999")]
+    public void FromHeaders_WhenAHeaderIsMalformedOrOutOfRange_ShouldThrowFormatException(
+        string header,
+        string value)
+    {
+        var headers = new Dictionary<string, object?>(CreateEnvelope(null).ToHeaders())
+        {
+            [header] = value,
+        };
+
+        Should.Throw<FormatException>(() => EventEnvelope.FromHeaders(headers));
+    }
 }

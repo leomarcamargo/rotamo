@@ -6,11 +6,11 @@ namespace Rotamo.Contracts.Events;
 /// <summary>The JSON format of an event payload, shared by every publisher and consumer.</summary>
 public static class EventJson
 {
-    /// <summary>The serializer options: camel case, enums as text.</summary>
-    public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() },
-    };
+    /// <summary>
+    /// The serializer options: camel case, enums as text, and a payload that lacks a field or has a null in a non-nullable
+    /// one is refused, so a malformed message fails instead of becoming an event full of default values. Read-only.
+    /// </summary>
+    public static JsonSerializerOptions Options { get; } = CreateOptions();
 
     /// <summary>Writes a payload as UTF-8 JSON.</summary>
     /// <typeparam name="TEvent">The event type.</typeparam>
@@ -29,4 +29,17 @@ public static class EventJson
         where TEvent : IIntegrationEvent =>
         JsonSerializer.Deserialize<TEvent>(body, Options)
             ?? throw new JsonException($"The body of {TEvent.Type} is null.");
+
+    private static JsonSerializerOptions CreateOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            RespectRequiredConstructorParameters = true,
+            RespectNullableAnnotations = true,
+            Converters = { new JsonStringEnumConverter() },
+        };
+        options.MakeReadOnly(populateMissingResolver: true);
+
+        return options;
+    }
 }

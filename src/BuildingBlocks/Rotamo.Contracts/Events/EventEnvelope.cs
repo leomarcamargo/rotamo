@@ -48,20 +48,33 @@ public sealed record EventEnvelope(
     /// <summary>Reads an envelope from AMQP application headers. The broker may deliver text as bytes.</summary>
     /// <param name="headers">The headers of the received message.</param>
     /// <returns>The envelope.</returns>
-    /// <exception cref="FormatException">A required header is missing or malformed.</exception>
+    /// <exception cref="FormatException">A required header is missing, or one is malformed or out of range.</exception>
     public static EventEnvelope FromHeaders(IReadOnlyDictionary<string, object?> headers)
     {
         ArgumentNullException.ThrowIfNull(headers);
 
+        var idText = Required(headers, EventHeaders.Id);
+        var timeText = Required(headers, EventHeaders.Time);
+        var aggregateVersionText = Required(headers, EventHeaders.AggregateVersion);
+
+        if (!Guid.TryParse(idText, CultureInfo.InvariantCulture, out var id))
+            throw new FormatException($"The header '{EventHeaders.Id}' is not a GUID.");
+
+        if (!DateTimeOffset.TryParse(timeText, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time))
+            throw new FormatException($"The header '{EventHeaders.Time}' is not a date and time.");
+
+        if (!long.TryParse(aggregateVersionText, NumberStyles.None, CultureInfo.InvariantCulture, out var aggregateVersion))
+            throw new FormatException($"The header '{EventHeaders.AggregateVersion}' is not a valid version.");
+
         return new EventEnvelope(
-            Guid.Parse(Required(headers, EventHeaders.Id), CultureInfo.InvariantCulture),
+            id,
             Required(headers, EventHeaders.Type),
             Required(headers, EventHeaders.Source),
-            DateTimeOffset.Parse(Required(headers, EventHeaders.Time), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+            time,
             Required(headers, EventHeaders.Subject),
             Required(headers, EventHeaders.CorrelationId),
             Optional(headers, EventHeaders.Traceparent),
-            long.Parse(Required(headers, EventHeaders.AggregateVersion), CultureInfo.InvariantCulture));
+            aggregateVersion);
     }
 
     private static string Required(
