@@ -3,30 +3,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rotamo.Setup.Abstractions;
 using Rotamo.Setup.Extensions;
+using Rotamo.Setup.Tests.Fixtures;
 using Shouldly;
-using Rotamo.Testing.Containers;
-using Testcontainers.MsSql;
 
 namespace Rotamo.Setup.Tests.Migrations;
 
 /// <summary>Runs the registered service migrations against a real SQL Server container. Requires Docker.</summary>
-public sealed class ServiceMigrationTests : IAsyncLifetime
+public sealed class ServiceMigrationTests(SqlServerFixture sqlServerFixture) : IClassFixture<SqlServerFixture>
 {
-    private MsSqlContainer _sqlContainer = null!;
-
-    public async ValueTask InitializeAsync() => _sqlContainer = await SqlServerContainers.StartAsync();
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_sqlContainer is not null)
-            await _sqlContainer.DisposeAsync();
-    }
-
     [Fact]
     public async Task MigrateAsync_ShouldCreateTheTablesOfEachServiceInItsOwnDatabase()
     {
         var builder = Host.CreateApplicationBuilder();
-        builder.Configuration["ConnectionStrings:sql"] = _sqlContainer.GetConnectionString();
+        builder.Configuration["ConnectionStrings:sql"] = sqlServerFixture.ConnectionString;
         builder.Configuration["ConnectionStrings:rabbitmq"] = "amqp://localhost";
         builder.AddSetup();
         using var host = builder.Build();
@@ -48,7 +37,7 @@ public sealed class ServiceMigrationTests : IAsyncLifetime
         string database,
         string table)
     {
-        var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString()) { InitialCatalog = database };
+        var connectionString = new SqlConnectionStringBuilder(sqlServerFixture.ConnectionString) { InitialCatalog = database };
         await using var connection = new SqlConnection(connectionString.ConnectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = connection.CreateCommand();

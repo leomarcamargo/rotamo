@@ -4,25 +4,14 @@ using Microsoft.Extensions.Options;
 using Rotamo.Setup.Catalogs;
 using Rotamo.Setup.Databases;
 using Rotamo.Setup.Options;
-using Rotamo.Testing.Containers;
+using Rotamo.Setup.Tests.Fixtures;
 using Shouldly;
-using Testcontainers.MsSql;
 
 namespace Rotamo.Setup.Tests.Databases;
 
 /// <summary>Runs the step against a real SQL Server container. Requires Docker.</summary>
-public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
+public sealed class DatabaseProvisioningStepTests(SqlServerFixture sqlServerFixture) : IClassFixture<SqlServerFixture>
 {
-    private MsSqlContainer _sqlContainer = null!;
-
-    public async ValueTask InitializeAsync() => _sqlContainer = await SqlServerContainers.StartAsync();
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_sqlContainer is not null)
-            await _sqlContainer.DisposeAsync();
-    }
-
     [Fact]
     public async Task RunAsync_ShouldCreateADatabaseAndARestrictedLoginPerService()
     {
@@ -66,7 +55,7 @@ public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
         }
 
         return new DatabaseProvisioningStep(
-            _sqlContainer.GetConnectionString(),
+            sqlServerFixture.ConnectionString,
             Microsoft.Extensions.Options.Options.Create(setupOptions),
             NullLogger<DatabaseProvisioningStep>.Instance);
     }
@@ -75,7 +64,7 @@ public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
         string service,
         string passwordSuffix = "")
     {
-        var builder = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString())
+        var builder = new SqlConnectionStringBuilder(sqlServerFixture.ConnectionString)
         {
             UserID = service,
             Password = PasswordOf(service, passwordSuffix),
