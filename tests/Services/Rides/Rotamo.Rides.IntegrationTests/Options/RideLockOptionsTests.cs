@@ -6,7 +6,8 @@ using Shouldly;
 
 namespace Rotamo.Rides.IntegrationTests.Options;
 
-public sealed class RideLockOptionsTests(RidesApiFactory ridesApiFactory) : IClassFixture<RidesApiFactory>
+[Collection(RidesApiDefinition.Name)]
+public sealed class RideLockOptionsTests(RidesApiFactory ridesApiFactory)
 {
     [Fact]
     public void AcquireTimeout_ShouldDefaultToHalfASecond()

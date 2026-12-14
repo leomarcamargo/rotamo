@@ -9,7 +9,8 @@ using Shouldly;
 
 namespace Rotamo.Fleet.IntegrationTests.Endpoints;
 
-public sealed class VehiclePhotoEndpointTests(FleetApiFactory fleetApiFactory) : IClassFixture<FleetApiFactory>
+[Collection(FleetApiDefinition.Name)]
+public sealed class VehiclePhotoEndpointTests(FleetApiFactory fleetApiFactory)
 {
     private readonly HttpClient _httpClient = fleetApiFactory.CreateOperatorClient();
 
@@ -77,6 +78,25 @@ public sealed class VehiclePhotoEndpointTests(FleetApiFactory fleetApiFactory) :
         var response = await UploadAsync(id, new byte[(2 * 1024 * 1024) + 1]);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task UploadPhoto_WhenFilesRefusesTheTypeOfAFileNamedAsAnImage_ShouldReturnBadRequestAndKeepTheVehicleWithoutPhoto()
+    {
+        var id = await CreateVehicleAsync();
+        fleetApiFactory.FilesHandler.RefusesTheType = true;
+
+        try
+        {
+            var response = await UploadAsync(id, [0x4D, 0x5A, 0x90, 0x00]);
+
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await ReadPhotoUrlAsync(id)).ShouldBeNull();
+        }
+        finally
+        {
+            fleetApiFactory.FilesHandler.RefusesTheType = false;
+        }
     }
 
     [Fact]

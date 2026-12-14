@@ -7,7 +7,8 @@ using Shouldly;
 namespace Rotamo.Rides.IntegrationTests.Endpoints;
 
 /// <summary>Proves the single active ride rule under real concurrency, with SQL Server and Redis running.</summary>
-public sealed class RideConcurrencyTests(RidesApiFactory ridesApiFactory) : IClassFixture<RidesApiFactory>
+[Collection(RidesApiDefinition.Name)]
+public sealed class RideConcurrencyTests(RidesApiFactory ridesApiFactory)
 {
     private const int ParallelStarts = 50;
 
