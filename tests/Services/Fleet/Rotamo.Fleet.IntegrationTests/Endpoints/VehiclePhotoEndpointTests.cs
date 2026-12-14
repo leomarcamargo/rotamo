@@ -9,7 +9,8 @@ using Shouldly;
 
 namespace Rotamo.Fleet.IntegrationTests.Endpoints;
 
-public sealed class VehiclePhotoEndpointTests(FleetApiFactory fleetApiFactory) : IClassFixture<FleetApiFactory>
+[Collection(FleetApiDefinition.Name)]
+public sealed class VehiclePhotoEndpointTests(FleetApiFactory fleetApiFactory)
 {
     private readonly HttpClient _httpClient = fleetApiFactory.CreateOperatorClient();
 

@@ -9,7 +9,8 @@ using Shouldly;
 namespace Rotamo.Rides.IntegrationTests.Repositories;
 
 /// <summary>Proves the rule in the database itself, bypassing the lock and the checks of the use cases.</summary>
-public sealed class RideRepositoryTests(RidesApiFactory ridesApiFactory) : IClassFixture<RidesApiFactory>
+[Collection(RidesApiDefinition.Name)]
+public sealed class RideRepositoryTests(RidesApiFactory ridesApiFactory)
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 

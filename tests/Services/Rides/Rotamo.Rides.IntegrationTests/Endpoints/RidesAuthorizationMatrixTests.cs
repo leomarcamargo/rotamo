@@ -8,7 +8,8 @@ using Shouldly;
 namespace Rotamo.Rides.IntegrationTests.Endpoints;
 
 /// <summary>Every route of Rides with what it asks of the caller. A route without a row fails the coverage test.</summary>
-public sealed class RidesAuthorizationMatrixTests(RidesApiFactory ridesApiFactory) : IClassFixture<RidesApiFactory>
+[Collection(RidesApiDefinition.Name)]
+public sealed class RidesAuthorizationMatrixTests(RidesApiFactory ridesApiFactory)
 {
     private static readonly RouteAccess _account = RouteAccess.ForRoles(Audiences.RidesApi, Roles.Account);
 

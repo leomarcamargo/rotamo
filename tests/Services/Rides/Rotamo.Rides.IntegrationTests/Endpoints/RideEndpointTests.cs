@@ -15,7 +15,8 @@ using Shouldly;
 
 namespace Rotamo.Rides.IntegrationTests.Endpoints;
 
-public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassFixture<RidesApiFactory>
+[Collection(RidesApiDefinition.Name)]
+public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory)
 {
     private readonly HttpClient _httpClient = ridesApiFactory.CreateClient();
 

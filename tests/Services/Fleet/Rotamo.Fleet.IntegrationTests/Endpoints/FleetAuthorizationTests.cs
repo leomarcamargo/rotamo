@@ -6,7 +6,7 @@ using Shouldly;
 
 namespace Rotamo.Fleet.IntegrationTests.Endpoints;
 
-[Collection(FleetAuthorizationDefinition.Name)]
+[Collection(FleetApiDefinition.Name)]
 public sealed class FleetAuthorizationTests(FleetApiFactory fleetApiFactory)
 {
     private static readonly Guid _vehicleId = Guid.NewGuid();

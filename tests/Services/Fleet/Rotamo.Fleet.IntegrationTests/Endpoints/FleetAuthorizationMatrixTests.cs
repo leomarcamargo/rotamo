@@ -8,7 +8,7 @@ using Shouldly;
 namespace Rotamo.Fleet.IntegrationTests.Endpoints;
 
 /// <summary>Every route of Fleet with what it asks of the caller. A route without a row fails the coverage test.</summary>
-[Collection(FleetAuthorizationDefinition.Name)]
+[Collection(FleetApiDefinition.Name)]
 public sealed class FleetAuthorizationMatrixTests(FleetApiFactory fleetApiFactory)
 {
     private static readonly RouteAccess _operator = RouteAccess.ForRoles(Audiences.FleetApi, Roles.FleetOperator, Roles.Admin);
