@@ -37,6 +37,9 @@ public sealed class Vehicle : AuditableEntity, IVersioned
     /// <summary>When the reservation expires, while the vehicle is reserved.</summary>
     public DateTimeOffset? ReservedUntil { get; private set; }
 
+    /// <summary>The photo in the Files service, or <see langword="null"/> when the vehicle has none.</summary>
+    public Guid? PhotoFileId { get; private set; }
+
     /// <inheritdoc />
     public byte[] RowVersion { get; private set; } = [];
 
@@ -84,6 +87,30 @@ public sealed class Vehicle : AuditableEntity, IVersioned
         EnergyType = energyType;
     }
 
+    /// <summary>Points the vehicle at a new photo.</summary>
+    /// <param name="fileId">The file in the Files service.</param>
+    /// <returns>The previous photo, which the caller has to delete, or <see langword="null"/>.</returns>
+    public Guid? ReplacePhoto(Guid fileId)
+    {
+        if (fileId == Guid.Empty)
+            throw new ArgumentException("A photo needs a file.", nameof(fileId));
+
+        var previous = PhotoFileId;
+        PhotoFileId = fileId;
+
+        return previous;
+    }
+
+    /// <summary>Removes the photo of the vehicle.</summary>
+    /// <returns>The photo that was removed, which the caller has to delete, or <see langword="null"/>.</returns>
+    public Guid? RemovePhoto()
+    {
+        var previous = PhotoFileId;
+        PhotoFileId = null;
+
+        return previous;
+    }
+
     /// <summary>Holds an available vehicle for a ride.</summary>
     /// <param name="rideId">The ride that gets the vehicle.</param>
     /// <param name="until">When the reservation expires.</param>
@@ -129,7 +156,8 @@ public sealed class Vehicle : AuditableEntity, IVersioned
 
         EnsureHeldBy(rideId);
 
-        if (ReservedUntil <= timeProvider.GetUtcNow())
+        var now = timeProvider.GetUtcNow();
+        if (ReservedUntil <= now)
             throw new BusinessException($"The reservation of vehicle '{Id}' for ride '{rideId}' expired");
 
         Status = VehicleStatus.InRide;

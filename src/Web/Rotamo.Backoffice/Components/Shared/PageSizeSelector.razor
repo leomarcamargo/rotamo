@@ -1,0 +1,27 @@
+<label class="inline-field">
+    <span>Per page</span>
+    <select value="@PageSize" @onchange="OnChangedAsync">
+        @foreach (var size in Sizes)
+        {
+            <option value="@size" selected="@(size == PageSize)">@size</option>
+        }
+    </select>
+</label>
+
+@code {
+    public static readonly int[] Sizes = [10, 25, 50, 100];
+
+    [Parameter, EditorRequired] public int PageSize { get; set; }
+
+    [Parameter] public EventCallback<int> OnPageSizeChanged { get; set; }
+
+    private Task OnChangedAsync(ChangeEventArgs e)
+    {
+        var parsed = int.TryParse(e.Value?.ToString(), out var size);
+        var selected = parsed ? size : Sizes[0];
+
+        return OnPageSizeChanged.InvokeAsync(selected);
+    }
+
+    public static int Normalize(int? size) => Sizes.Contains(size ?? 0) ? size!.Value : Sizes[0];
+}

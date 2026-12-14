@@ -1,0 +1,43 @@
+<article class="document @(Document.IsCurrent ? null : "document-replaced")">
+    <div class="document-header">
+        <h3>@DocumentFormat.TypeName(Document.Type)</h3>
+        <span class="badge @(Document.IsCurrent ? "badge-success" : "badge-neutral")">@(Document.IsCurrent ? "Current" : "Replaced")</span>
+        <div class="document-actions">
+            @if (Document.ScanUrl is not null)
+            {
+                <a class="btn btn-secondary" href="@Document.ScanUrl" target="_blank" rel="noopener noreferrer">View scan</a>
+            }
+            else
+            {
+                <span class="muted">@(Document.HasScan ? "Scan unavailable now" : "No scan sent")</span>
+            }
+        </div>
+    </div>
+
+    <dl class="details">
+        <div><dt>Number</dt><dd class="mono">@Document.MaskedNumber</dd></div>
+        @foreach (var field in DocumentFormat.Fields(Document, Today))
+        {
+            <div>
+                <dt>@field.Label</dt>
+                <dd>
+                    @if (field.IsWarning)
+                    {
+                        <span class="badge badge-danger">@field.Value</span>
+                    }
+                    else
+                    {
+                        @field.Value
+                    }
+                </dd>
+            </div>
+        }
+        <div><dt>Submitted</dt><dd>@DateTimeFormat.Format(Document.SubmittedAt)</dd></div>
+    </dl>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public DocumentResponse Document { get; set; } = default!;
+
+    [Parameter] public DateOnly Today { get; set; }
+}

@@ -1,0 +1,172 @@
+@page "/vehicles/details/{Id:guid}"
+@rendermode RenderModes.InteractiveServerNoPrerender
+@implements IDisposable
+@inject IFleetApiClient FleetApiClient
+
+<PageTitle>@(_vehicle?.Plate ?? "Vehicle")</PageTitle>
+
+@if (_loading)
+{
+    <LoadingIndicator Message="Loading the vehicle…" />
+}
+else if (_vehicle is null && _error is not null)
+{
+    <ErrorAlert Error="_error" OnRetry="LoadAsync" />
+}
+else if (_vehicle is not null)
+{
+    <div class="page-header">
+        <div class="page-title">
+            <PhotoView Url="_vehicle.PhotoUrl" Alt="@_vehicle.Plate" CssClass="photo-thumb" Kind="vehicle" />
+            <div>
+                <h1 class="plate">@_vehicle.Plate</h1>
+                <p>@(string.IsNullOrWhiteSpace(_vehicle.Model) ? "No model" : _vehicle.Model)</p>
+            </div>
+            <StatusBadge Status="@_vehicle.Status" />
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary" href="vehicles">Back to the list</a>
+            <a class="btn btn-primary" href="vehicles/edit/@_vehicle.Id">Edit</a>
+        </div>
+    </div>
+
+    @if (_error is not null)
+    {
+        <ErrorAlert Error="_error" />
+    }
+
+    @if (_message is not null)
+    {
+        <div class="alert alert-success" role="status">@_message</div>
+    }
+
+    <section class="card">
+        <h2>Registration</h2>
+        <dl class="details">
+            <div><dt>Plate</dt><dd>@_vehicle.Plate</dd></div>
+            <div><dt>Model</dt><dd>@_vehicle.Model</dd></div>
+            <div><dt>Category</dt><dd>@_vehicle.Category</dd></div>
+            <div><dt>Energy type</dt><dd>@_vehicle.EnergyType</dd></div>
+            <div><dt>Status</dt><dd><StatusBadge Status="@_vehicle.Status" /></dd></div>
+        </dl>
+    </section>
+
+    <section class="card">
+        <h2>Maintenance</h2>
+        @if (CanPutInMaintenance)
+        {
+            <p class="muted">The vehicle stops being offered to riders until it is activated again.</p>
+            <button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="PutInMaintenanceAsync">Put in maintenance</button>
+        }
+        else if (CanActivate)
+        {
+            <p class="muted">The vehicle is not offered to riders.</p>
+            <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="ActivateAsync">Activate</button>
+        }
+        else
+        {
+            <p class="muted">A vehicle that is reserved or in a ride cannot be taken out for maintenance.</p>
+        }
+    </section>
+
+    <section class="card">
+        <h2>Photo</h2>
+        <div class="photo-row">
+            <PhotoView Url="_vehicle.PhotoUrl" Alt="@_vehicle.Plate" Kind="vehicle" />
+            <div>
+                <p class="muted">JPEG, PNG or WebP, up to @FileSizeFormat.Format(MaxPhotoBytes).</p>
+                <InputFile OnChange="UploadPhotoAsync" accept="image/jpeg,image/png,image/webp" disabled="@_busy" aria-label="Choose a photo" />
+                @if (_vehicle.PhotoUrl is not null)
+                {
+                    <p><button type="button" class="btn btn-secondary" disabled="@_busy" @onclick="RemovePhotoAsync">Remove photo</button></p>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    private const long MaxPhotoBytes = 2 * 1024 * 1024;
+
+    private readonly CancellationTokenSource _disposeCts = new();
+    private VehicleResponse? _vehicle;
+    private bool _loading = true;
+    private bool _busy;
+    private PageError? _error;
+    private string? _message;
+
+    [Parameter] public Guid Id { get; set; }
+
+    private bool CanPutInMaintenance => _vehicle?.Status is VehicleStatuses.Available or VehicleStatuses.Unavailable;
+
+    private bool CanActivate => _vehicle?.Status is VehicleStatuses.Maintenance or VehicleStatuses.Unavailable;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _vehicle = await FleetApiClient.GetVehicleAsync(Id, _disposeCts.Token);
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token))
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task PutInMaintenanceAsync() =>
+        RunAsync(() => FleetApiClient.PutInMaintenanceAsync(Id, _disposeCts.Token), "The vehicle is in maintenance.");
+
+    private Task ActivateAsync() =>
+        RunAsync(() => FleetApiClient.ActivateVehicleAsync(Id, _disposeCts.Token), "The vehicle is available again.");
+
+    private Task RemovePhotoAsync() =>
+        RunAsync(() => FleetApiClient.RemovePhotoAsync(Id, _disposeCts.Token), "The photo was removed.");
+
+    private Task UploadPhotoAsync(InputFileChangeEventArgs e) =>
+        RunAsync(
+            async () =>
+            {
+                // A file over the limit is refused by the file reader before any byte is read.
+                await using var content = e.File.OpenReadStream(MaxPhotoBytes, _disposeCts.Token);
+                return await FleetApiClient.UploadPhotoAsync(Id, e.File.Name, content, _disposeCts.Token);
+            },
+            "The photo was saved.");
+
+    private async Task RunAsync(
+        Func<Task<VehicleResponse>> action,
+        string successMessage)
+    {
+        _busy = true;
+        _error = null;
+        _message = null;
+
+        try
+        {
+            _vehicle = await action();
+            _message = successMessage;
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token) || exception is IOException)
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
+}

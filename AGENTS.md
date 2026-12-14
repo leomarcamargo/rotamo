@@ -16,7 +16,7 @@ Docker must be running. Run from the repository root.
 | Task | Command |
 |---|---|
 | Start everything | `aspire run` |
-| Start one service | `aspire run -- --profile rides` (`all`, `accounts`, `files`, `fleet`, `rides`, `gateway`) |
+| Start one service | `aspire run -- --profile rides` (`all`, `accounts`, `files`, `fleet`, `rides`, `gateway`, `backoffice`) |
 | Build | `dotnet build Rotamo.slnx` |
 | Test | `dotnet test --solution Rotamo.slnx` |
 | Format check | `dotnet format Rotamo.slnx --verify-no-changes` |
@@ -29,6 +29,7 @@ Details: `docs/runbook/local-dev.md` and `CONTRIBUTING.md`.
 - `src/Platform/`: AppHost, ServiceDefaults and the one-shot Setup (databases, logins, migrations, broker topology).
 - `src/BuildingBlocks/`: shared technical libraries, with no business rules.
 - `src/Services/<Service>/`: its own `.slnx`, the projects (Domain, Application, Infrastructure.Data, API) and README.
+- `src/Web/`: the Blazor back office for operators (port 5100): its own `.slnx` and project. Its tests are in `tests/Web/`.
 - `src/Gateway/`: the YARP gateway, the only entry point for clients: its own `.slnx`, project and README. Its tests are in
   `tests/Gateway/`.
 - `tests/`: every test project, in `BuildingBlocks/`, `Platform/` and `Services/<Service>/`. `src/` holds no tests. A

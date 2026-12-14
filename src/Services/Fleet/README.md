@@ -65,6 +65,8 @@ All routes start with `/api/v1`. None requires authentication yet.
 | `PUT` | `/vehicles/{id}` | 400, 404, 409 (plate already registered or concurrent change) |
 | `POST` | `/vehicles/{id}/maintenance` | 404, 409 (neither available nor unavailable) |
 | `DELETE` | `/vehicles/{id}/maintenance` | 404, 409 (neither in maintenance nor unavailable) |
+| `PUT` | `/vehicles/{id}/photo` (multipart, field `photo`) | 400 (empty, too large or not an accepted image), 404, 413, 503 (Files does not answer) |
+| `DELETE` | `/vehicles/{id}/photo` | 404 |
 | `POST` | `/vehicles/{id}/reservations` | 400 (no `Idempotency-Key`), 404, 409 (vehicle not available, or the key no longer holds it) |
 | `PUT` | `/vehicles/{id}/reservations/{rideId}/confirmation` | 404 (no such reservation), 409 (released or expired) |
 | `DELETE` | `/vehicles/{id}/reservations/{rideId}` | 404 (vehicle), 409 (concurrent changes) |
@@ -73,6 +75,8 @@ Confirming and releasing answer 204, also when repeated; releasing what the ride
 
 The list is ordered by plate and returns `items`, `page`, `pageSize` (default 20, at most 100) and `totalCount`.
 Telemetry is provisional: every vehicle reports 1000 km and 80% energy.
+
+The photo is a file in the folder `vehicle-images` of the [Files](../Files/README.md) service (JPEG, PNG or WebP, up to 2 MB, format checked from the bytes). It is confirmed in Files before the vehicle points at it, and the previous one is deleted after the save (a failure to delete is logged). Reading a vehicle returns `photoUrl`, a signed URL that lasts five minutes, and answers without it when Files does not answer. The creation, edit and maintenance routes do not fill `photoUrl`. The photo routes are not published by the gateway: the back office calls them directly.
 
 Creating and editing take a plate of up to 15 characters, a model of up to 100, a category (`Economy`, `Comfort` or
 `Premium`) and an energy type (`Electric` or `Combustion`).
@@ -83,7 +87,7 @@ Every route needs a token issued for the audience `rotamo-fleet-api` (401 otherw
 
 | Routes | Who may call | 403 when |
 |---|---|---|
-| Vehicles (list, read, status, create, edit, maintenance) | a user with the role `fleet-operator` or `admin` | the user has another role |
+| Vehicles (list, read, status, create, edit, maintenance, photo) | a user with the role `fleet-operator` or `admin` | the user has another role |
 | `/vehicles/{id}/reservations/**` | the client `rotamo-rides` with the scope `fleet.reservations.write` | the scope or the client is missing |
 | `/vehicles/{id}/telemetry/latest` | a service with the scope `fleet.telemetry.read` | the scope is missing |
 

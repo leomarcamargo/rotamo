@@ -1,0 +1,167 @@
+@page "/accounts"
+@rendermode RenderModes.InteractiveServerNoPrerender
+@implements IDisposable
+@inject IAccountsApiClient AccountsApiClient
+@inject NavigationManager NavigationManager
+
+<PageTitle>Accounts</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Accounts</h1>
+        <p>The accounts of the platform, the most recent first.</p>
+    </div>
+</div>
+
+<div class="toolbar">
+    <label class="inline-field">
+        <span>Status</span>
+        <select value="@Status" @onchange="OnStatusChanged">
+            <option value="">All</option>
+            @foreach (var status in AccountStatuses.All)
+            {
+                <option value="@status" selected="@(status == Status)">@status</option>
+            }
+        </select>
+    </label>
+    @if (_page is not null)
+    {
+        <span class="muted">@_page.TotalCount.ToString("N0") @(_page.TotalCount == 1 ? "account" : "accounts")</span>
+        <PageSizeSelector PageSize="_pageSize" OnPageSizeChanged="size => Navigate(1, size)" />
+    }
+</div>
+
+@if (_loading)
+{
+    <LoadingIndicator Message="Loading the accounts…" />
+}
+else if (_error is not null)
+{
+    <ErrorAlert Error="_error" OnRetry="LoadAsync" />
+}
+else if (_page is { TotalCount: 0 })
+{
+    <div class="empty-state"><p>No accounts match.</p></div>
+}
+else if (_page is not null)
+{
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Account</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var account in _page.Items)
+            {
+                <tr>
+                    <td data-label="Account">
+                        <div class="identity">
+                            <PhotoView Url="account.PhotoUrl" Alt="@account.Name" CssClass="photo-thumb" Kind="account" />
+                            <span class="identity-text">
+                                <a class="identity-title" href="accounts/details/@account.Id">@account.Name</a>
+                                <span class="identity-sub">@account.Email</span>
+                            </span>
+                        </div>
+                    </td>
+                    <td data-label="Phone" class="nowrap">@(account.PhoneNumber ?? "—")</td>
+                    <td data-label="Status"><StatusBadge Status="@account.Status" /></td>
+                    <td data-label="Created" class="nowrap">@DateTimeFormat.Format(account.CreatedAt)</td>
+                    <td class="row-action"><a class="btn btn-secondary" href="accounts/details/@account.Id">View</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <Pagination PageNumber="_page.Page" TotalPages="_page.TotalPages" OnPageChanged="page => Navigate(page, _pageSize)" />
+}
+
+@code {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private PagedResponse<AccountResponse>? _page;
+    private bool _loading = true;
+    private PageError? _error;
+    private int _pageNumber = 1;
+    private int _pageSize = PageSizeSelector.Sizes[0];
+
+    [SupplyParameterFromQuery(Name = "page")] public int? PageNumber { get; set; }
+
+    [SupplyParameterFromQuery(Name = "size")] public int? PageSize { get; set; }
+
+    [SupplyParameterFromQuery(Name = "status")] public string? Status { get; set; }
+
+    protected override Task OnParametersSetAsync()
+    {
+        _pageNumber = Math.Max(1, PageNumber ?? 1);
+        _pageSize = PageSizeSelector.Normalize(PageSize);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            var status = AccountStatuses.All.Contains(Status ?? string.Empty) ? Status : null;
+            var page = await AccountsApiClient.ListAccountsAsync(status, _pageNumber, _pageSize, _disposeCts.Token);
+
+            if (page.TotalCount > 0 && _pageNumber > page.TotalPages)
+            {
+                Navigate(page.TotalPages, _pageSize);
+                return;
+            }
+
+            _page = page;
+        }
+        catch (Exception exception) when (ErrorMessages.IsExpected(exception, _disposeCts.Token))
+        {
+            _error = ErrorMessages.Describe(exception);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OnStatusChanged(ChangeEventArgs e)
+    {
+        var status = e.Value?.ToString();
+        var statusFilter = string.IsNullOrEmpty(status) ? null : status;
+        var query = new Dictionary<string, object?>
+        {
+            ["status"] = statusFilter,
+            ["page"] = null,
+            ["size"] = _pageSize,
+        };
+
+        var uri = NavigationManager.GetUriWithQueryParameters(query);
+        NavigationManager.NavigateTo(uri);
+    }
+
+    private void Navigate(
+        int page,
+        int size)
+    {
+        int? pageParameter = page <= 1 ? null : page;
+        var query = new Dictionary<string, object?>
+        {
+            ["page"] = pageParameter,
+            ["size"] = size,
+        };
+
+        var uri = NavigationManager.GetUriWithQueryParameters(query);
+        NavigationManager.NavigateTo(uri);
+    }
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
+}

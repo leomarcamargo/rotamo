@@ -1,0 +1,36 @@
+@page "/error"
+@using System.Diagnostics
+@attribute [AllowAnonymous]
+
+<PageTitle>Error</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Something went wrong</h1>
+        <p>An error occurred while processing your request.</p>
+    </div>
+</div>
+
+<section class="card">
+    @if (ShowRequestId)
+    {
+        <p><strong>Request ID:</strong> <code>@RequestId</code></p>
+    }
+    <p class="muted">Try again in a moment. If the problem persists, share the request ID above with the team.</p>
+    <a class="btn btn-primary" href="/">Go to the home page</a>
+</section>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    [PersistentState]
+    public string? RequestId { get; set; }
+
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized()
+    {
+        RequestId ??= Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+    }
+}

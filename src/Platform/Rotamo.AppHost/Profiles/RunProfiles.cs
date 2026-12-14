@@ -23,13 +23,16 @@ internal static class RunProfiles
             Calls: []),
         ["fleet"] = new ServiceDependencies(
             Resources: [AppHostResource.Redis, AppHostResource.Keycloak, AppHostResource.OpenBao],
-            Calls: []),
+            Calls: ["files"]),
         ["rides"] = new ServiceDependencies(
             Resources: [AppHostResource.Redis, AppHostResource.Keycloak, AppHostResource.OpenBao],
             Calls: ["fleet", "accounts"]),
         ["gateway"] = new ServiceDependencies(
             Resources: [AppHostResource.Keycloak],
             Calls: ["accounts", "fleet", "rides"]),
+        ["backoffice"] = new ServiceDependencies(
+            Resources: [AppHostResource.Keycloak, AppHostResource.OpenBao],
+            Calls: ["accounts", "fleet"]),
     };
 
     private static readonly Dictionary<string, ProfileDefinition> _definitions = new(StringComparer.OrdinalIgnoreCase)
@@ -51,6 +54,9 @@ internal static class RunProfiles
             AdditionalResources: []),
         ["gateway"] = new ProfileDefinition(
             Services: ["gateway"],
+            AdditionalResources: []),
+        ["backoffice"] = new ProfileDefinition(
+            Services: ["backoffice"],
             AdditionalResources: []),
     };
 

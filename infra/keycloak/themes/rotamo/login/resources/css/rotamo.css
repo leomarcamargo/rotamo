@@ -1,0 +1,104 @@
+/*
+ * Rotamo look for the sign-in page. The values are the design tokens of the back office (wwwroot/app.css): a change
+ * there is made here too. Only variables and a few rules are overridden; the markup and the behavior are Keycloak's.
+ */
+:root {
+    --rotamo-bg: #f3f5f9;
+    --rotamo-surface: #ffffff;
+    --rotamo-text: #172033;
+    --rotamo-muted: #64708a;
+    --rotamo-border: #e1e6ef;
+    --rotamo-border-strong: #cbd3e1;
+    --rotamo-primary: #2f5bea;
+    --rotamo-primary-hover: #2449c4;
+    --rotamo-radius: 10px;
+    --rotamo-shadow: 0 1px 2px rgba(15, 27, 51, 0.06), 0 1px 3px rgba(15, 27, 51, 0.04);
+
+    /* The variables of the stock theme. */
+    --keycloak-logo-url: url('../img/rotamo-logo.svg');
+    --keycloak-bg-logo-url: none;
+    --keycloak-logo-height: 56px;
+    --keycloak-logo-width: 220px;
+    --keycloak-card-top-color: var(--rotamo-primary);
+
+    /* PatternFly: the primary color of buttons, links and focus. */
+    --pf-v5-global--primary-color--100: var(--rotamo-primary);
+    --pf-v5-global--primary-color--200: var(--rotamo-primary-hover);
+    --pf-v5-global--active-color--100: var(--rotamo-primary);
+    --pf-v5-global--link--Color: var(--rotamo-primary);
+    --pf-v5-global--link--Color--hover: var(--rotamo-primary-hover);
+    --pf-v5-global--BorderColor--100: var(--rotamo-border-strong);
+    --pf-v5-global--BorderRadius--sm: 8px;
+    --pf-v5-global--FontFamily--text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+}
+
+.login-pf body {
+    background: var(--rotamo-bg);
+    color: var(--rotamo-text);
+    font-family: var(--pf-v5-global--FontFamily--text);
+}
+
+/* The logo above the card. The name of the realm stays in the page, with no size, for screen readers. */
+#kc-header-wrapper {
+    width: var(--keycloak-logo-width);
+    height: var(--keycloak-logo-height);
+    margin: 0 auto 0.5rem;
+    background: var(--keycloak-logo-url) no-repeat center / contain;
+    font-size: 0;
+    color: transparent !important;
+}
+
+.pf-v5-c-login__main {
+    background: var(--rotamo-surface);
+    border: 1px solid var(--rotamo-border);
+    border-radius: var(--rotamo-radius);
+    box-shadow: var(--rotamo-shadow);
+    overflow: hidden;
+}
+
+.pf-v5-c-login__main-header {
+    border-top: 4px solid var(--rotamo-primary);
+}
+
+#kc-page-title {
+    color: var(--rotamo-text);
+    font-size: 1.5rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.pf-v5-c-form__label-text {
+    color: var(--rotamo-text);
+    font-weight: 600;
+}
+
+.pf-v5-c-form-control {
+    border-radius: 8px;
+}
+
+.pf-v5-c-form-control:focus-within {
+    --pf-v5-c-form-control--after--BorderColor: var(--rotamo-primary);
+}
+
+.pf-v5-c-button {
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary {
+    --pf-v5-c-button--m-primary--BackgroundColor: var(--rotamo-primary);
+    --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--rotamo-primary-hover);
+    --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--rotamo-primary-hover);
+    --pf-v5-c-button--m-primary--active--BackgroundColor: var(--rotamo-primary-hover);
+}
+
+:focus-visible {
+    outline: 2px solid var(--rotamo-primary);
+    outline-offset: 2px;
+}
+
+.pf-v5-c-login__main-footer-band {
+    background: var(--rotamo-bg);
+    color: var(--rotamo-muted);
+}

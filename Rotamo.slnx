@@ -48,6 +48,13 @@
     <Project Path="tests/BuildingBlocks/Rotamo.Security.TestSupport/Rotamo.Security.TestSupport.csproj" />
     <Project Path="tests/BuildingBlocks/Rotamo.Testing.Containers/Rotamo.Testing.Containers.csproj" />
   </Folder>
+  <Folder Name="/src/Web/">
+    <Project Path="src/Web/Rotamo.Backoffice/Rotamo.Backoffice.csproj" />
+  </Folder>
+  <Folder Name="/tests/Web/">
+    <Project Path="tests/Web/Rotamo.Backoffice.IntegrationTests/Rotamo.Backoffice.IntegrationTests.csproj" />
+    <Project Path="tests/Web/Rotamo.Backoffice.UnitTests/Rotamo.Backoffice.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/Gateway/">
     <Project Path="tests/Gateway/Rotamo.Gateway.IntegrationTests/Rotamo.Gateway.IntegrationTests.csproj" />
     <Project Path="tests/Gateway/Rotamo.Gateway.UnitTests/Rotamo.Gateway.UnitTests.csproj" />

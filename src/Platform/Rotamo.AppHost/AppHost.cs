@@ -248,14 +248,17 @@ var accounts = profile.Runs("accounts")
         .PublishToCompose(ComposeHealthchecks.Http("${ACCOUNTS_PORT}", "/health"), ["5101:${ACCOUNTS_PORT}"])
     : null;
 
+// Fleet keeps the photos of its vehicles in Files, and a read degrades without them when Files does not answer.
 var fleet = profile.Runs("fleet")
     ? builder.AddDotnetProject("fleet", "../../Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
         .WithEnvironment("OpenApi__Enabled", "true")
         .WithReference(ServiceDatabase("fleet"))
+        .WithReference(files!)
         .WithVault(openBao!, "fleet", approleSecretIds["fleet"])
         .WithAuthentication(keycloak!)
         .WaitForCompletion(setup)
         .WaitFor(openBao!)
+        .WaitFor(files!)
         .WithHttpHealthCheck("/health")
         .PublishToCompose(ComposeHealthchecks.Http("${FLEET_PORT}", "/health"), ["5102:${FLEET_PORT}"])
     : null;
@@ -294,6 +297,22 @@ if (profile.Runs("gateway"))
         .WaitFor(rides!)
         .WithHttpHealthCheck("/health")
         .PublishToCompose(ComposeHealthchecks.Http("${GATEWAY_PORT}", "/health"), ["5000:${GATEWAY_PORT}"]);
+}
+
+// The back office is the door of the operators. It signs them in with Keycloak and calls Accounts and Fleet directly with
+// their own token, never through the gateway, which is for clients outside the system. Its sign-in secret comes from OpenBao.
+if (profile.Runs("backoffice"))
+{
+    builder.AddDotnetProject("backoffice", "../../Web/Rotamo.Backoffice/Rotamo.Backoffice.csproj")
+        .WithReference(accounts!)
+        .WithReference(fleet!)
+        .WithVault(openBao!, "backoffice", approleSecretIds["backoffice"])
+        .WithAuthentication(keycloak!)
+        .WaitFor(openBao!)
+        .WaitFor(accounts!)
+        .WaitFor(fleet!)
+        .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${BACKOFFICE_PORT}", "/health"), ["5100:${BACKOFFICE_PORT}"]);
 }
 
 await builder.Build().RunAsync();

@@ -1,0 +1,14 @@
+<span class="badge @CssClass">@Status</span>
+
+@code {
+    [Parameter, EditorRequired] public string Status { get; set; } = string.Empty;
+
+    private string CssClass => Status switch
+    {
+        VehicleStatuses.Available or AccountStatuses.Active or "Unblocked" => "badge-success",
+        VehicleStatuses.Unavailable or AccountStatuses.Blocked => "badge-danger",
+        VehicleStatuses.Maintenance => "badge-warning",
+        VehicleStatuses.Reserved or VehicleStatuses.InRide => "badge-info",
+        _ => "badge-neutral"
+    };
+}

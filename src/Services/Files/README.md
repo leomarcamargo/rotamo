@@ -29,6 +29,7 @@ A folder is a private blob container with a policy, set in the `Files:Folders` s
 |---|---|---|---|
 | `profile-photos` | JPEG, PNG, WebP | 2 MB | `rotamo-accounts` |
 | `driver-licenses` | JPEG, PNG, WebP, PDF | 5 MB | `rotamo-accounts` |
+| `vehicle-images` | JPEG, PNG, WebP | 2 MB | `rotamo-fleet` |
 
 The settings are validated when the service starts: an unknown format, a folder name that is not a valid container name,
 a folder with no writer or a limit above 10 MB stops it. A new folder is a new entry here, plus the scopes of its client

@@ -67,7 +67,7 @@ assert_equal 'Keycloak token audience' rotamo-fleet-api "$audience"
 scopes=$(sed -n 's/.*"scope":"\([^"]*\)".*/\1/p' <<<"$claims" | tr ' ' '\n' | sort | paste -sd' ' -)
 assert_equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' "$scopes"
 
-for service in accounts:5101 files:5106 fleet:5102 rides:5103 gateway:5000; do
+for service in accounts:5101 files:5106 fleet:5102 rides:5103 gateway:5000 backoffice:5100; do
   status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:${service#*:}/health")
   assert_equal "${service%:*} /health" 200 "$status"
 done
