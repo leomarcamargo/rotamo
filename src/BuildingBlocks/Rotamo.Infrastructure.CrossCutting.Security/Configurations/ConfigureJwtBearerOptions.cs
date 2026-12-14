@@ -12,10 +12,10 @@ namespace Rotamo.Infrastructure.CrossCutting.Security.Configurations;
 /// public issuer and the audience of the API. HTTPS metadata is required unless it is turned off by the settings or the host is Development.
 /// </summary>
 /// <param name="authenticationOptions">The validation settings.</param>
-/// <param name="environment">The host environment.</param>
+/// <param name="hostEnvironment">The host environment.</param>
 internal sealed class ConfigureJwtBearerOptions(
     IOptions<JwtAuthenticationOptions> authenticationOptions,
-    IHostEnvironment environment) : IConfigureNamedOptions<JwtBearerOptions>
+    IHostEnvironment hostEnvironment) : IConfigureNamedOptions<JwtBearerOptions>
 {
     public void Configure(JwtBearerOptions options) => Configure(JwtBearerDefaults.AuthenticationScheme, options);
 
@@ -29,12 +29,12 @@ internal sealed class ConfigureJwtBearerOptions(
         var settings = authenticationOptions.Value;
 
         options.MetadataAddress = settings.MetadataAddress;
-        options.RequireHttpsMetadata = settings.RequireHttpsMetadata && !environment.IsDevelopment();
+        options.RequireHttpsMetadata = settings.RequireHttpsMetadata && !hostEnvironment.IsDevelopment();
 
         // Claims keep the names of the token (sub, azp, scope) instead of the legacy WS-* names.
         options.MapInboundClaims = false;
         options.TokenValidationParameters.ValidIssuer = settings.ValidIssuer;
-        options.TokenValidationParameters.ValidAudience = settings.Audience;
+        options.TokenValidationParameters.ValidAudiences = settings.AcceptedAudiences;
         options.TokenValidationParameters.NameClaimType = SecurityClaimTypes.Subject;
         options.TokenValidationParameters.RoleClaimType = SecurityClaimTypes.Role;
 

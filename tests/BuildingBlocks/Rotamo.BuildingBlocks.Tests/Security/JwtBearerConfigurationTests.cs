@@ -42,14 +42,42 @@ public sealed class JwtBearerConfigurationTests
 
         options.MetadataAddress.ShouldBe("http://keycloak:8080/realms/rotamo/.well-known/openid-configuration");
         options.TokenValidationParameters.ValidIssuer.ShouldBe("http://localhost:18080/realms/rotamo");
-        options.TokenValidationParameters.ValidAudience.ShouldBe("rotamo-fleet-api");
+        options.TokenValidationParameters.ValidAudiences.ShouldBe(["rotamo-fleet-api"]);
         options.MapInboundClaims.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Configure_WhenSeveralAudiencesAreSet_ShouldAcceptAllOfThem()
+    {
+        var extra = new Dictionary<string, string?>
+        {
+            ["Authentication:Audience"] = null,
+            ["Authentication:Audiences:0"] = "rotamo-rides-api",
+            ["Authentication:Audiences:1"] = "rotamo-fleet-api",
+        };
+
+        var options = Resolve("Production", "false", "http://keycloak:8080/realms/rotamo/.well-known/openid-configuration", extra);
+
+        options.TokenValidationParameters.ValidAudiences.ShouldBe(["rotamo-rides-api", "rotamo-fleet-api"]);
+    }
+
+    [Fact]
+    public void Configure_WhenNoAudienceIsSet_ShouldRefuseToStart()
+    {
+        var extra = new Dictionary<string, string?> { ["Authentication:Audience"] = null };
+
+        Should.Throw<OptionsValidationException>(() => Resolve(
+            "Production",
+            "false",
+            "http://keycloak:8080/realms/rotamo/.well-known/openid-configuration",
+            extra));
     }
 
     private static JwtBearerOptions Resolve(
         string environment,
         string? requireHttpsMetadata,
-        string metadataAddress)
+        string metadataAddress,
+        Dictionary<string, string?>? extra = null)
     {
         var settings = new Dictionary<string, string?>
         {
@@ -60,6 +88,11 @@ public sealed class JwtBearerConfigurationTests
 
         if (requireHttpsMetadata is not null)
             settings["Authentication:RequireHttpsMetadata"] = requireHttpsMetadata;
+
+        foreach (var (key, value) in extra ?? [])
+        {
+            settings[key] = value;
+        }
 
         var services = new ServiceCollection();
         services.AddLogging();

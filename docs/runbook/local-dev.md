@@ -41,10 +41,11 @@ typed: the development passwords are in the repository. The console prints the l
 
 | Resource | Address | Sign in |
 |---|---|---|
+| Gateway | <http://localhost:5000> (API reference at `/scalar`) | the entry point for clients: a Keycloak token, or the sign-in of the reference (see the [README](../../src/Gateway/README.md)) |
 | Accounts API | <http://localhost:5101> | a Keycloak token (see the [`.http` file](../../src/Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.http)) |
 | Files API | <http://localhost:5106> (internal) | a Keycloak token of a service client (see the [`.http` file](../../src/Services/Files/Rotamo.Files.API/Rotamo.Files.API.http)) |
-| Fleet API | <http://localhost:5102> | none yet |
-| Rides API | <http://localhost:5103> | none yet |
+| Fleet API | <http://localhost:5102> | a Keycloak token |
+| Rides API | <http://localhost:5103> | a Keycloak token |
 | Keycloak | <http://localhost:18080> (health on 19000) | [admin](#keycloak-realm-rotamo) |
 | OpenBao | <http://localhost:8200> | [root token](#openbao) |
 | RabbitMQ management | <http://localhost:15672> (AMQP on 5672) | `rotamo` / `rotamo-rabbitmq-dev` |
@@ -53,7 +54,7 @@ typed: the development passwords are in the repository. The console prints the l
 | Redis | `localhost:6380` | Aspire: generated password, shown in the dashboard. Compose: `rotamo-redis-dev` |
 | Azurite (Blob) | <http://localhost:10000> | emulator account |
 
-The APIs expose `/health` and `/alive`. With Aspire they also serve their OpenAPI document at `/openapi/v1.json`. Each
+The APIs expose `/health` and `/alive`. Accounts, Fleet and Rides serve their OpenAPI document at `/openapi/v1.json` (in Compose too, with `OpenApi:Enabled`), and the gateway shows them at `/scalar` and `/openapi/{service}.json`. Each
 one has an `.http` file with example requests next to its project.
 
 ## Run profiles
@@ -63,11 +64,12 @@ everything starts.
 
 | Profile | Services | Infrastructure besides SQL Server, RabbitMQ and `Rotamo.Setup` |
 |---|---|---|
-| `all` (default) | Accounts, Files, Fleet, Rides | Redis, Azurite, Mailpit, Keycloak, OpenBao |
+| `all` (default) | Accounts, Files, Fleet, Rides, Gateway | Redis, Azurite, Mailpit, Keycloak, OpenBao |
 | `accounts` | Files, Accounts | Azurite, Keycloak, OpenBao |
 | `files` | Files | Azurite, Keycloak, OpenBao |
 | `fleet` | Fleet | Redis, Azurite, Keycloak, OpenBao |
 | `rides` | Fleet, Files, Accounts, Rides | Redis, Azurite, Keycloak, OpenBao |
+| `gateway` | Files, Accounts, Fleet, Rides, Gateway | Redis, Azurite, Keycloak, OpenBao |
 
 ```shell
 aspire run -- --profile rides
@@ -77,7 +79,7 @@ aspire run -- --profile rides
 dotnet run --project src/Platform/Rotamo.AppHost --launch-profile rides
 ```
 
-The same names are launch profiles of the AppHost, so an IDE can start one of them. The Accounts, Files, Fleet and Rides
+The same names are launch profiles of the AppHost, so an IDE can start one of them. The Accounts, Files, Fleet, Rides and Gateway
 solutions include the AppHost, and their `.slnLaunch` file lets Visual Studio start it with the profile of the service.
 
 Persistent containers started by another profile keep running in Docker. The dashboard shows what the current profile

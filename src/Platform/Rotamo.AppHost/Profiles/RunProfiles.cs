@@ -27,6 +27,9 @@ internal static class RunProfiles
         ["rides"] = new ServiceDependencies(
             Resources: [AppHostResource.Redis, AppHostResource.Keycloak, AppHostResource.OpenBao],
             Calls: ["fleet", "accounts"]),
+        ["gateway"] = new ServiceDependencies(
+            Resources: [AppHostResource.Keycloak],
+            Calls: ["accounts", "fleet", "rides"]),
     };
 
     private static readonly Dictionary<string, ProfileDefinition> _definitions = new(StringComparer.OrdinalIgnoreCase)
@@ -45,6 +48,9 @@ internal static class RunProfiles
             AdditionalResources: [AppHostResource.Storage]),
         ["rides"] = new ProfileDefinition(
             Services: ["rides"],
+            AdditionalResources: []),
+        ["gateway"] = new ProfileDefinition(
+            Services: ["gateway"],
             AdditionalResources: []),
     };
 
