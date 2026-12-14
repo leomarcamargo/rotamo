@@ -25,6 +25,9 @@ public sealed class FakeFilesHandler : HttpMessageHandler
     /// <summary>Gets or sets a value that makes every call answer 503.</summary>
     public bool IsUnavailable { get; set; }
 
+    /// <summary>Gets or sets a value that makes every upload answer 400, as Files does for a file whose bytes are not an image.</summary>
+    public bool RefusesTheType { get; set; }
+
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
@@ -54,6 +57,12 @@ public sealed class FakeFilesHandler : HttpMessageHandler
         var body = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
         if (body.Length == 0)
             return new HttpResponseMessage(HttpStatusCode.BadRequest);
+
+        if (RefusesTheType)
+        {
+            var problem = new { status = 400, errors = new Dictionary<string, string[]> { ["file"] = ["The content is not an allowed type"] } };
+            return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = JsonContent.Create(problem, options: _jsonSerializerOptions) };
+        }
 
         var id = Guid.CreateVersion7();
         Stored[id] = "vehicle-images";

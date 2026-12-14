@@ -80,6 +80,25 @@ public sealed class VehiclePhotoEndpointTests(FleetApiFactory fleetApiFactory) :
     }
 
     [Fact]
+    public async Task UploadPhoto_WhenFilesRefusesTheTypeOfAFileNamedAsAnImage_ShouldReturnBadRequestAndKeepTheVehicleWithoutPhoto()
+    {
+        var id = await CreateVehicleAsync();
+        fleetApiFactory.FilesHandler.RefusesTheType = true;
+
+        try
+        {
+            var response = await UploadAsync(id, [0x4D, 0x5A, 0x90, 0x00]);
+
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await ReadPhotoUrlAsync(id)).ShouldBeNull();
+        }
+        finally
+        {
+            fleetApiFactory.FilesHandler.RefusesTheType = false;
+        }
+    }
+
+    [Fact]
     public async Task UploadPhoto_WhenFilesDoesNotAnswer_ShouldReturnServiceUnavailable()
     {
         var id = await CreateVehicleAsync();

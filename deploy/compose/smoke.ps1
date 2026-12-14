@@ -27,6 +27,47 @@ function Assert-Equal($Name, $Expected, $Actual) {
     Write-Host "ok  $Name"
 }
 
+# The action of the sign-in form that Keycloak shows (a browser posts the credentials to it).
+function Get-KeycloakFormAction($Content) {
+    $match = [regex]::Match($Content, '<form[^>]*id="kc-form-login"[^>]*action="([^"]*)"', 'Singleline')
+    if (-not $match.Success) {
+        throw 'The Keycloak sign-in form was not found.'
+    }
+
+    [System.Net.WebUtility]::HtmlDecode($match.Groups[1].Value)
+}
+
+# Keycloak marks its cookies Secure even on http://localhost, and a web session does not send a Secure cookie over http, so
+# the cookies of its sign-in page are made plain the way a browser treats localhost.
+function Set-KeycloakCookiesPlain($Session) {
+    foreach ($cookie in $Session.Cookies.GetAllCookies()) {
+        if ($cookie.Path.StartsWith('/realms/')) {
+            $cookie.Secure = $false
+        }
+    }
+}
+
+# Sends one request and does not follow the redirect, which Invoke-WebRequest cannot do without throwing.
+function Send-WithoutRedirect($Uri, $Session = $null) {
+    $handler = [System.Net.Http.HttpClientHandler]::new()
+    $handler.AllowAutoRedirect = $false
+    if ($Session) {
+        $handler.CookieContainer = $Session.Cookies
+    }
+
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    try {
+        $client.GetAsync($Uri).GetAwaiter().GetResult()
+    }
+    finally {
+        $client.Dispose()
+    }
+}
+
+function ConvertTo-Base64Url([byte[]] $Bytes) {
+    [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
 # A name that docker-compose.yaml uses and .env.example lacks would silently become an empty value.
 $PSNativeCommandUseErrorActionPreference = $false
 $warnings = docker @compose config --quiet 2>&1 | Out-String
@@ -135,6 +176,64 @@ try {
     Assert-Equal 'Gateway OpenAPI document of Accounts' 200 $status
     $status = (Invoke-WebRequest -Uri 'http://localhost:5000/scalar/accounts' -SkipHttpErrorCheck).StatusCode
     Assert-Equal 'Gateway API reference' 200 $status
+
+    # Sign-in of the back office, the way a browser does it with a session: a protected page sends the browser to the form
+    # of Keycloak, the form is posted with the credentials of a seeded user, and Keycloak sends the browser back with a code
+    # that the back office exchanges for its session. An operator lands on the page it asked for, stays signed in, and an
+    # account (which has no operator role) is sent to the access denied page.
+    $status = [int](Send-WithoutRedirect 'http://localhost:5100/vehicles').StatusCode
+    Assert-Equal 'Back office page without a session' 302 $status
+
+    $form = Invoke-WebRequest -Uri 'http://localhost:5100/vehicles' -SessionVariable operatorSession
+    Set-KeycloakCookiesPlain $operatorSession
+    $landing = Invoke-WebRequest -Uri (Get-KeycloakFormAction $form.Content) -Method Post -WebSession $operatorSession `
+        -Body @{ username = 'operator@demo'; password = 'Operator#Dev1' }
+    Assert-Equal 'Back office sign-in of an operator' 'http://localhost:5100/vehicles' $landing.BaseResponse.RequestMessage.RequestUri.AbsoluteUri
+    $status = [int](Send-WithoutRedirect 'http://localhost:5100/vehicles' $operatorSession).StatusCode
+    Assert-Equal 'Back office page with the session of an operator' 200 $status
+
+    $form = Invoke-WebRequest -Uri 'http://localhost:5100/vehicles' -SessionVariable accountSession
+    Set-KeycloakCookiesPlain $accountSession
+    $denied = Invoke-WebRequest -Uri (Get-KeycloakFormAction $form.Content) -Method Post -WebSession $accountSession `
+        -Body @{ username = 'account@demo'; password = 'Account#Dev1' }
+    Assert-Equal 'Back office sign-in of an account' 'http://localhost:5100/access-denied' $denied.BaseResponse.RequestMessage.RequestUri.GetLeftPart([UriPartial]::Path)
+
+    # Sign-in of the API reference: the authorization code flow with PKCE of the public client rotamo-scalar, with the
+    # redirect address that Scalar uses. The code becomes a token that the gateway accepts, and an address outside the
+    # client is refused.
+    $keycloak = 'http://localhost:18080/realms/rotamo/protocol/openid-connect'
+    $scalarRedirect = 'http://localhost:5000/scalar/'
+    $verifier = ConvertTo-Base64Url ([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+    $challenge = ConvertTo-Base64Url ([System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::ASCII.GetBytes($verifier)))
+    $authorize = "$keycloak/auth?client_id=rotamo-scalar&response_type=code&scope=openid&state=smoke&code_challenge=$challenge&code_challenge_method=S256"
+    $status = (Invoke-WebRequest -Uri "$authorize&redirect_uri=http%3A%2F%2Fevil.test%2F" -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Scalar sign-in refuses a redirect address outside the client' 400 $status
+
+    $form = Invoke-WebRequest -Uri "$authorize&redirect_uri=http%3A%2F%2Flocalhost%3A5000%2Fscalar%2F" -SessionVariable scalarSession
+    Set-KeycloakCookiesPlain $scalarSession
+    $credentials = [System.Collections.Generic.Dictionary[string, string]]::new()
+    $credentials['username'] = 'operator@demo'
+    $credentials['password'] = 'Operator#Dev1'
+    $formPost = [System.Net.Http.FormUrlEncodedContent]::new($credentials)
+    $handler = [System.Net.Http.HttpClientHandler]::new()
+    $handler.AllowAutoRedirect = $false
+    $handler.CookieContainer = $scalarSession.Cookies
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $callback = $client.PostAsync((Get-KeycloakFormAction $form.Content), $formPost).GetAwaiter().GetResult()
+    $client.Dispose()
+    $redirect = $callback.Headers.Location
+    Assert-Equal 'Scalar sign-in returns to the API reference' $scalarRedirect $redirect.GetLeftPart([UriPartial]::Path)
+    $code = [System.Web.HttpUtility]::ParseQueryString($redirect.Query)['code']
+    $scalarToken = (Invoke-RestMethod -Method Post -Uri "$keycloak/token" `
+            -Body @{
+            grant_type    = 'authorization_code'
+            client_id     = 'rotamo-scalar'
+            redirect_uri  = $scalarRedirect
+            code          = $code
+            code_verifier = $verifier
+        }).access_token
+    $status = (Invoke-WebRequest -Uri $vehicles -Headers @{ Authorization = "Bearer $scalarToken" } -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Gateway vehicles with the token of the Scalar sign-in' 200 $status
 
     $secret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/sample/example' `
         -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }

@@ -23,8 +23,24 @@ assert_equal() {
   echo "ok  $1"
 }
 
+# The action of the sign-in form that Keycloak shows (a browser posts the credentials to it).
+login_form_action() {
+  local action
+  action=$(tr '\n' ' ' | sed -n 's/.*<form[^>]*id="kc-form-login"[^>]*action="\([^"]*\)".*/\1/p' | sed 's/&amp;/\&/g')
+  if [[ -z "$action" ]]; then
+    echo 'The Keycloak sign-in form was not found.' >&2
+    exit 1
+  fi
+  echo "$action"
+}
+
+cookie_jars=()
+
 cleanup() {
   status=$?
+  if ((${#cookie_jars[@]} > 0)); then
+    rm -f "${cookie_jars[@]}"
+  fi
   if ((status != 0)); then
     "${compose[@]}" ps --all || true
     "${compose[@]}" logs --tail 50 || true
@@ -128,6 +144,62 @@ status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://loca
 assert_equal 'Gateway OpenAPI document of Accounts' 200 "$status"
 status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:5000/scalar/accounts)
 assert_equal 'Gateway API reference' 200 "$status"
+
+# Sign-in of the back office, the way a browser does it with a cookie jar: a protected page sends the browser to the form
+# of Keycloak, the form is posted with the credentials of a seeded user, and Keycloak sends the browser back with a code
+# that the back office exchanges for its session. An operator lands on the page it asked for, stays signed in, and an
+# account (which has no operator role) is sent to the access denied page.
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:5100/vehicles)
+assert_equal 'Back office page without a session' 302 "$status"
+
+operator_jar=$(mktemp)
+cookie_jars+=("$operator_jar")
+form=$(curl --silent --show-error --location --cookie-jar "$operator_jar" --cookie "$operator_jar" http://localhost:5100/vehicles)
+result=$(curl --silent --show-error --location --cookie-jar "$operator_jar" --cookie "$operator_jar" \
+  --output /dev/null --write-out '%{http_code} %{url_effective}' \
+  --data-urlencode username=operator@demo --data-urlencode 'password=Operator#Dev1' \
+  "$(login_form_action <<<"$form")")
+assert_equal 'Back office sign-in of an operator' '200 http://localhost:5100/vehicles' "$result"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --cookie "$operator_jar" http://localhost:5100/vehicles)
+assert_equal 'Back office page with the session of an operator' 200 "$status"
+
+account_jar=$(mktemp)
+cookie_jars+=("$account_jar")
+form=$(curl --silent --show-error --location --cookie-jar "$account_jar" --cookie "$account_jar" http://localhost:5100/vehicles)
+result=$(curl --silent --show-error --location --cookie-jar "$account_jar" --cookie "$account_jar" \
+  --output /dev/null --write-out '%{url_effective}' \
+  --data-urlencode username=account@demo --data-urlencode 'password=Account#Dev1' \
+  "$(login_form_action <<<"$form")")
+assert_equal 'Back office sign-in of an account' http://localhost:5100/access-denied "${result%%\?*}"
+
+# Sign-in of the API reference: the authorization code flow with PKCE of the public client rotamo-scalar, with the redirect
+# address that Scalar uses. The code becomes a token that the gateway accepts, and an address outside the client is refused.
+keycloak=http://localhost:18080/realms/rotamo/protocol/openid-connect
+scalar_redirect=http://localhost:5000/scalar/
+verifier=$(openssl rand -base64 48 | tr '+/' '-_' | tr -d '=\n')
+challenge=$(printf '%s' "$verifier" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_' | tr -d '=')
+authorize="$keycloak/auth?client_id=rotamo-scalar&response_type=code&scope=openid&state=smoke&code_challenge=$challenge&code_challenge_method=S256"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$authorize&redirect_uri=http%3A%2F%2Fevil.test%2F")
+assert_equal 'Scalar sign-in refuses a redirect address outside the client' 400 "$status"
+
+scalar_jar=$(mktemp)
+cookie_jars+=("$scalar_jar")
+form=$(curl --silent --show-error --cookie-jar "$scalar_jar" --cookie "$scalar_jar" "$authorize&redirect_uri=http%3A%2F%2Flocalhost%3A5000%2Fscalar%2F")
+redirect=$(curl --silent --show-error --cookie-jar "$scalar_jar" --cookie "$scalar_jar" \
+  --output /dev/null --write-out '%{redirect_url}' \
+  --data-urlencode username=operator@demo --data-urlencode 'password=Operator#Dev1' \
+  "$(login_form_action <<<"$form")")
+assert_equal 'Scalar sign-in returns to the API reference' "$scalar_redirect" "${redirect%%\?*}"
+code=$(sed -n 's/.*[?&]code=\([^&]*\).*/\1/p' <<<"$redirect")
+scalar_token=$(curl --fail --silent --show-error "$keycloak/token" \
+  --data grant_type=authorization_code \
+  --data client_id=rotamo-scalar \
+  --data-urlencode "redirect_uri=$scalar_redirect" \
+  --data code="$code" \
+  --data code_verifier="$verifier" |
+  sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $scalar_token" "$vehicles")
+assert_equal 'Gateway vehicles with the token of the Scalar sign-in' 200 "$status"
 
 api_key=$(curl --fail --silent --show-error \
   --header "X-Vault-Token: $(setting OPENBAO_ROOT_TOKEN)" \

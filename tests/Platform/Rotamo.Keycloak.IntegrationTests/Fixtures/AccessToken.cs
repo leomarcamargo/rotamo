@@ -7,10 +7,12 @@ namespace Rotamo.Keycloak.IntegrationTests.Fixtures;
 /// <param name="AuthorizedParty">The client that asked for the token (<c>azp</c>).</param>
 /// <param name="Audiences">The audiences of the token (<c>aud</c>).</param>
 /// <param name="Scopes">The scopes of the token (<c>scope</c>).</param>
+/// <param name="Roles">The realm roles of the user (<c>realm_access.roles</c>), none for a service.</param>
 public sealed record AccessToken(
     string AuthorizedParty,
     IReadOnlyList<string> Audiences,
-    IReadOnlyList<string> Scopes)
+    IReadOnlyList<string> Scopes,
+    IReadOnlyList<string> Roles)
 {
     public static AccessToken Parse(string jwt)
     {
@@ -25,7 +27,11 @@ public sealed record AccessToken(
         var audiences = ReadStrings(claims, "aud");
         var scopes = ReadStrings(claims, "scope");
 
-        return new AccessToken(authorizedParty, audiences, scopes);
+        var roles = claims.TryGetProperty("realm_access", out var realmAccess)
+            ? ReadStrings(realmAccess, "roles")
+            : [];
+
+        return new AccessToken(authorizedParty, audiences, scopes, roles);
     }
 
     // "aud" is a string when there is one audience and an array when there are several; "scope" is one string with
