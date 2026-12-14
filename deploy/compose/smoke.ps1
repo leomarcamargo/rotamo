@@ -44,6 +44,7 @@ $projects = @(
     'src/Services/Fleet/Rotamo.Fleet.API'
     'src/Services/Rides/Rotamo.Rides.API'
     'src/Gateway/Rotamo.Gateway.API'
+    'src/Web/Rotamo.Backoffice'
 )
 
 # Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.
