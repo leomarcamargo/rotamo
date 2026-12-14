@@ -98,7 +98,7 @@ Pull requests are merged with **squash merge**, so `main` has exactly one commit
 | Workflow | Runs when a pull request changes | What it does |
 |---|---|---|
 | `building-blocks.yml` | `src/BuildingBlocks/`, `tests/BuildingBlocks/`, build files | Build and tests of the shared libraries |
-| `service-fleet.yml`, `service-rides.yml` | The service and its tests, the shared libraries and their tests, `Rotamo.ServiceDefaults`, build files | Build, tests and the container image as an artifact |
+| `service-fleet.yml`, `service-rides.yml`, `service-gateway.yml` | The service and its tests, the shared libraries and their tests, `Rotamo.ServiceDefaults`, build files | Build, tests and the container image as an artifact |
 | `system.yml` | Anything | Full build, platform tests, formatting, licenses and license report, vulnerable packages, Compose file and Compose smoke test |
 
 Build files are `Directory.*`, `global.json`, `.editorconfig`, `.config/` and the workflows and actions themselves. A push to `main` runs everything.

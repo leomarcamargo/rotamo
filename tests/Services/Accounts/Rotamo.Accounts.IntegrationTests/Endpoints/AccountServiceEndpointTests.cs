@@ -35,10 +35,10 @@ public sealed class AccountServiceEndpointTests(AccountsApiFactory accountsApiFa
     public async Task ServiceRoute_WhenTheCallerIsAUser_ShouldReturnForbidden(string route)
     {
         var accountId = await CreateAccountAsync();
-        using var asRider = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/{route}").WithAccount(accountId);
+        using var asAccount = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/{route}").WithAccount(accountId);
         using var asOperator = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/{route}").WithOperator();
 
-        (await _httpClient.SendAsync(asRider, Cancellation)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await _httpClient.SendAsync(asAccount, Cancellation)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await _httpClient.SendAsync(asOperator, Cancellation)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 

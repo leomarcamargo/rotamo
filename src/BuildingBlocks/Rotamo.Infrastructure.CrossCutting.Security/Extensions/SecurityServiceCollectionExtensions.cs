@@ -54,7 +54,7 @@ public static class SecurityServiceCollectionExtensions
         services.AddSingleton<IAuthorizationHandler, ResourceOwnerAuthorizationHandler>();
 
         services.AddAuthorizationBuilder()
-            .AddPolicy(SecurityPolicies.Rider, policy => policy.RequireAuthenticatedUser().RequireRole(Roles.Rider))
+            .AddPolicy(SecurityPolicies.Account, policy => policy.RequireAuthenticatedUser().RequireRole(Roles.Account))
             .AddPolicy(
                 SecurityPolicies.Operator,
                 policy => policy.RequireAuthenticatedUser().RequireRole(Roles.FleetOperator, Roles.Admin))

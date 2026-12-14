@@ -12,7 +12,7 @@ internal static class HttpRequestMessageExtensions
     /// <returns>The e-mail address.</returns>
     public static string EmailOf(Guid accountId) => $"{accountId:N}@demo.rotamo.local";
 
-    /// <summary>Sends the request as an account with the <c>rider</c> role, with a token whose <c>sub</c> is the account id.</summary>
+    /// <summary>Sends the request as an account with the <c>account</c> role, with a token whose <c>sub</c> is the account id.</summary>
     /// <param name="request">The request.</param>
     /// <param name="accountId">The account.</param>
     /// <param name="name">The display name in the token.</param>
@@ -21,7 +21,7 @@ internal static class HttpRequestMessageExtensions
         this HttpRequestMessage request,
         Guid accountId,
         string name = "Ana Souza") =>
-        request.WithToken(TestTokenIssuer.ForProfile(accountId, Audiences.AccountsApi, name, EmailOf(accountId), Roles.Rider));
+        request.WithToken(TestTokenIssuer.ForProfile(accountId, Audiences.AccountsApi, name, EmailOf(accountId), Roles.Account));
 
     /// <summary>Sends the request as an operator of the back office.</summary>
     /// <param name="request">The request.</param>

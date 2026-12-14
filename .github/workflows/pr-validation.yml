@@ -61,6 +61,7 @@ jobs:
       files: ${{ steps.filter.outputs.files }}
       fleet: ${{ steps.filter.outputs.fleet }}
       rides: ${{ steps.filter.outputs.rides }}
+      gateway: ${{ steps.filter.outputs.gateway }}
 
     steps:
       # Two commits are enough: on a pull request, the first parent of the checked out merge commit is the base.
@@ -97,6 +98,7 @@ jobs:
           filter files "$services|src/Services/Files/|tests/Services/Files/"
           filter fleet "$services|src/Services/Fleet/|tests/Services/Fleet/"
           filter rides "$services|src/Services/Rides/|tests/Services/Rides/"
+          filter gateway "$libraries|src/Platform/Rotamo\.ServiceDefaults/|src/Gateway/|tests/Gateway/"
 
   building-blocks:
     needs: changes
@@ -123,6 +125,11 @@ jobs:
     if: needs.changes.outputs.rides == 'true'
     uses: ./.github/workflows/service-rides.yml
 
+  gateway:
+    needs: changes
+    if: needs.changes.outputs.gateway == 'true'
+    uses: ./.github/workflows/service-gateway.yml
+
   system:
     uses: ./.github/workflows/system.yml
 
@@ -130,7 +137,7 @@ jobs:
   # successful, so the job must run and fail by itself. A workflow skipped by the filters above is fine.
   pr-validation:
     name: pr-validation
-    needs: [title, changes, building-blocks, accounts, files, fleet, rides, system]
+    needs: [title, changes, building-blocks, accounts, files, fleet, rides, gateway, system]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -251,6 +251,7 @@ services:
       Setup__ActiveServices__1: "accounts"
       Setup__ActiveServices__2: "fleet"
       Setup__ActiveServices__3: "rides"
+      Setup__ActiveServices__4: "gateway"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
       OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
       OTEL_SERVICE_NAME: "setup"
@@ -314,6 +315,7 @@ services:
       OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       HTTP_PORTS: "${ACCOUNTS_PORT}"
+      OpenApi__Enabled: "true"
       ConnectionStrings__accounts-db: "Server=sql,1433;Database=accounts-db;User ID=accounts;Password=${SQL_LOGIN_ACCOUNTS_PASSWORD};TrustServerCertificate=true"
       ConnectionStrings__accounts_db: "Server=sql,1433;Database=accounts-db;User ID=accounts;Password=${SQL_LOGIN_ACCOUNTS_PASSWORD};TrustServerCertificate=true"
       FILES_HTTP: "http://files:${FILES_PORT}"
@@ -362,6 +364,7 @@ services:
       OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       HTTP_PORTS: "${FLEET_PORT}"
+      OpenApi__Enabled: "true"
       ConnectionStrings__fleet-db: "Server=sql,1433;Database=fleet-db;User ID=fleet;Password=${SQL_LOGIN_FLEET_PASSWORD};TrustServerCertificate=true"
       ConnectionStrings__fleet_db: "Server=sql,1433;Database=fleet-db;User ID=fleet;Password=${SQL_LOGIN_FLEET_PASSWORD};TrustServerCertificate=true"
       Vault__Enabled: "true"
@@ -405,6 +408,7 @@ services:
       OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       HTTP_PORTS: "${RIDES_PORT}"
+      OpenApi__Enabled: "true"
       ConnectionStrings__rides-db: "Server=sql,1433;Database=rides-db;User ID=rides;Password=${SQL_LOGIN_RIDES_PASSWORD};TrustServerCertificate=true"
       ConnectionStrings__rides_db: "Server=sql,1433;Database=rides-db;User ID=rides;Password=${SQL_LOGIN_RIDES_PASSWORD};TrustServerCertificate=true"
       ConnectionStrings__redis: "redis:6379,password=${REDIS_PASSWORD}"
@@ -455,6 +459,54 @@ services:
         - "bash"
         - "-c"
         - "exec 3<>/dev/tcp/127.0.0.1/${RIDES_PORT} && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"
+      interval: "5s"
+      timeout: "5s"
+      retries: 30
+      start_period: "10s"
+  gateway:
+    image: "${GATEWAY_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${GATEWAY_PORT}"
+      Scalar__Enabled: "true"
+      ACCOUNTS_HTTP: "http://accounts:${ACCOUNTS_PORT}"
+      services__accounts__http__0: "http://accounts:${ACCOUNTS_PORT}"
+      ACCOUNTS_HTTPS: "https://accounts:${ACCOUNTS_PORT}"
+      FLEET_HTTP: "http://fleet:${FLEET_PORT}"
+      services__fleet__http__0: "http://fleet:${FLEET_PORT}"
+      FLEET_HTTPS: "https://fleet:${FLEET_PORT}"
+      RIDES_HTTP: "http://rides:${RIDES_PORT}"
+      services__rides__http__0: "http://rides:${RIDES_PORT}"
+      RIDES_HTTPS: "https://rides:${RIDES_PORT}"
+      Authentication__ValidIssuer: "http://localhost:18080/realms/rotamo"
+      Authentication__RequireHttpsMetadata: "false"
+      Authentication__MetadataAddress: "http://keycloak:8080/realms/rotamo/.well-known/openid-configuration"
+      Keycloak__TokenEndpoint: "http://keycloak:8080/realms/rotamo/protocol/openid-connect/token"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "gateway"
+    ports:
+      - "127.0.0.1:5000:${GATEWAY_PORT}"
+    expose:
+      - "${GATEWAY_PORT}"
+    depends_on:
+      keycloak:
+        condition: "service_healthy"
+      accounts:
+        condition: "service_healthy"
+      fleet:
+        condition: "service_healthy"
+      rides:
+        condition: "service_healthy"
+    networks:
+      - "aspire"
+    healthcheck:
+      test:
+        - "CMD"
+        - "bash"
+        - "-c"
+        - "exec 3<>/dev/tcp/127.0.0.1/${GATEWAY_PORT} && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"
       interval: "5s"
       timeout: "5s"
       retries: 30

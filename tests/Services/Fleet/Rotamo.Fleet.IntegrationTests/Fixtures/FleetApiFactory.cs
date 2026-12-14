@@ -9,6 +9,7 @@ using Rotamo.Fleet.Infrastructure.Data.Contexts;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 using Rotamo.Security.TestSupport.Extensions;
 using Rotamo.Security.TestSupport.Tokens;
+using Rotamo.Testing.Containers;
 using Testcontainers.MsSql;
 
 namespace Rotamo.Fleet.IntegrationTests.Fixtures;
@@ -16,7 +17,7 @@ namespace Rotamo.Fleet.IntegrationTests.Fixtures;
 /// <summary>Hosts the Fleet API against a SQL Server container. Requires Docker.</summary>
 public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly MsSqlContainer _msSqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
+    private MsSqlContainer _sqlContainer = null!;
 
     /// <summary>The clock of the API. It only moves when a test advances it, and so does the expiry job.</summary>
     public FakeTimeProvider TimeProvider { get; } = new(System.TimeProvider.System.GetUtcNow());
@@ -24,7 +25,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
     /// <summary>Creates a client signed in as a fleet operator.</summary>
     /// <returns>The client.</returns>
     public HttpClient CreateOperatorClient() =>
-        CreateClientWithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.FleetApi, Roles.FleetOperator));
+        CreateClientWithToken(TestTokenIssuer.ForUser(Guid.CreateVersion7(), Audiences.FleetApi, Roles.FleetOperator));
 
     /// <summary>Creates a client with the token of the Rides service, which reserves vehicles and reads telemetry.</summary>
     /// <returns>The client.</returns>
@@ -47,7 +48,7 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     public async ValueTask InitializeAsync()
     {
-        await _msSqlContainer.StartAsync();
+        _sqlContainer = await SqlServerContainers.StartAsync();
 
         // The API never migrates (Rotamo.Setup does), so the test applies the migrations itself.
         await using var scope = Services.CreateAsyncScope();
@@ -57,12 +58,13 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        await _msSqlContainer.DisposeAsync();
+        if (_sqlContainer is not null)
+            await _sqlContainer.DisposeAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        var connectionString = new SqlConnectionStringBuilder(_msSqlContainer.GetConnectionString()) { InitialCatalog = "fleet-db" };
+        var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString()) { InitialCatalog = "fleet-db" };
         builder.UseSetting("ConnectionStrings:fleet-db", connectionString.ConnectionString);
         builder.UseTestAuthentication();
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(TimeProvider));

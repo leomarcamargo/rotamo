@@ -215,7 +215,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         {
             Content = JsonContent.Create(new { vehicleId = ridesApiFactory.FleetHandler.AddVehicle() }),
         };
-        request.WithToken(TestTokenIssuer.ForSubject("not-a-guid", Audiences.RidesApi, Roles.Rider));
+        request.WithToken(TestTokenIssuer.ForSubject("not-a-guid", Audiences.RidesApi, Roles.Account));
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 
@@ -224,7 +224,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     }
 
     [Fact]
-    public async Task StartRide_WhenTheUserIsNotARider_ShouldReturnForbidden()
+    public async Task StartRide_WhenTheUserIsNotAnAccount_ShouldReturnForbidden()
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/rides")
         {
@@ -244,7 +244,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         {
             Content = JsonContent.Create(new { vehicleId = ridesApiFactory.FleetHandler.AddVehicle() }),
         };
-        request.WithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.FleetApi, Roles.Rider));
+        request.WithToken(TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.FleetApi, Roles.Account));
 
         var response = await _httpClient.SendAsync(request, Cancellation);
 

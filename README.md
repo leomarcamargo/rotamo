@@ -9,7 +9,7 @@ Rotamo is the evolution of Urbanify, a two-API vehicle rental system.
 
 ## Current state
 
-Four services run today, each with its own database, and they talk only through HTTP APIs:
+Four services and a gateway run today. Each service has its own database, and they talk only through HTTP APIs:
 
 - **Accounts**: the profile of each person, payment methods, documents (the driver licence first), the reference to the profile photo, and the block of an account with its history. It keeps no file: photos and scans are in Files.
 - **Files**: the files of other services, internal only: the format comes from the first bytes, each folder has its own
@@ -17,30 +17,18 @@ Four services run today, each with its own database, and they talk only through 
 - **Fleet**: vehicles and their idempotent reservations.
 - **Rides**: the ride lifecycle. Starting a ride checks the account status in Accounts, takes a Redis lock, reserves the
   vehicle in Fleet and stores the ride, compensating when a step fails.
+- **Gateway**: the only entry point for clients, on port 5000 (YARP). It publishes only the public routes of Accounts,
+  Fleet and Rides, rejects calls without a valid token, limits the rate per user and per address and the size of a body,
+  adds CORS and a correlation id, and serves the API reference (Scalar) at `/scalar` with the sign-in of Keycloak.
 
 The database holds the rule of one active ride per vehicle and per account with filtered unique indexes; the Redis lock
 only serializes the starts. Every API validates the JWT tokens of Keycloak with the shared security library, and the
-account is the `sub` claim of the token. Messaging, telemetry, billing, payments, notifications, the API gateway and the
+account is the `sub` claim of the token. Messaging, telemetry, billing, payments, notifications and the
 backoffice are tracked in the [roadmap](https://github.com/users/leomarcamargo/projects/1).
 
-```mermaid
-flowchart LR
-    client([Client]) --> rides[Rides API]
-    client --> fleet[Fleet API]
-    client --> accounts[Accounts API]
-    accounts -- photo and document scans --> files[Files API]
-    rides -- reserve and release vehicle --> fleet
-    rides -- account status before a start --> accounts
-    rides -- locks per vehicle and account --> redis[(Redis)]
-    rides --> ridesdb[(rides-db)]
-    fleet --> fleetdb[(fleet-db)]
-    accounts --> accountsdb[(accounts-db)]
-    files --> filesdb[(files-db)]
-    setup[Rotamo.Setup] -. databases, logins, migrations .-> ridesdb
-    setup -.-> fleetdb
-    setup -.-> accountsdb
-    setup -.-> filesdb
-```
+![Architecture](./docs/architecture/architecture.png)
+
+The diagram is a [draw.io file](./docs/architecture/architecture.drawio); see [docs/architecture](./docs/architecture/README.md).
 
 The platform also starts Keycloak (identity), OpenBao (secrets) and Azurite (the blobs behind Files), which the services use, and
 RabbitMQ and Mailpit, which wait for the messaging and notifications still to come.
@@ -97,8 +85,8 @@ FluentValidation, xUnit v3, Shouldly and Testcontainers.
 
 - [Local development](docs/runbook/local-dev.md)
 - [Architecture decisions](docs/adr/README.md)
-- [Accounts](src/Services/Accounts/README.md), [Files](src/Services/Files/README.md), [Fleet](src/Services/Fleet/README.md) and
-  [Rides](src/Services/Rides/README.md)
+- [Accounts](src/Services/Accounts/README.md), [Files](src/Services/Files/README.md), [Fleet](src/Services/Fleet/README.md),
+  [Rides](src/Services/Rides/README.md) and the [Gateway](src/Gateway/README.md)
 - [Contributing](CONTRIBUTING.md)
 - [Third-party licenses](docs/licenses.md)
 

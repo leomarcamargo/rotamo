@@ -24,7 +24,7 @@ public sealed class AccountEndpointTests(AccountsApiFactory accountsApiFactory)
     }
 
     [Fact]
-    public async Task ListAccounts_WhenTheCallerIsARider_ShouldReturnForbidden()
+    public async Task ListAccounts_WhenTheCallerIsAnAccount_ShouldReturnForbidden()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/accounts").WithAccount(Guid.NewGuid());
 
@@ -111,7 +111,7 @@ public sealed class AccountEndpointTests(AccountsApiFactory accountsApiFactory)
     }
 
     [Fact]
-    public async Task BlockAccount_WhenTheCallerIsTheRiderItself_ShouldReturnForbidden()
+    public async Task BlockAccount_WhenTheCallerIsTheAccountItself_ShouldReturnForbidden()
     {
         var accountId = await CreateAccountAsync();
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/accounts/{accountId}/block")
@@ -260,7 +260,7 @@ public sealed class AccountEndpointTests(AccountsApiFactory accountsApiFactory)
     }
 
     [Fact]
-    public async Task StatusHistory_WhenTheCallerIsTheRiderItself_ShouldReturnForbidden()
+    public async Task StatusHistory_WhenTheCallerIsTheAccountItself_ShouldReturnForbidden()
     {
         var accountId = await CreateAccountAsync();
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/status-history").WithAccount(accountId);

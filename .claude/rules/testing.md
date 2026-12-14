@@ -16,6 +16,10 @@ follow `code-organization.md`.
   `Endpoints/`, `Repositories/`, `Fixtures/` (the factory and helpers), `Fakes/`.
 - `<Service>.TestSupport`: fakes used by both projects (the lock fakes of Rides).
 - `tests/BuildingBlocks/` and `tests/Platform/` follow the same split.
+- A fixture starts SQL Server with `SqlServerContainers.StartAsync()` from `tests/BuildingBlocks/Rotamo.Testing.Containers`,
+  never with its own `MsSqlBuilder`: the helper starts the container again (3 attempts) when it exits while it starts,
+  which happens now and then on a loaded CI runner. The field is assigned in `InitializeAsync`, and `DisposeAsync`
+  checks it for `null`.
 - Fakes live in `Fakes/`, one type per file, and are hand-written. A fake of another service is an
   `HttpMessageHandler` behind the real typed client (`FakeFleetHandler`), so the client is exercised too.
 

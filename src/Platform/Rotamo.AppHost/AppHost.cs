@@ -236,6 +236,7 @@ var files = profile.Runs("files")
 // degrades when Files does not answer.
 var accounts = profile.Runs("accounts")
     ? builder.AddDotnetProject("accounts", "../../Services/Accounts/Rotamo.Accounts.API/Rotamo.Accounts.API.csproj")
+        .WithEnvironment("OpenApi__Enabled", "true")
         .WithReference(ServiceDatabase("accounts"))
         .WithReference(files!)
         .WithVault(openBao!, "accounts", approleSecretIds["accounts"])
@@ -249,6 +250,7 @@ var accounts = profile.Runs("accounts")
 
 var fleet = profile.Runs("fleet")
     ? builder.AddDotnetProject("fleet", "../../Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
+        .WithEnvironment("OpenApi__Enabled", "true")
         .WithReference(ServiceDatabase("fleet"))
         .WithVault(openBao!, "fleet", approleSecretIds["fleet"])
         .WithAuthentication(keycloak!)
@@ -258,9 +260,9 @@ var fleet = profile.Runs("fleet")
         .PublishToCompose(ComposeHealthchecks.Http("${FLEET_PORT}", "/health"), ["5102:${FLEET_PORT}"])
     : null;
 
-if (profile.Runs("rides"))
-{
-    builder.AddDotnetProject("rides", "../../Services/Rides/Rotamo.Rides.API/Rotamo.Rides.API.csproj")
+var rides = profile.Runs("rides")
+    ? builder.AddDotnetProject("rides", "../../Services/Rides/Rotamo.Rides.API/Rotamo.Rides.API.csproj")
+        .WithEnvironment("OpenApi__Enabled", "true")
         .WithReference(ServiceDatabase("rides"))
         .WithReference(redis!)
         .WithReference(fleet!)
@@ -273,7 +275,25 @@ if (profile.Runs("rides"))
         .WaitFor(fleet!)
         .WaitFor(accounts!)
         .WithHttpHealthCheck("/health")
-        .PublishToCompose(ComposeHealthchecks.Http("${RIDES_PORT}", "/health"), ["5103:${RIDES_PORT}"]);
+        .PublishToCompose(ComposeHealthchecks.Http("${RIDES_PORT}", "/health"), ["5103:${RIDES_PORT}"])
+    : null;
+
+// The gateway is the only entry point for clients outside the system. It publishes the public routes of Accounts, Fleet
+// and Rides, and the API reference at /scalar. The reference is a tool for development, and both modes are local, so it is
+// on in Compose too, where the host runs as Production. The services publish their OpenAPI documents for the same reason.
+if (profile.Runs("gateway"))
+{
+    builder.AddDotnetProject("gateway", "../../Gateway/Rotamo.Gateway.API/Rotamo.Gateway.API.csproj")
+        .WithEnvironment("Scalar__Enabled", "true")
+        .WithReference(accounts!)
+        .WithReference(fleet!)
+        .WithReference(rides!)
+        .WithAuthentication(keycloak!)
+        .WaitFor(accounts!)
+        .WaitFor(fleet!)
+        .WaitFor(rides!)
+        .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${GATEWAY_PORT}", "/health"), ["5000:${GATEWAY_PORT}"]);
 }
 
 await builder.Build().RunAsync();

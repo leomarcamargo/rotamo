@@ -30,7 +30,7 @@ A `Ride` is a state machine: `Pending`, `InProgress`, `Finished`, `Cancelled` an
 | `PATCH` | `/api/v1/rides/{id}/finish` | 404 (also a ride of another account), 409 (ride not in progress, or changed at the same time) |
 | `PATCH` | `/api/v1/rides/{id}/cancel` | 404 (also a ride of another account), 409 (ride not active, or changed at the same time) |
 
-Every route needs the access token of a user with the role `rider` and the audience `rotamo-rides-api`: 401 without a
+Every route needs the access token of a user with the role `account` and the audience `rotamo-rides-api`: 401 without a
 valid token, 403 for another role. The account is the `sub` claim. Rides calls Fleet with the token of its own client
 (`rotamo-rides`), asking in each call only for the audience and the scope that call needs (`fleet.reservations.write` to
 reserve, confirm and release, `fleet.telemetry.read` to read telemetry). The client secret comes from OpenBao.

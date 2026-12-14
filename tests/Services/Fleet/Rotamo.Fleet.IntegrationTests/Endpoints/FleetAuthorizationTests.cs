@@ -74,9 +74,9 @@ public sealed class FleetAuthorizationTests(FleetApiFactory fleetApiFactory) : I
     }
 
     [Fact]
-    public async Task Vehicles_WhenTheUserIsARider_ShouldReturnForbidden()
+    public async Task Vehicles_WhenTheUserIsAnAccount_ShouldReturnForbidden()
     {
-        var token = TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.FleetApi, Roles.Rider);
+        var token = TestTokenIssuer.ForUser(Guid.NewGuid(), Audiences.FleetApi, Roles.Account);
         using var client = fleetApiFactory.CreateClientWithToken(token);
 
         var response = await SendAsync(client, "GET", "/api/v1/vehicles");

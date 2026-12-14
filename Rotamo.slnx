@@ -11,6 +11,9 @@
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Vault/Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
   </Folder>
+  <Folder Name="/src/Gateway/">
+    <Project Path="src/Gateway/Rotamo.Gateway.API/Rotamo.Gateway.API.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
     <Project Path="src/Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
@@ -43,6 +46,11 @@
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/Rotamo.BuildingBlocks.Tests/Rotamo.BuildingBlocks.Tests.csproj" />
     <Project Path="tests/BuildingBlocks/Rotamo.Security.TestSupport/Rotamo.Security.TestSupport.csproj" />
+    <Project Path="tests/BuildingBlocks/Rotamo.Testing.Containers/Rotamo.Testing.Containers.csproj" />
+  </Folder>
+  <Folder Name="/tests/Gateway/">
+    <Project Path="tests/Gateway/Rotamo.Gateway.IntegrationTests/Rotamo.Gateway.IntegrationTests.csproj" />
+    <Project Path="tests/Gateway/Rotamo.Gateway.UnitTests/Rotamo.Gateway.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Platform/">
     <Project Path="tests/Platform/Rotamo.AppHost.Tests/Rotamo.AppHost.Tests.csproj" />
@@ -50,6 +58,7 @@
     <Project Path="tests/Platform/Rotamo.OpenBao.IntegrationTests/Rotamo.OpenBao.IntegrationTests.csproj" />
     <Project Path="tests/Platform/Rotamo.Setup.Tests/Rotamo.Setup.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/Services/" />
   <Folder Name="/tests/Services/Accounts/">
     <Project Path="tests/Services/Accounts/Rotamo.Accounts.IntegrationTests/Rotamo.Accounts.IntegrationTests.csproj" />
     <Project Path="tests/Services/Accounts/Rotamo.Accounts.TestSupport/Rotamo.Accounts.TestSupport.csproj" />

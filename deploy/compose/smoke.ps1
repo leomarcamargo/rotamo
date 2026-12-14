@@ -43,6 +43,7 @@ $projects = @(
     'src/Services/Files/Rotamo.Files.API'
     'src/Services/Fleet/Rotamo.Fleet.API'
     'src/Services/Rides/Rotamo.Rides.API'
+    'src/Gateway/Rotamo.Gateway.API'
 )
 
 # Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.
@@ -69,7 +70,7 @@ try {
     Assert-Equal 'Keycloak token audience' 'rotamo-fleet-api' $claims.aud
     Assert-Equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' (($claims.scope -split ' ' | Sort-Object) -join ' ')
 
-    foreach ($service in @{ Name = 'accounts'; Port = 5101 }, @{ Name = 'files'; Port = 5106 }, @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }) {
+    foreach ($service in @{ Name = 'accounts'; Port = 5101 }, @{ Name = 'files'; Port = 5106 }, @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }, @{ Name = 'gateway'; Port = 5000 }) {
         $status = (Invoke-WebRequest -Uri "http://localhost:$($service.Port)/health").StatusCode
         Assert-Equal "$($service.Name) /health" 200 $status
     }
@@ -117,6 +118,22 @@ try {
     Assert-Equal 'Files with the token of accounts' 404 $status
     $status = (Invoke-WebRequest -Uri $file -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
     Assert-Equal 'Files with a token for Fleet' 401 $status
+
+    # The gateway authenticates before it forwards: 401 without a token. The token of rides (audience of Fleet) is valid at
+    # the gateway and reaches Fleet, which refuses it for the operator route with 403. A route meant for services only has
+    # no route in the gateway: 404 even with a valid token. The API reference and its documents are served in Compose too.
+    $vehicles = 'http://localhost:5000/api/v1/vehicles'
+    $status = (Invoke-WebRequest -Uri $vehicles -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Gateway vehicles without a token' 401 $status
+    $status = (Invoke-WebRequest -Uri $vehicles -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Gateway vehicles with the token of a service' 403 $status
+    $gatewayTelemetry = $telemetry.Replace('http://localhost:5102', 'http://localhost:5000')
+    $status = (Invoke-WebRequest -Uri $gatewayTelemetry -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Gateway telemetry has no route' 404 $status
+    $status = (Invoke-WebRequest -Uri 'http://localhost:5000/openapi/accounts.json' -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Gateway OpenAPI document of Accounts' 200 $status
+    $status = (Invoke-WebRequest -Uri 'http://localhost:5000/scalar/accounts' -SkipHttpErrorCheck).StatusCode
+    Assert-Equal 'Gateway API reference' 200 $status
 
     $secret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/sample/example' `
         -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }

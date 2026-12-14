@@ -1,0 +1,53 @@
+@host = http://localhost:5000
+@vehicleId = 00000000-0000-0000-0000-000000000000
+@accountId = 00000000-0000-0000-0000-000000000000
+# Access token of a user, with the audience of any published API. Sign in at http://localhost:5000/scalar, or ask Keycloak
+# (authorization code with PKCE for rotamo-scalar). The roles decide what the API behind the route accepts.
+@token = paste-the-access-token-here
+
+### The gateway itself, no token needed
+GET {{host}}/health
+
+### The API reference
+GET {{host}}/scalar/accounts
+
+### The OpenAPI document of a service: accounts, fleet or rides
+GET {{host}}/openapi/accounts.json
+Accept: application/json
+
+### A public route: 401 without a token
+GET {{host}}/api/v1/rides
+Accept: application/json
+
+### A public route with a token (role account)
+GET {{host}}/api/v1/rides
+Accept: application/json
+Authorization: Bearer {{token}}
+X-Correlation-Id: my-trace-1
+
+### A public route for operators (role fleet-operator or admin)
+GET {{host}}/api/v1/vehicles
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### The profile of the account in the token
+GET {{host}}/api/v1/me
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### Accounts for operators
+GET {{host}}/api/v1/accounts/{{accountId}}/status-history
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### No route: reservations are for services only (404)
+POST {{host}}/api/v1/vehicles/{{vehicleId}}/reservations
+Authorization: Bearer {{token}}
+
+### No route: the status of an account is for services only (404)
+GET {{host}}/api/v1/accounts/{{accountId}}/status
+Authorization: Bearer {{token}}
+
+### No route: Files is internal (404)
+GET {{host}}/api/v1/files/{{accountId}}
+Authorization: Bearer {{token}}

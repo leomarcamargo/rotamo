@@ -3,8 +3,8 @@ namespace Rotamo.Infrastructure.CrossCutting.Security.Constants;
 /// <summary>The names of the policies registered by <c>AddRotamoAuthorization</c>. A scope policy is named after its scope.</summary>
 public static class SecurityPolicies
 {
-    /// <summary>A signed-in user with the <c>rider</c> role.</summary>
-    public const string Rider = "rider";
+    /// <summary>A signed-in user with the <c>account</c> role.</summary>
+    public const string Account = "account";
 
     /// <summary>A signed-in user with the <c>fleet-operator</c> or <c>admin</c> role.</summary>
     public const string Operator = "operator";

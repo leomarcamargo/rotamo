@@ -8,8 +8,8 @@
   "roles": {
     "realm": [
       {
-        "name": "rider",
-        "description": "Person who rents vehicles."
+        "name": "account",
+        "description": "Account that rents vehicles."
       },
       {
         "name": "fleet-operator",
@@ -23,21 +23,21 @@
   },
   "users": [
     {
-      "username": "rider@demo",
-      "email": "rider@demo.rotamo.local",
+      "username": "account@demo",
+      "email": "account@demo.rotamo.local",
       "firstName": "Demo",
-      "lastName": "Rider",
+      "lastName": "Account",
       "enabled": true,
       "emailVerified": true,
       "credentials": [
         {
           "type": "password",
-          "value": "Rider#Dev1",
+          "value": "Account#Dev1",
           "temporary": false
         }
       ],
       "realmRoles": [
-        "rider"
+        "account"
       ]
     },
     {

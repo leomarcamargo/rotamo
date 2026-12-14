@@ -56,7 +56,7 @@ pwsh -File .github/licenses/update-report.ps1
 | BSD-3-Clause | 5 |
 | LicenseRef-Microsoft-Identity-Native | 1 |
 | LicenseRef-Microsoft-SqlClient-SNI | 1 |
-| MIT | 171 |
+| MIT | 174 |
 
 | Package | License |
 |---|---|
@@ -192,6 +192,7 @@ pwsh -File .github/licenses/update-report.ps1
 | Microsoft.Extensions.Resilience | MIT |
 | Microsoft.Extensions.ServiceDiscovery | MIT |
 | Microsoft.Extensions.ServiceDiscovery.Abstractions | MIT |
+| Microsoft.Extensions.ServiceDiscovery.Yarp | MIT |
 | Microsoft.Extensions.Telemetry | MIT |
 | Microsoft.Extensions.Telemetry.Abstractions | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | MIT |
@@ -240,6 +241,7 @@ pwsh -File .github/licenses/update-report.ps1
 | QRCoder | MIT |
 | RabbitMQ.Client | Apache-2.0 OR MPL-2.0 |
 | RESPite | MIT |
+| Scalar.AspNetCore | MIT |
 | Semver | MIT |
 | SharpZipLib | MIT |
 | Shouldly | BSD-3-Clause |
@@ -278,5 +280,6 @@ pwsh -File .github/licenses/update-report.ps1
 | xunit.v3.runner.common | Apache-2.0 |
 | xunit.v3.runner.inproc.console | Apache-2.0 |
 | YamlDotNet | MIT |
+| Yarp.ReverseProxy | MIT |
 
 <!-- inventory:end -->

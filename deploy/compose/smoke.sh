@@ -40,7 +40,7 @@ if [[ "$warnings" == *"variable is not set"* ]]; then
 fi
 
 # Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.
-for project in src/Platform/Rotamo.Setup src/Services/Accounts/Rotamo.Accounts.API src/Services/Files/Rotamo.Files.API src/Services/Fleet/Rotamo.Fleet.API src/Services/Rides/Rotamo.Rides.API; do
+for project in src/Platform/Rotamo.Setup src/Services/Accounts/Rotamo.Accounts.API src/Services/Files/Rotamo.Files.API src/Services/Fleet/Rotamo.Fleet.API src/Services/Rides/Rotamo.Rides.API src/Gateway/Rotamo.Gateway.API; do
   dotnet publish "$project" --configuration Release -t:PublishContainer -p:LocalRegistry=Docker
 done
 
@@ -67,7 +67,7 @@ assert_equal 'Keycloak token audience' rotamo-fleet-api "$audience"
 scopes=$(sed -n 's/.*"scope":"\([^"]*\)".*/\1/p' <<<"$claims" | tr ' ' '\n' | sort | paste -sd' ' -)
 assert_equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' "$scopes"
 
-for service in accounts:5101 files:5106 fleet:5102 rides:5103; do
+for service in accounts:5101 files:5106 fleet:5102 rides:5103 gateway:5000; do
   status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:${service#*:}/health")
   assert_equal "${service%:*} /health" 200 "$status"
 done
@@ -113,6 +113,21 @@ status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "A
 assert_equal 'Files with the token of accounts' 404 "$status"
 status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$file")
 assert_equal 'Files with a token for Fleet' 401 "$status"
+
+# The gateway authenticates before it forwards: 401 without a token. The token of rides (audience of Fleet) is valid at the
+# gateway and reaches Fleet, which refuses it for the operator route with 403. A route meant for services only has no route
+# in the gateway: 404 even with a valid token. The API reference and its documents are served in Compose too.
+vehicles=http://localhost:5000/api/v1/vehicles
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$vehicles")
+assert_equal 'Gateway vehicles without a token' 401 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "$vehicles")
+assert_equal 'Gateway vehicles with the token of a service' 403 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $token" "http://localhost:5000${telemetry#http://localhost:5102}")
+assert_equal 'Gateway telemetry has no route' 404 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:5000/openapi/accounts.json)
+assert_equal 'Gateway OpenAPI document of Accounts' 200 "$status"
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:5000/scalar/accounts)
+assert_equal 'Gateway API reference' 200 "$status"
 
 api_key=$(curl --fail --silent --show-error \
   --header "X-Vault-Token: $(setting OPENBAO_ROOT_TOKEN)" \

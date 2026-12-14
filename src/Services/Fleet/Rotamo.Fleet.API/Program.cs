@@ -37,7 +37,10 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment())
+// The OpenAPI document is read by the gateway for its API reference. Compose runs as Production and sets OpenApi:Enabled.
+var publishOpenApi = app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled");
+
+if (publishOpenApi)
     app.MapOpenApi();
 
 app.MapDefaultEndpoints();

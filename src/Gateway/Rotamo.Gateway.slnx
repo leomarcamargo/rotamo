@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="../BuildingBlocks/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
+    <Project Path="../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Security/Rotamo.Infrastructure.CrossCutting.Security.csproj" />
+  </Folder>
+  <Folder Name="/src/Gateway/">
+    <Project Path="Rotamo.Gateway.API/Rotamo.Gateway.API.csproj" />
+  </Folder>
+  <Folder Name="/src/Platform/">
+    <Project Path="../Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
+    <Project Path="../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/BuildingBlocks/">
+    <Project Path="../../tests/BuildingBlocks/Rotamo.Security.TestSupport/Rotamo.Security.TestSupport.csproj" />
+  </Folder>
+  <Folder Name="/tests/Gateway/">
+    <Project Path="../../tests/Gateway/Rotamo.Gateway.IntegrationTests/Rotamo.Gateway.IntegrationTests.csproj" />
+    <Project Path="../../tests/Gateway/Rotamo.Gateway.UnitTests/Rotamo.Gateway.UnitTests.csproj" />
+  </Folder>
+</Solution>

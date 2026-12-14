@@ -1,0 +1,48 @@
+# Build, tests and container image of the Gateway.
+# Called by pr-validation.yml.
+name: service-gateway
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: ./.github/actions/setup-dotnet
+        with:
+          cache-name: gateway
+
+      - name: Build
+        run: dotnet build src/Gateway/Rotamo.Gateway.slnx --configuration Release
+
+      # The tests run the gateway in memory, with a fake service behind it: no container is needed.
+      - name: Test
+        run: dotnet test --solution src/Gateway/Rotamo.Gateway.slnx --no-build --configuration Release
+
+      # An archive instead of a push: there is no container registry yet. Load it with "docker load".
+      - name: Build the container image
+        run: >-
+          dotnet publish src/Gateway/Rotamo.Gateway.API --configuration Release -t:PublishContainer
+          -p:ContainerArchiveOutputPath="$GITHUB_WORKSPACE/artifacts/rotamo-gateway.tar.gz"
+
+      - name: Upload the container image
+        uses: actions/upload-artifact@v7
+        with:
+          name: rotamo-gateway-image
+          path: artifacts/rotamo-gateway.tar.gz
+          if-no-files-found: error
+          retention-days: 7

@@ -213,7 +213,7 @@ public sealed class DocumentEndpointTests(AccountsApiFactory accountsApiFactory)
     }
 
     [Fact]
-    public async Task ListDocumentsAsOperator_WhenTheCallerIsARider_ShouldReturnForbidden()
+    public async Task ListDocumentsAsOperator_WhenTheCallerIsAnAccount_ShouldReturnForbidden()
     {
         var accountId = await CreateAccountAsync();
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/accounts/{accountId}/documents").WithAccount(accountId);
