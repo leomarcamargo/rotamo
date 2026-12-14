@@ -57,15 +57,12 @@ dotnet run --project src/Platform/Rotamo.AppHost
 The first start takes a few minutes. No configuration is needed. Open the dashboard link printed in the console and
 wait for the services to become healthy.
 
-To try it, send the "Create a vehicle" request of
-[Rotamo.Fleet.API.http](src/Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.http) from Visual Studio, Rider or VS
-Code with the REST Client extension, then list the vehicles:
+To try it, open the back office at <http://localhost:5100> and sign in as `operator@demo` (the password is in the
+[runbook](docs/runbook/local-dev.md#keycloak-realm-rotamo)). Register a vehicle, then see it in the list. The API
+reference, with its own sign-in, is at <http://localhost:5000/scalar>.
 
-```shell
-curl http://localhost:5102/api/v1/vehicles
-```
-
-Each API has an `.http` file with its requests. Ports, profiles, Docker Compose and demo users are in
+Every API needs a token from Keycloak, so a request without one answers 401. Each API has an `.http` file with its
+requests and the way to get a token. Ports, profiles, Docker Compose and demo users are in
 [local development](docs/runbook/local-dev.md).
 
 ## Stack
