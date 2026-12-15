@@ -15,8 +15,9 @@ The rule is "one active ride per vehicle and one per account". The database hold
 2. **Redis lock (serialization).** `RideStartLock` takes the vehicle lock and then the account lock, always in that
    order, so two starts never wait for each other. It reduces contention and failed inserts; it is never the only
    protection (ADR 0012).
-3. **Fleet reservation.** The vehicle is reserved and confirmed synchronously in Fleet with
-   `Idempotency-Key = rideId` and no automatic retry (ADR 0013).
+3. **Fleet reservation.** The vehicle is reserved synchronously in Fleet with `Idempotency-Key = rideId` and no
+   automatic retry (ADR 0013). It is confirmed, and later released, by Fleet.Worker when it consumes the events of the
+   ride (ADR 0032).
 
 ## Rules
 

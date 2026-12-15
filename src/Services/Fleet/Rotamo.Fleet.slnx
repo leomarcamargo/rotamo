@@ -4,6 +4,8 @@
     <Project Path="../../BuildingBlocks/Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
+    <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Messaging/Rotamo.Infrastructure.CrossCutting.Messaging.csproj" />
+    <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.RabbitMQ/Rotamo.Infrastructure.CrossCutting.RabbitMQ.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Vault/Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
   </Folder>
@@ -21,6 +23,7 @@
     <Project Path="Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
     <Project Path="Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
     <Project Path="Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
+    <Project Path="Rotamo.Fleet.Worker/Rotamo.Fleet.Worker.csproj" />
   </Folder>
   <Folder Name="/src/Services/Rides/">
     <Project Path="../Rides/Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />

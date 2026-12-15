@@ -16,7 +16,8 @@ Four services, a gateway and a back office run today. Each service has its own d
   policy, read URLs are signed and short, and an upload nobody confirms is removed. Accounts keeps the profile photo and the scans of the documents there.
 - **Fleet**: vehicles, their photo (kept in Files) and their idempotent reservations.
 - **Rides**: the ride lifecycle. Starting a ride checks the account status in Accounts, takes a Redis lock, reserves the
-  vehicle in Fleet and stores the ride, compensating when a step fails.
+  vehicle in Fleet and stores the ride as pending with `RideRequested` in an outbox, compensating when a step fails.
+  `Rides.Worker` and `Fleet.Worker` then unlock the vehicle through events, and the ride starts or fails (ADR 0032).
 - **Gateway**: the only entry point for clients, on port 5000 (YARP). It publishes only the public routes of Accounts,
   Fleet and Rides, rejects calls without a valid token, limits the rate per user and per address and the size of a body,
   adds CORS and a correlation id, and serves the API reference (Scalar) at `/scalar` with the sign-in of Keycloak.

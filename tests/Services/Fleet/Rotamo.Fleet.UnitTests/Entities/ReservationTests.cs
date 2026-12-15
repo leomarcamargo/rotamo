@@ -10,6 +10,30 @@ public sealed class ReservationTests
 {
     private readonly FakeTimeProvider _timeProvider = new(new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero));
 
+    [Fact]
+    public void TryAccept_WhenTheVersionIsNewer_ShouldAcceptAndRemember()
+    {
+        var reservation = ReservationIn(ReservationStatus.Active);
+
+        reservation.TryAccept(1).ShouldBeTrue();
+        reservation.TryAccept(3).ShouldBeTrue();
+
+        reservation.RideVersion.ShouldBe(3);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(2)]
+    public void TryAccept_WhenTheVersionIsNotNewer_ShouldRefuseAndKeepTheLastOne(long version)
+    {
+        var reservation = ReservationIn(ReservationStatus.Active);
+        reservation.TryAccept(3);
+
+        reservation.TryAccept(version).ShouldBeFalse();
+
+        reservation.RideVersion.ShouldBe(3);
+    }
+
     [Theory]
     [InlineData(ReservationStatus.Active, true)]
     [InlineData(ReservationStatus.Confirmed, true)]

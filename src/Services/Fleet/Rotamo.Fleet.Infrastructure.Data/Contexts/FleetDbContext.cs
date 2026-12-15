@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rotamo.Fleet.Domain.Entities;
 using Rotamo.Fleet.Infrastructure.Data.Configurations;
+using Rotamo.Infrastructure.CrossCutting.Messaging.Extensions;
 
 namespace Rotamo.Fleet.Infrastructure.Data.Contexts;
 
@@ -22,5 +23,6 @@ public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options) : D
         modelBuilder.HasDefaultSchema("domain");
         modelBuilder.ApplyConfiguration(new VehicleConfiguration());
         modelBuilder.ApplyConfiguration(new ReservationConfiguration());
+        modelBuilder.ApplyMessaging();
     }
 }

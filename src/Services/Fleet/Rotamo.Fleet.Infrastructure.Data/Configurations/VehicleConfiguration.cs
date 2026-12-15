@@ -20,6 +20,7 @@ internal sealed class VehicleConfiguration : EntityConfiguration<Vehicle>
         builder.Property(vehicle => vehicle.Category).IsRequired().HasConversion<string>().HasMaxLength(20);
         builder.Property(vehicle => vehicle.EnergyType).IsRequired().HasConversion<string>().HasMaxLength(20);
         builder.Property(vehicle => vehicle.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
+        builder.Property(vehicle => vehicle.Version).IsRequired();
         builder.Property(vehicle => vehicle.RideId);
         builder.Property(vehicle => vehicle.ReservedUntil);
         builder.Property(vehicle => vehicle.PhotoFileId);

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Rotamo.Infrastructure.CrossCutting.Messaging.Extensions;
 using Rotamo.Rides.Domain.Entities;
 using Rotamo.Rides.Infrastructure.Data.Configurations;
 
@@ -18,5 +19,6 @@ public sealed class RidesDbContext(DbContextOptions<RidesDbContext> options) : D
 
         modelBuilder.HasDefaultSchema("domain");
         modelBuilder.ApplyConfiguration(new RideConfiguration());
+        modelBuilder.ApplyMessaging();
     }
 }

@@ -18,13 +18,31 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task StartRide_WhenTheVehicleIsAvailable_ShouldReserveAndConfirmTheVehicle()
+    public async Task StartRide_WhenTheVehicleIsAvailable_ShouldReserveTheVehicleAndSaveRideRequested()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
 
-        (await StartAsync(vehicleId, Guid.NewGuid())).StatusCode.ShouldBe(HttpStatusCode.Created);
+        var response = await StartAsync(vehicleId, Guid.NewGuid());
 
-        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("InRide");
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        var rideId = (await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("id").GetGuid();
+
+        // Fleet confirms the reservation when it unlocks the vehicle, so it is only reserved here.
+        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Reserved");
+        (await ridesApiFactory.OutboxTypesAsync(rideId)).ShouldBe(["ride.requested.v1"]);
+    }
+
+    [Fact]
+    public async Task VehicleUnlocked_WhenTheRideIsPending_ShouldStartTheRideAndSaveRideStarted()
+    {
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        var accountId = Guid.NewGuid();
+        var rideId = await StartAndReadIdAsync(vehicleId, accountId);
+
+        await ridesApiFactory.UnlockAsync(rideId);
+
+        (await GetRideAsync(rideId, accountId)).GetProperty("status").GetString().ShouldBe("InProgress");
+        (await ridesApiFactory.OutboxTypesAsync(rideId)).ShouldBe(["ride.requested.v1", "ride.started.v1"]);
     }
 
     [Fact]
@@ -76,52 +94,44 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory)
     }
 
     [Fact]
-    public async Task FinishRide_WhenTheRideIsInProgress_ShouldReleaseTheVehicleInFleet()
+    public async Task FinishRide_WhenTheRideIsInProgress_ShouldSaveRideFinishedAndLeaveTheReleaseToFleet()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var accountId = Guid.NewGuid();
         var rideId = await StartAndReadIdAsync(vehicleId, accountId);
+        await ridesApiFactory.UnlockAsync(rideId);
+        var releasesBefore = ridesApiFactory.FleetHandler.Releases.Count;
 
         (await PatchAsync($"/api/v1/rides/{rideId}/finish", accountId)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        ridesApiFactory.FleetHandler.Releases.ShouldContain((vehicleId, rideId));
-        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Available");
+        // Fleet releases the vehicle when it consumes the event, not Rides.
+        ridesApiFactory.FleetHandler.Releases.Count.ShouldBe(releasesBefore);
+        (await ridesApiFactory.OutboxTypesAsync(rideId)).ShouldBe(["ride.requested.v1", "ride.started.v1", "ride.finished.v1"]);
     }
 
     [Fact]
-    public async Task CancelRide_WhenTheRideIsInProgress_ShouldReleaseTheVehicleInFleet()
+    public async Task FinishRide_WhenTheVehicleWasNotUnlockedYet_ShouldReturnConflict()
+    {
+        var accountId = Guid.NewGuid();
+        var rideId = await StartAndReadIdAsync(ridesApiFactory.FleetHandler.AddVehicle(), accountId);
+
+        var response = await PatchAsync($"/api/v1/rides/{rideId}/finish", accountId);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task CancelRide_WhenTheRideIsPending_ShouldSaveRideCancelledAndLeaveTheReleaseToFleet()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var accountId = Guid.NewGuid();
         var rideId = await StartAndReadIdAsync(vehicleId, accountId);
+        var releasesBefore = ridesApiFactory.FleetHandler.Releases.Count;
 
         (await PatchAsync($"/api/v1/rides/{rideId}/cancel", accountId)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        ridesApiFactory.FleetHandler.Releases.ShouldContain((vehicleId, rideId));
-        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Available");
-    }
-
-    [Fact]
-    public async Task FinishRide_WhenTheReleaseFails_ShouldStillFinishTheRide()
-    {
-        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
-        var accountId = Guid.NewGuid();
-        var rideId = await StartAndReadIdAsync(vehicleId, accountId);
-
-        ridesApiFactory.FleetHandler.FailReleases = true;
-        HttpResponseMessage response;
-        try
-        {
-            response = await PatchAsync($"/api/v1/rides/{rideId}/finish", accountId);
-        }
-        finally
-        {
-            ridesApiFactory.FleetHandler.FailReleases = false;
-        }
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var read = await GetRideAsync(rideId, accountId);
-        read.GetProperty("status").GetString().ShouldBe("Finished");
+        ridesApiFactory.FleetHandler.Releases.Count.ShouldBe(releasesBefore);
+        (await ridesApiFactory.OutboxTypesAsync(rideId)).ShouldBe(["ride.requested.v1", "ride.cancelled.v1"]);
     }
 
     [Fact]
@@ -129,6 +139,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory)
     {
         var accountId = Guid.NewGuid();
         var finishedId = await StartAndReadIdAsync(ridesApiFactory.FleetHandler.AddVehicle(), accountId);
+        await ridesApiFactory.UnlockAsync(finishedId);
         (await PatchAsync($"/api/v1/rides/{finishedId}/finish", accountId)).EnsureSuccessStatusCode();
         var activeId = await StartAndReadIdAsync(ridesApiFactory.FleetHandler.AddVehicle(), accountId);
         await StartAndReadIdAsync(ridesApiFactory.FleetHandler.AddVehicle());
@@ -169,7 +180,6 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory)
         using var scope = ridesApiFactory.Services.CreateScope();
         var ridesDbContext = scope.ServiceProvider.GetRequiredService<RidesDbContext>();
         var ride = Ride.Request(vehicleId, Guid.NewGuid());
-        ride.Start(TimeProvider.System);
         ridesDbContext.Rides.Add(ride);
         ridesDbContext.SaveChanges();
     }

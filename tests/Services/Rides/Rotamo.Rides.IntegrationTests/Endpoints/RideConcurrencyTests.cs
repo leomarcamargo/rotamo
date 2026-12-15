@@ -24,10 +24,10 @@ public sealed class RideConcurrencyTests(RidesApiFactory ridesApiFactory)
 
         var statusCodes = await RideLoad.StartAllAsync(_httpClient, starts, Cancellation);
 
-        statusCodes.Count(code => code == HttpStatusCode.Created).ShouldBe(1);
+        statusCodes.Count(code => code == HttpStatusCode.Accepted).ShouldBe(1);
         statusCodes.Count(code => code == HttpStatusCode.Conflict).ShouldBe(ParallelStarts - 1);
         (await RideLoad.CountActiveAsync(ridesApiFactory, vehicleId, null, Cancellation)).ShouldBe(1);
-        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("InRide");
+        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Reserved");
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class RideConcurrencyTests(RidesApiFactory ridesApiFactory)
 
         var statusCodes = await RideLoad.StartAllAsync(_httpClient, starts, Cancellation);
 
-        statusCodes.Count(code => code == HttpStatusCode.Created).ShouldBe(1);
+        statusCodes.Count(code => code == HttpStatusCode.Accepted).ShouldBe(1);
         statusCodes.Count(code => code == HttpStatusCode.Conflict).ShouldBe(ParallelStarts - 1);
         (await RideLoad.CountActiveAsync(ridesApiFactory, null, accountId, Cancellation)).ShouldBe(1);
 

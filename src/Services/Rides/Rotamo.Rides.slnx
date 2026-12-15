@@ -5,6 +5,8 @@
     <Project Path="../../BuildingBlocks/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
+    <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Messaging/Rotamo.Infrastructure.CrossCutting.Messaging.csproj" />
+    <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.RabbitMQ/Rotamo.Infrastructure.CrossCutting.RabbitMQ.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Vault/Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <Project Path="../../BuildingBlocks/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
@@ -31,6 +33,7 @@
     <Project Path="Rotamo.Rides.Application/Rotamo.Rides.Application.csproj" />
     <Project Path="Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
     <Project Path="Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
+    <Project Path="Rotamo.Rides.Worker/Rotamo.Rides.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/Services/Rides/">
     <Project Path="../../../tests/Services/Rides/Rotamo.Rides.IntegrationTests/Rotamo.Rides.IntegrationTests.csproj" />

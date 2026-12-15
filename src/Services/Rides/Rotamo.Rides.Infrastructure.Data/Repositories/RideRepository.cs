@@ -73,6 +73,25 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
             cancellationToken);
 
     /// <inheritdoc />
+    public Task<Ride?> FindAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        ridesDbContext.Rides.FirstOrDefaultAsync(ride => ride.Id == id, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ListPendingIdsAsync(
+        DateTimeOffset requestedBefore,
+        int take,
+        CancellationToken cancellationToken) =>
+        await ridesDbContext.Rides
+            .AsNoTracking()
+            .Where(ride => ride.Status == RideStatus.Pending && ride.CreatedAt <= requestedBefore)
+            .OrderBy(ride => ride.CreatedAt)
+            .Select(ride => ride.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public Task<Ride?> GetByIdAsync(
         Guid id,
         Guid accountId,

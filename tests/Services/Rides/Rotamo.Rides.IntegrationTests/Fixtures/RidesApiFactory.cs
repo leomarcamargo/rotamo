@@ -4,7 +4,10 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Rotamo.Infrastructure.CrossCutting.Security.Abstractions;
+using Rotamo.Rides.Application.Extensions;
+using Rotamo.Rides.Application.Services.Abstractions;
 using Rotamo.Rides.Infrastructure.Data.Contexts;
 using Rotamo.Rides.IntegrationTests.Fakes;
 using Rotamo.Security.TestSupport.Extensions;
@@ -49,6 +52,33 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
         await scope.ServiceProvider.GetRequiredService<RidesDbContext>().Database.MigrateAsync();
     }
 
+    /// <summary>
+    /// Plays the part of Rides.Worker for a <c>VehicleUnlocked</c> message: the ride starts, as when Fleet unlocked its
+    /// vehicle. Without it a ride stays pending, because no broker runs in these tests.
+    /// </summary>
+    /// <param name="rideId">The ride whose vehicle was unlocked.</param>
+    /// <returns>A task that completes when the ride is saved.</returns>
+    public async Task UnlockAsync(Guid rideId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var pendingRideService = scope.ServiceProvider.GetRequiredService<IPendingRideService>();
+        await pendingRideService.StartAsync(Guid.CreateVersion7(), rideId, CancellationToken.None);
+    }
+
+    /// <summary>Lists the types of the events saved in the outbox for an aggregate, in the order of its versions.</summary>
+    /// <param name="subject">The identifier of the aggregate, as the events carry it.</param>
+    /// <returns>The event types, such as <c>ride.requested.v1</c>.</returns>
+    public async Task<IReadOnlyList<string>> OutboxTypesAsync(Guid subject)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var ridesDbContext = scope.ServiceProvider.GetRequiredService<RidesDbContext>();
+        var subjectText = subject.ToString();
+
+        return await ridesDbContext.Database
+            .SqlQuery<string>($"SELECT [Type] AS [Value] FROM [messaging].[OutboxMessages] WHERE [Subject] = {subjectText} ORDER BY [AggregateVersion]")
+            .ToListAsync();
+    }
+
     /// <summary>Stops the Redis container, as an outage would. It is not started again.</summary>
     /// <returns>A task that completes when Redis is down.</returns>
     public Task StopRedisAsync() => _redisContainer.StopAsync();
@@ -67,6 +97,10 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
         var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString()) { InitialCatalog = "rides-db" };
         builder.UseSetting("ConnectionStrings:rides-db", connectionString.ConnectionString);
         builder.UseSetting("ConnectionStrings:redis", _redisContainer.GetConnectionString());
+
+        // No broker runs here: the events stay in the outbox table, where the tests read them. The connection string only
+        // lets the RabbitMQ client register.
+        builder.UseSetting("ConnectionStrings:rabbitmq", "amqp://guest:guest@localhost:1");
         builder.UseTestAuthentication();
 
         // The token endpoint is never called: the fake provider answers in place of Keycloak.
@@ -76,6 +110,18 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IClientCredentialsTokenProvider>(TokenProvider);
+            services.AddRidesEventHandling();
+
+            // The outbox publisher would try to reach the broker. The events are read from the outbox table instead.
+            var publishers = services
+                .Where(descriptor => descriptor.ServiceType == typeof(IHostedService) &&
+                    descriptor.ImplementationType?.Name.StartsWith("OutboxPublisher", StringComparison.Ordinal) == true)
+                .ToList();
+            foreach (var publisher in publishers)
+            {
+                services.Remove(publisher);
+            }
+
             services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(
                 () => new FakeServicesHandler(FleetHandler, AccountsHandler)));
         });

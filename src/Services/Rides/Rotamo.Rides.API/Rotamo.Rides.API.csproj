@@ -18,6 +18,8 @@
     <ProjectReference Include="..\Rotamo.Rides.Infrastructure.Data\Rotamo.Rides.Infrastructure.Data.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Vault\Rotamo.Infrastructure.CrossCutting.Vault.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Security\Rotamo.Infrastructure.CrossCutting.Security.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Messaging\Rotamo.Infrastructure.CrossCutting.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.RabbitMQ\Rotamo.Infrastructure.CrossCutting.RabbitMQ.csproj" />
   </ItemGroup>
 
 </Project>

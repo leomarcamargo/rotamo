@@ -16,6 +16,7 @@ internal sealed class ReservationConfiguration : EntityConfiguration<Reservation
         builder.Property(reservation => reservation.RideId).ValueGeneratedNever();
         builder.Property(reservation => reservation.ExpiresAt).IsRequired();
         builder.Property(reservation => reservation.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
+        builder.Property(reservation => reservation.RideVersion).IsRequired();
         builder.HasOne<Vehicle>()
             .WithMany()
             .HasForeignKey(reservation => reservation.VehicleId)

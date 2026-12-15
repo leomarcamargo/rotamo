@@ -32,9 +32,9 @@ its deadline. No endpoint calls `MarkUnavailable` yet.
 
 ## Reservations
 
-A ride reserves a vehicle with its own identifier in the `Idempotency-Key` header, confirms the reservation when it
-starts and releases the vehicle when it ends. Rides starts calling these routes in
-[#18](https://github.com/leomarcamargo/rotamo/issues/18); until then the status in Fleet does not follow the rides.
+A ride reserves a vehicle with its own identifier in the `Idempotency-Key` header. Since v0.4 the reservation is confirmed
+and the vehicle released by `Rotamo.Fleet.Worker`, not by Rides (see [Events](#events)); the HTTP routes to confirm and
+release remain, and Rides still releases over HTTP to compensate a start that failed after the reservation.
 
 - **One winner.** The vehicle has a `rowversion`: of concurrent requests for it, only the first save succeeds and the
   others get 409.
@@ -50,6 +50,21 @@ starts and releases the vehicle when it ends. Rides starts calling these routes 
 | `Reservations:SweepInterval` | `00:00:30` | How often the job runs |
 
 Both accept from 1 second to 1 day; the API does not start with a value outside that range.
+
+## Events
+
+`Rotamo.Fleet.Worker` consumes `fleet.rides-events` and keeps the vehicle in step with the ride
+([ADR 0032](../../../docs/adr/0032-start-a-ride-with-events-and-handle-them-in-a-worker-through-application-services.md)):
+
+| Consumes | Does | Publishes |
+|---|---|---|
+| `RideRequested` | unlocks the vehicle through the telematics, confirms the reservation, vehicle `InRide` | `VehicleUnlocked`, or `VehicleUnlockFailed` when it cannot |
+| `RideFailed`, `RideCancelled`, `RideFinished` | locks the vehicle and makes it `Available` | |
+
+A message is applied once (inbox) and only if its ride version is newer than the last one applied to the reservation
+(`Reservation.RideVersion`), so a late or repeated message changes nothing. The telematics is simulated: every command
+succeeds, except the unlock of a plate listed in `FakeTelematics:UnlockFailurePlates`, which exercises the failure path.
+Each aggregate carries a `Version` that goes in the envelope of its events.
 
 ## Endpoints
 

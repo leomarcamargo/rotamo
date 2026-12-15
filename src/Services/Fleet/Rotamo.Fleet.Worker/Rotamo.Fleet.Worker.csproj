@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Image name used by "dotnet publish /t:PublishContainer" and by the Compose file. -->
+    <ContainerRepository>rotamo/fleet-worker</ContainerRepository>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Platform\Rotamo.ServiceDefaults\Rotamo.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Rotamo.Fleet.Application\Rotamo.Fleet.Application.csproj" />
+    <ProjectReference Include="..\Rotamo.Fleet.Infrastructure.Data\Rotamo.Fleet.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Messaging\Rotamo.Infrastructure.CrossCutting.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.RabbitMQ\Rotamo.Infrastructure.CrossCutting.RabbitMQ.csproj" />
+  </ItemGroup>
+
+</Project>

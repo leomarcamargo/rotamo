@@ -45,6 +45,14 @@ public sealed class FakeFleetHandler : HttpMessageHandler
     /// <returns>The status.</returns>
     public string StatusOf(Guid id) => _statuses[id];
 
+    /// <summary>Frees a vehicle, as Fleet does when it consumes the event that ended the ride.</summary>
+    /// <param name="vehicleId">The vehicle identifier.</param>
+    public void Free(Guid vehicleId)
+    {
+        _holders.TryRemove(vehicleId, out _);
+        _statuses[vehicleId] = "Available";
+    }
+
     /// <summary>Makes another ride hold a vehicle, as a reservation that won the race would.</summary>
     /// <param name="vehicleId">The vehicle identifier.</param>
     /// <param name="rideId">The ride that holds the vehicle.</param>

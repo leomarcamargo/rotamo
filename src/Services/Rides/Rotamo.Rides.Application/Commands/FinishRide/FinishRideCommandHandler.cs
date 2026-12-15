@@ -1,9 +1,10 @@
 using Mediator;
+using Rotamo.Application.Core.Messaging.Abstractions;
+using Rotamo.Contracts.Events.Rides;
 using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Application.Clients.Fleet;
 using Rotamo.Rides.Application.Dtos;
 using Rotamo.Rides.Application.Mappings;
-using Rotamo.Rides.Application.Services.Abstractions;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
 
@@ -12,13 +13,13 @@ namespace Rotamo.Rides.Application.Commands.FinishRide;
 /// <summary>Handles <see cref="FinishRideCommand"/>.</summary>
 /// <param name="rideRepository">The ride repository.</param>
 /// <param name="fleetClient">The Fleet service.</param>
+/// <param name="outbox">Holds the <see cref="RideFinished"/> event until the ride is saved.</param>
 /// <param name="timeProvider">The clock.</param>
-/// <param name="vehicleReleaseService">Releases the vehicle once the ride is over.</param>
 public sealed class FinishRideCommandHandler(
     IRideRepository rideRepository,
     IFleetClient fleetClient,
-    TimeProvider timeProvider,
-    IVehicleReleaseService vehicleReleaseService)
+    IOutbox outbox,
+    TimeProvider timeProvider)
     : IRequestHandler<FinishRideCommand, RideDto>
 {
     /// <inheritdoc />
@@ -37,11 +38,21 @@ public sealed class FinishRideCommandHandler(
         var telemetry = await fleetClient.GetLatestTelemetryAsync(ride.VehicleId, cancellationToken);
 
         ride.Finish(telemetry.OdometerKm, telemetry.EnergyPercent, timeProvider);
-        await rideRepository.SaveChangesAsync(cancellationToken);
 
-        // The ride is already over, so a failed release is logged and does not undo the finish. A confirmed
-        // reservation does not expire: the vehicle stays in a ride in Fleet until it is released again.
-        await vehicleReleaseService.TryReleaseAsync(ride.VehicleId, ride.Id);
+        // Fleet locks and releases the vehicle when it consumes the event. The event is saved with the ride, so a
+        // finished ride always reaches Fleet, even if the broker is down now.
+        outbox.Enqueue(
+            new RideFinished(
+                ride.Id,
+                ride.AccountId,
+                ride.VehicleId,
+                ride.StartedAt!.Value,
+                ride.FinishedAt!.Value,
+                telemetry.OdometerKm,
+                telemetry.EnergyPercent),
+            ride.Id.ToString(),
+            ride.Version);
+        await rideRepository.SaveChangesAsync(cancellationToken);
 
         return ride.ToDto();
     }

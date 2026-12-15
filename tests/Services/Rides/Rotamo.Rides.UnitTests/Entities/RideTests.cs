@@ -36,10 +36,33 @@ public sealed class RideTests
     }
 
     [Fact]
+    public void Request_ShouldStartAtVersionOne() => Ride.Request(Guid.NewGuid(), Guid.NewGuid()).Version.ShouldBe(1);
+
+    [Fact]
     public void Request_WhenTheVehicleIsEmpty_ShouldThrow() => Should.Throw<ArgumentException>(() => Ride.Request(Guid.Empty, Guid.NewGuid()));
 
     [Fact]
     public void Request_WhenTheAccountIsEmpty_ShouldThrow() => Should.Throw<ArgumentException>(() => Ride.Request(Guid.NewGuid(), Guid.Empty));
+
+    [Fact]
+    public void Start_ShouldAdvanceTheVersion()
+    {
+        var ride = RideIn(RideStatus.Pending);
+
+        ride.Start(_timeProvider);
+
+        ride.Version.ShouldBe(2);
+    }
+
+    [Fact]
+    public void Fail_ShouldAdvanceTheVersion()
+    {
+        var ride = RideIn(RideStatus.Pending);
+
+        ride.Fail("No signal", _timeProvider);
+
+        ride.Version.ShouldBe(2);
+    }
 
     [Fact]
     public void Start_WhenPending_ShouldBeInProgress()

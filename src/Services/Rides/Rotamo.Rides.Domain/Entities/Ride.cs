@@ -40,6 +40,12 @@ public sealed class Ride : AuditableEntity, IVersioned
     /// <summary>Why the ride failed, once it failed.</summary>
     public string? FailureReason { get; private set; }
 
+    /// <summary>
+    /// The number of changes of the ride, from 1 at the request. It travels with every event of the ride, so a consumer
+    /// can drop a message that arrives after a newer one.
+    /// </summary>
+    public long Version { get; private set; }
+
     /// <inheritdoc />
     public byte[] RowVersion { get; private set; } = [];
 
@@ -66,6 +72,7 @@ public sealed class Ride : AuditableEntity, IVersioned
             VehicleId = vehicleId,
             AccountId = accountId,
             Status = RideStatus.Pending,
+            Version = 1,
         };
     }
 
@@ -81,6 +88,7 @@ public sealed class Ride : AuditableEntity, IVersioned
 
         Status = RideStatus.InProgress;
         StartedAt = timeProvider.GetUtcNow();
+        Version++;
     }
 
     /// <summary>Checks that the ride can be finished, so a caller can refuse before it gathers the readings.</summary>
@@ -112,6 +120,7 @@ public sealed class Ride : AuditableEntity, IVersioned
         OdometerKm = odometerKm;
         EnergyPercent = energyPercent;
         FinishedAt = timeProvider.GetUtcNow();
+        Version++;
     }
 
     /// <summary>Cancels a ride that is pending or in progress.</summary>
@@ -126,6 +135,7 @@ public sealed class Ride : AuditableEntity, IVersioned
 
         Status = RideStatus.Cancelled;
         FinishedAt = timeProvider.GetUtcNow();
+        Version++;
     }
 
     /// <summary>Fails a pending ride, for instance because the vehicle could not be unlocked.</summary>
@@ -145,6 +155,7 @@ public sealed class Ride : AuditableEntity, IVersioned
         Status = RideStatus.Failed;
         FailureReason = reason;
         FinishedAt = timeProvider.GetUtcNow();
+        Version++;
     }
 
     private BusinessException Refused(string action) =>

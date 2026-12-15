@@ -267,6 +267,23 @@ public sealed class VehicleTests
     public void Activate_WhenTheVehicleIsOfferedOrHeld_ShouldRefuseAndChangeNothing(VehicleStatus status) =>
         ShouldRefuse(status, vehicle => vehicle.Activate());
 
+    [Fact]
+    public void Create_ShouldStartAtVersionOne() =>
+        Vehicle.Create("ABC-1234", "Compact", VehicleCategory.Economy, EnergyType.Electric).Version.ShouldBe(1);
+
+    [Fact]
+    public void Reserve_ConfirmRideAndRelease_ShouldAdvanceTheVersionEachTime()
+    {
+        var vehicle = Vehicle.Create("ABC-1234", "Compact", VehicleCategory.Economy, EnergyType.Electric);
+        var rideId = Guid.CreateVersion7();
+
+        vehicle.Reserve(rideId, Deadline, _timeProvider);
+        vehicle.ConfirmRide(rideId, _timeProvider);
+        vehicle.Release(rideId);
+
+        vehicle.Version.ShouldBe(4);
+    }
+
     private void ShouldRefuse(
         VehicleStatus status,
         Action<Vehicle> transition)

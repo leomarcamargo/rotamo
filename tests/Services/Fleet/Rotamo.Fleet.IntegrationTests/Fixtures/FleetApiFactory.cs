@@ -4,9 +4,16 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
+using Rotamo.Fleet.Application.Extensions;
+using Rotamo.Fleet.Application.Options;
 using Rotamo.Fleet.Infrastructure.Data.Contexts;
 using Rotamo.Fleet.IntegrationTests.Fakes;
+using Rotamo.Infrastructure.CrossCutting.Messaging.Extensions;
+using Rotamo.Infrastructure.CrossCutting.RabbitMQ.Extensions;
+using Rotamo.Infrastructure.CrossCutting.RabbitMQ.Publishing.Abstractions;
 using Rotamo.Infrastructure.CrossCutting.Security.Abstractions;
 using Rotamo.Infrastructure.CrossCutting.Security.Constants;
 using Rotamo.Security.TestSupport.Extensions;
@@ -26,6 +33,23 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
 
     /// <summary>Stands in for the Files service behind the real client of Fleet.</summary>
     public FakeFilesHandler FilesHandler { get; } = new();
+
+    /// <summary>The plate whose simulated telematics unit refuses to unlock.</summary>
+    public const string UnlockFailurePlate = "NOUNLOCK01";
+
+    /// <summary>Lists the types of the events saved in the outbox for an aggregate, in the order of its versions.</summary>
+    /// <param name="subject">The identifier of the aggregate, as the events carry it.</param>
+    /// <returns>The event types, such as <c>vehicle.unlocked.v1</c>.</returns>
+    public async Task<IReadOnlyList<string>> OutboxTypesAsync(Guid subject)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var fleetDbContext = scope.ServiceProvider.GetRequiredService<FleetDbContext>();
+        var subjectText = subject.ToString();
+
+        return await fleetDbContext.Database
+            .SqlQuery<string>($"SELECT [Type] AS [Value] FROM [messaging].[OutboxMessages] WHERE [Subject] = {subjectText} ORDER BY [AggregateVersion]")
+            .ToListAsync();
+    }
 
     /// <summary>Creates a client signed in as a fleet operator.</summary>
     /// <returns>The client.</returns>
@@ -80,6 +104,24 @@ public sealed class FleetApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(TimeProvider);
+
+            // What the worker of Fleet registers, without the broker: the events stay in the outbox table, where the tests
+            // read them. The publishers are removed because no connection exists to build them on.
+            services.AddRabbitMqMessaging(options => options.Source = "fleet-tests");
+            services.AddReliableMessaging<FleetDbContext>();
+            services.AddFleetEventHandling();
+            services.Configure<FakeTelematicsOptions>(options => options.UnlockFailurePlates.Add(UnlockFailurePlate));
+            services.RemoveAll<IEventPublisher>();
+            services.RemoveAll(typeof(IEventPublisher).Assembly.GetType("Rotamo.Infrastructure.CrossCutting.RabbitMQ.Publishing.Abstractions.IConfirmedPublisher")!);
+            var outboxPublishers = services
+                .Where(descriptor => descriptor.ServiceType == typeof(IHostedService) &&
+                    descriptor.ImplementationType?.Name.StartsWith("OutboxPublisher", StringComparison.Ordinal) == true)
+                .ToList();
+            foreach (var outboxPublisher in outboxPublishers)
+            {
+                services.Remove(outboxPublisher);
+            }
+
             services.AddSingleton<IClientCredentialsTokenProvider>(new FakeClientCredentialsTokenProvider());
             services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => FilesHandler));
         });
