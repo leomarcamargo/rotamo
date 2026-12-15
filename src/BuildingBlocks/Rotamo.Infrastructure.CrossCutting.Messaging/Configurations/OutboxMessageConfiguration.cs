@@ -14,7 +14,7 @@ internal sealed class OutboxMessageConfiguration : EntityConfiguration<OutboxMes
     /// <inheritdoc />
     protected override void ConfigureEntity(EntityTypeBuilder<OutboxMessage> builder)
     {
-        builder.ToTable("OutboxMessages");
+        builder.ToTable("OutboxMessages", MessagingSchema.Name);
         builder.HasKey(outboxMessage => outboxMessage.Id);
         builder.Property(outboxMessage => outboxMessage.Id).ValueGeneratedNever();
         builder.Property(outboxMessage => outboxMessage.Exchange).IsRequired().HasMaxLength(200);

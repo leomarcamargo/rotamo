@@ -35,8 +35,9 @@ table, with our own code in `Rotamo.Infrastructure.CrossCutting.Messaging`.
   message is retried, and the retry finds the record and does nothing.
 - **Dead letters.** `DeadLetterWriter` implements the seam of ADR 0030 over a `DeadLetters` table. If the database is
   down it throws, and the consumer does not acknowledge the message.
-- The three tables are technical records, not domain entities. Their types are internal to the messaging project. A
-  service adds them to its model with `ApplyMessaging()` and its migrations, and registers the rest with
+- The three tables are technical records, not domain entities. Their types are internal to the messaging project, and
+  the tables live in a `messaging` schema of the database of the service, apart from the `domain` schema of the business
+  tables. A service adds them to its model with `ApplyMessaging()` and its migrations, and registers the rest with
   `AddReliableMessaging<TContext>()`. The Application layer sees only `IOutbox` and `IInbox`.
 
 ## Consequences

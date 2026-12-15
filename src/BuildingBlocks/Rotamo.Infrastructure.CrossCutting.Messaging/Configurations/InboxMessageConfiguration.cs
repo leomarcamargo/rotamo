@@ -11,7 +11,7 @@ internal sealed class InboxMessageConfiguration : EntityConfiguration<InboxMessa
     /// <inheritdoc />
     protected override void ConfigureEntity(EntityTypeBuilder<InboxMessage> builder)
     {
-        builder.ToTable("InboxMessages");
+        builder.ToTable("InboxMessages", MessagingSchema.Name);
 
         // The key is what makes a repeated message a single effect: a second insert fails.
         builder.HasKey(inboxMessage => new { inboxMessage.Consumer, inboxMessage.MessageId });

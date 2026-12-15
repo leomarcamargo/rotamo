@@ -7,8 +7,8 @@ namespace Rotamo.Infrastructure.CrossCutting.Messaging.Extensions;
 public static class MessagingModelBuilderExtensions
 {
     /// <summary>
-    /// Maps <c>OutboxMessages</c>, <c>InboxMessages</c> and <c>DeadLetters</c>. Call it in <c>OnModelCreating</c> after
-    /// the default schema is set, then generate a migration for the service.
+    /// Maps <c>OutboxMessages</c>, <c>InboxMessages</c> and <c>DeadLetters</c> in the <c>messaging</c> schema, whatever the
+    /// default schema of the context is. Call it in <c>OnModelCreating</c>, then generate a migration for the service.
     /// </summary>
     /// <param name="modelBuilder">The model builder of the service context.</param>
     /// <returns>The same builder, for chaining.</returns>

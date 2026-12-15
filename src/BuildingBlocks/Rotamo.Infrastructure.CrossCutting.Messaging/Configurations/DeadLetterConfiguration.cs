@@ -11,7 +11,7 @@ internal sealed class DeadLetterConfiguration : EntityConfiguration<DeadLetter>
     /// <inheritdoc />
     protected override void ConfigureEntity(EntityTypeBuilder<DeadLetter> builder)
     {
-        builder.ToTable("DeadLetters");
+        builder.ToTable("DeadLetters", MessagingSchema.Name);
         builder.HasKey(deadLetter => deadLetter.Id);
         builder.Property(deadLetter => deadLetter.Id).ValueGeneratedNever();
         builder.Property(deadLetter => deadLetter.Queue).IsRequired().HasMaxLength(200);
