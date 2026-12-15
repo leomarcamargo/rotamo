@@ -1,6 +1,11 @@
+using Rotamo.Contracts.Topologies;
+
 namespace Rotamo.Setup.Abstractions;
 
-/// <summary>The broker operations needed to declare the topology. Every operation is idempotent.</summary>
+/// <summary>
+/// The broker operations needed to declare the topology. Declaring again is idempotent for an identical definition; the
+/// broker refuses a queue that exists with different arguments, so changing one needs a new queue.
+/// </summary>
 public interface IBrokerAdmin
 {
     /// <summary>Declares a durable topic exchange.</summary>
@@ -12,11 +17,11 @@ public interface IBrokerAdmin
         CancellationToken cancellationToken);
 
     /// <summary>Declares a durable quorum queue.</summary>
-    /// <param name="name">The queue name.</param>
+    /// <param name="queue">The queue to declare.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>A task that completes when the queue exists.</returns>
     Task DeclareQueueAsync(
-        string name,
+        QueueDefinition queue,
         CancellationToken cancellationToken);
 
     /// <summary>Binds a queue to an exchange with a routing key.</summary>

@@ -36,7 +36,7 @@ internal sealed partial class BrokerTopologyStep(
 
         foreach (var queue in topologyCatalog.Queues)
         {
-            await brokerAdmin.DeclareQueueAsync(queue.Name, cancellationToken);
+            await brokerAdmin.DeclareQueueAsync(queue, cancellationToken);
         }
 
         foreach (var binding in topologyCatalog.Bindings)

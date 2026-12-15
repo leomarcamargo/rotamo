@@ -56,7 +56,7 @@ pwsh -File .github/licenses/update-report.ps1
 | BSD-3-Clause | 5 |
 | LicenseRef-Microsoft-Identity-Native | 1 |
 | LicenseRef-Microsoft-SqlClient-SNI | 1 |
-| MIT | 176 |
+| MIT | 177 |
 
 | Package | License |
 |---|---|
@@ -271,6 +271,7 @@ pwsh -File .github/licenses/update-report.ps1
 | System.Threading.RateLimiting | MIT |
 | Testcontainers | MIT |
 | Testcontainers.MsSql | MIT |
+| Testcontainers.RabbitMq | MIT |
 | Testcontainers.Redis | MIT |
 | VaultSharp | Apache-2.0 |
 | xunit.analyzers | Apache-2.0 |

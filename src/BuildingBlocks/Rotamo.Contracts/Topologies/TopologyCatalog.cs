@@ -11,6 +11,6 @@ public sealed record TopologyCatalog(
     IReadOnlyList<QueueDefinition> Queues,
     IReadOnlyList<BindingDefinition> Bindings)
 {
-    /// <summary>A catalog with no entries. The real catalog is filled in when messaging is introduced.</summary>
+    /// <summary>A catalog with no entries, for hosts that declare nothing.</summary>
     public static TopologyCatalog Empty { get; } = new([], [], []);
 }

@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Platform\Rotamo.AppHost\Rotamo.AppHost.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Rotamo.Testing.Containers\Rotamo.Testing.Containers.csproj" />
   </ItemGroup>
 
   <ItemGroup>
