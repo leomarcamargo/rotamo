@@ -3,7 +3,7 @@ using Rotamo.Rides.Application.Dtos;
 
 namespace Rotamo.Rides.Application.Commands.StartRide;
 
-/// <summary>Starts a ride on an available vehicle.</summary>
+/// <summary>Requests a ride on an available vehicle. The ride is pending until the vehicle is unlocked.</summary>
 /// <param name="VehicleId">The vehicle to ride.</param>
 /// <param name="AccountId">The account who uses the vehicle.</param>
 public sealed record StartRideCommand(

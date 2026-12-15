@@ -23,20 +23,20 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task StartRide_WhenTheVehicleIsAvailable_ShouldReturnCreatedAndBeReadable()
+    public async Task StartRide_WhenTheVehicleIsAvailable_ShouldReturnAcceptedAndBeReadable()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var accountId = Guid.NewGuid();
 
         var response = await StartAsync(vehicleId, accountId);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         var created = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         var id = created.GetProperty("id").GetGuid();
         response.Headers.Location!.ToString().ShouldBe($"/api/v1/rides/{id}");
 
         var read = await GetJsonAsync($"/api/v1/rides/{id}", accountId);
-        read.GetProperty("status").GetString().ShouldBe("InProgress");
+        read.GetProperty("status").GetString().ShouldBe("Pending");
 
         var ofVehicle = await GetJsonAsync($"/api/v1/rides/vehicle/{vehicleId}", accountId);
         ofVehicle.EnumerateArray().Select(ride => ride.GetProperty("id").GetGuid()).ShouldBe([id]);
@@ -68,7 +68,11 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory)
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var accountId = Guid.NewGuid();
         var started = await (await StartAsync(vehicleId, accountId)).Content.ReadFromJsonAsync<JsonElement>(Cancellation);
-        var route = $"/api/v1/rides/{started.GetProperty("id").GetGuid()}/{action}";
+        var rideId = started.GetProperty("id").GetGuid();
+
+        // A ride is finished only once Fleet unlocked its vehicle. It is cancelled in either state.
+        await ridesApiFactory.UnlockAsync(rideId);
+        var route = $"/api/v1/rides/{rideId}/{action}";
 
         var response = await PatchAsync(route, accountId);
 
@@ -85,8 +89,9 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory)
 
         await ShouldBeProblemAsync(await PatchAsync(route, accountId), HttpStatusCode.Conflict);
 
-        // The ride no longer holds the vehicle.
-        (await StartAsync(vehicleId)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        // The ride no longer holds the vehicle in Rides. Fleet frees it when it consumes the event, which the fake does here.
+        ridesApiFactory.FleetHandler.Free(vehicleId);
+        (await StartAsync(vehicleId)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
     }
 
     [Fact]
@@ -276,7 +281,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory)
 
         var response = await StartAsync(vehicleId, accountId);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         ridesApiFactory.AccountsHandler.LastPath.ShouldBe($"/api/v1/accounts/{accountId}/status");
         ridesApiFactory.TokenProvider.RequestedScopes.ShouldContain($"{Audiences.AccountsApi} {Scopes.AccountsStatusRead}");
     }
@@ -308,7 +313,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory)
 
         var response = await StartAsync(vehicleId);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         ridesApiFactory.TokenProvider.RequestedScopes.ShouldContain($"{Audiences.FleetApi} {Scopes.FleetReservationsWrite}");
         ridesApiFactory.FleetHandler.LastAuthorization.ShouldBe($"Bearer {FakeClientCredentialsTokenProvider.Token}");
     }
@@ -376,8 +381,8 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory)
 
         await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
         var read = await GetJsonAsync($"/api/v1/rides/{rideId}", ownerId);
-        read.GetProperty("status").GetString().ShouldBe("InProgress");
-        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("InRide");
+        read.GetProperty("status").GetString().ShouldBe("Pending");
+        ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Reserved");
     }
 
     [Theory]

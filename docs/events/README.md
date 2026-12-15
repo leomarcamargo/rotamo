@@ -37,8 +37,8 @@ Carried in the AMQP application headers, with the `cloudEvents:` prefix. The bod
 
 | Queue | Receives | Notes |
 |---|---|---|
-| `fleet.rides-events` | `ride.requested`, `ride.failed`, `ride.cancelled`, `ride.finished` | |
-| `rides.fleet-events` | every Fleet event | Single active consumer |
+| `fleet.rides-events` | `ride.requested`, `ride.failed`, `ride.cancelled`, `ride.finished` | Consumed by `Rotamo.Fleet.Worker` |
+| `rides.fleet-events` | every Fleet event | Single active consumer; consumed by `Rotamo.Rides.Worker` |
 | `billing.rides-events` | every ride event | Holds events until Billing exists |
 | `notifications.rides-events` | every ride event | Holds events until Notifications exists |
 

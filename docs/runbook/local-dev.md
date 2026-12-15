@@ -68,8 +68,8 @@ everything starts.
 | `all` (default) | Accounts, Files, Fleet, Rides, Gateway, Back office | Redis, Azurite, Mailpit, Keycloak, OpenBao |
 | `accounts` | Files, Accounts | Azurite, Keycloak, OpenBao |
 | `files` | Files | Azurite, Keycloak, OpenBao |
-| `fleet` | Files, Fleet | Redis, Azurite, Keycloak, OpenBao |
-| `rides` | Files, Fleet, Accounts, Rides | Redis, Azurite, Keycloak, OpenBao |
+| `fleet` | Files, Fleet, Fleet.Worker | Redis, Azurite, Keycloak, OpenBao, RabbitMQ |
+| `rides` | Files, Fleet, Fleet.Worker, Accounts, Rides, Rides.Worker | Redis, Azurite, Keycloak, OpenBao, RabbitMQ |
 | `gateway` | Files, Accounts, Fleet, Rides, Gateway | Redis, Azurite, Keycloak, OpenBao |
 | `backoffice` | Files, Accounts, Fleet, Back office | Redis, Azurite, Keycloak, OpenBao |
 

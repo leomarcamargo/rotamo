@@ -20,7 +20,7 @@ public sealed class RideConcurrencyWithoutRedisTests(RidesApiFactory ridesApiFac
         var heldVehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var heldAccountId = Guid.NewGuid();
         var before = await RideLoad.StartAllAsync(_httpClient, [(heldVehicleId, heldAccountId)], Cancellation);
-        before.ShouldBe([HttpStatusCode.Created]);
+        before.ShouldBe([HttpStatusCode.Accepted]);
 
         await ridesApiFactory.StopRedisAsync();
 
@@ -29,7 +29,7 @@ public sealed class RideConcurrencyWithoutRedisTests(RidesApiFactory ridesApiFac
         var sameVehicle = Enumerable.Range(0, ParallelStarts).Select(_ => (vehicleId, Guid.NewGuid())).ToArray();
         var vehicleCodes = await RideLoad.StartAllAsync(_httpClient, sameVehicle, Cancellation);
 
-        vehicleCodes.Count(code => code == HttpStatusCode.Created).ShouldBe(1, string.Join(',', vehicleCodes.Distinct()));
+        vehicleCodes.Count(code => code == HttpStatusCode.Accepted).ShouldBe(1, string.Join(',', vehicleCodes.Distinct()));
         vehicleCodes.Count(code => code == HttpStatusCode.Conflict).ShouldBe(ParallelStarts - 1);
         (await RideLoad.CountActiveAsync(ridesApiFactory, vehicleId, null, Cancellation)).ShouldBe(1);
 
@@ -39,7 +39,7 @@ public sealed class RideConcurrencyWithoutRedisTests(RidesApiFactory ridesApiFac
         var sameAccount = vehicleIds.Select(id => (id, accountId)).ToArray();
         var accountCodes = await RideLoad.StartAllAsync(_httpClient, sameAccount, Cancellation);
 
-        accountCodes.Count(code => code == HttpStatusCode.Created).ShouldBe(1, string.Join(',', accountCodes.Distinct()));
+        accountCodes.Count(code => code == HttpStatusCode.Accepted).ShouldBe(1, string.Join(',', accountCodes.Distinct()));
         accountCodes.Count(code => code == HttpStatusCode.Conflict).ShouldBe(ParallelStarts - 1);
         (await RideLoad.CountActiveAsync(ridesApiFactory, null, accountId, Cancellation)).ShouldBe(1);
         vehicleIds.Count(id => ridesApiFactory.FleetHandler.StatusOf(id) != "Available").ShouldBe(1);

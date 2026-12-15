@@ -53,10 +53,4 @@ public sealed class FakeFleetClient : IFleetClient
         Reservations++;
         return Task.CompletedTask;
     }
-
-    public Task ConfirmReservationAsync(
-        Guid vehicleId,
-        Guid rideId,
-        CancellationToken cancellationToken) =>
-        Task.CompletedTask;
 }

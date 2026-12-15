@@ -40,6 +40,12 @@ public sealed class Vehicle : AuditableEntity, IVersioned
     /// <summary>The photo in the Files service, or <see langword="null"/> when the vehicle has none.</summary>
     public Guid? PhotoFileId { get; private set; }
 
+    /// <summary>
+    /// The number of changes of the state of the vehicle, from 1 at the creation. It travels with the events of the
+    /// vehicle, so a consumer can drop a message that arrives after a newer one.
+    /// </summary>
+    public long Version { get; private set; }
+
     /// <inheritdoc />
     public byte[] RowVersion { get; private set; } = [];
 
@@ -65,6 +71,7 @@ public sealed class Vehicle : AuditableEntity, IVersioned
             Category = category,
             EnergyType = energyType,
             Status = VehicleStatus.Available,
+            Version = 1,
         };
     }
 
@@ -135,6 +142,7 @@ public sealed class Vehicle : AuditableEntity, IVersioned
         Status = VehicleStatus.Reserved;
         RideId = rideId;
         ReservedUntil = until;
+        Version++;
 
         return Reservation.Create(rideId, Id, until);
     }
@@ -162,6 +170,7 @@ public sealed class Vehicle : AuditableEntity, IVersioned
 
         Status = VehicleStatus.InRide;
         ReservedUntil = null;
+        Version++;
     }
 
     /// <summary>Frees a vehicle that is reserved or in a ride.</summary>
@@ -179,6 +188,7 @@ public sealed class Vehicle : AuditableEntity, IVersioned
         Status = VehicleStatus.Available;
         RideId = null;
         ReservedUntil = null;
+        Version++;
     }
 
     /// <summary>Takes a vehicle that no ride holds out for maintenance.</summary>
@@ -189,6 +199,7 @@ public sealed class Vehicle : AuditableEntity, IVersioned
             throw Refused("be put in maintenance");
 
         Status = VehicleStatus.Maintenance;
+        Version++;
     }
 
     /// <summary>Stops offering an available vehicle to users.</summary>
@@ -199,6 +210,7 @@ public sealed class Vehicle : AuditableEntity, IVersioned
             throw Refused("be marked as unavailable");
 
         Status = VehicleStatus.Unavailable;
+        Version++;
     }
 
     /// <summary>Offers a vehicle again after maintenance or unavailability.</summary>
@@ -209,6 +221,7 @@ public sealed class Vehicle : AuditableEntity, IVersioned
             throw Refused("be activated");
 
         Status = VehicleStatus.Available;
+        Version++;
     }
 
     private static void EnsureRegistrationData(

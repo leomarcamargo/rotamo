@@ -42,12 +42,13 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
 ## Dependencies
 
 - **Fleet** (HTTP): a start reserves the vehicle (`POST .../reservations`, with the ride id as `Idempotency-Key`, never retried
-  automatically) and confirms the reservation before the ride is stored. If anything fails after the reservation, the
-  vehicle is released (`DELETE .../reservations/{rideId}`, up to three attempts), unless the database shows that the ride
-  was stored. Finish and cancel release the vehicle after the ride is saved; a failed release is logged and does not
-  undo the ride, but a confirmed reservation does not expire, so that vehicle stays in a ride in Fleet until it is
-  released again.
-  Finish also reads the latest telemetry.
+  automatically) and stores the ride as `Pending`. Fleet confirms the reservation when it unlocks the vehicle (see
+  [Events](#events)). If anything fails after the reservation, the vehicle is released
+  (`DELETE .../reservations/{rideId}`, up to three attempts), unless the database shows that the ride was stored.
+  Finish also reads the latest telemetry. Finish and cancel no longer call Fleet to release the vehicle: Fleet does it
+  when it consumes the event.
+- **RabbitMQ**: the events of a ride are saved with it in the outbox of `rides-db` and published in the background
+  ([ADR 0031](../../../docs/adr/0031-publish-through-a-transactional-outbox-and-consume-through-an-inbox-without-a-messaging-framework.md)).
 - **Accounts** (HTTP): before a start takes any lock, Rides asks `GET /api/v1/accounts/{id}/status` (audience
   `rotamo-accounts-api`, scope `accounts.status.read`). A blocked account is refused with 403 and a start whose answer
   cannot be had is refused with 503. An account that Accounts says it does not know is not blocked, and any other answer, a 404 included, refuses the start
@@ -59,6 +60,29 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
   When Redis itself fails, the start goes on without locks and logs a warning, and the database alone keeps the rule
   ([ADR 0016](../../../docs/adr/0016-start-rides-without-locks-when-redis-fails.md)).
 
+## Events
+
+`POST /api/v1/rides` answers `202 Accepted` with the ride `Pending` and saves `RideRequested` with it. The rest happens
+in `Rotamo.Rides.Worker`
+([ADR 0032](../../../docs/adr/0032-start-a-ride-with-events-and-handle-them-in-a-worker-through-application-services.md)):
+
+| Event | Published when |
+|---|---|
+| `RideRequested` | the ride is stored `Pending` |
+| `RideStarted` | the worker consumed `VehicleUnlocked` and the ride is `InProgress` |
+| `RideFailed` | the worker consumed `VehicleUnlockFailed`, or the ride stayed `Pending` longer than `PendingRides:Timeout` |
+| `RideFinished`, `RideCancelled` | the ride is finished or cancelled; Fleet locks and releases the vehicle |
+
+The worker consumes `rides.fleet-events` (a single active consumer) and ignores a message for a ride that is no longer
+`Pending`, and the Fleet events it does not use (such as `VehicleStatusChanged`). Fleet frees the vehicle of a finished or
+cancelled ride when it consumes the event, so starting another ride on the same vehicle right away can answer 409 until
+then.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `PendingRides:Timeout` | `00:02:00` | How long a ride may wait for its vehicle; keep it below `Reservations:Duration` of Fleet |
+| `PendingRides:SweepInterval` | `00:00:30` | How often the worker looks for stale pending rides |
+
 ## Database
 
 `rides-db`, accessed with the `rides` login. `Rotamo.Setup` applies the migrations; the API never does. To add one:
@@ -69,7 +93,7 @@ dotnet ef migrations add <Name> --project src/Services/Rides/Rotamo.Rides.Infras
 
 ## Run
 
-Docker must be running. The `rides` profile starts Rides, Fleet and Accounts (which it calls) and the infrastructure they need:
+Docker must be running. The `rides` profile starts Rides and its worker, Fleet and its worker, and Accounts (which it calls), and the infrastructure they need:
 
 ```shell
 aspire run -- --profile rides

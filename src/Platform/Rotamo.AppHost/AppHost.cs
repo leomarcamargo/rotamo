@@ -194,6 +194,7 @@ var setup = builder.AddDotnetProject("setup", "../Rotamo.Setup/Rotamo.Setup.cspr
     .WaitFor(rabbitMq);
 
 var loginPasswords = new Dictionary<string, IResourceBuilder<ParameterResource>>();
+var serviceDatabases = new Dictionary<string, IResourceBuilder<IResourceWithConnectionString>>();
 
 foreach (var service in new[] { "accounts", "files", "fleet", "rides", "billing", "payments", "notifications" })
 {
@@ -263,11 +264,25 @@ var fleet = profile.Runs("fleet")
         .PublishToCompose(ComposeHealthchecks.Http("${FLEET_PORT}", "/health"), ["5102:${FLEET_PORT}"])
     : null;
 
+// Fleet.Worker consumes the events of Rides: it unlocks the vehicle of a requested ride and releases the vehicle of a ride
+// that ended (ADR 0032). It shares the database of the Fleet API and needs no other service.
+if (profile.Runs("fleet"))
+{
+    builder.AddDotnetProject("fleet-worker", "../../Services/Fleet/Rotamo.Fleet.Worker/Rotamo.Fleet.Worker.csproj")
+        .WithReference(ServiceDatabase("fleet"))
+        .WithReference(rabbitMq)
+        .WaitForCompletion(setup)
+        .WaitFor(rabbitMq)
+        .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${FLEET_WORKER_PORT}", "/health"), ["5111:${FLEET_WORKER_PORT}"]);
+}
+
 var rides = profile.Runs("rides")
     ? builder.AddDotnetProject("rides", "../../Services/Rides/Rotamo.Rides.API/Rotamo.Rides.API.csproj")
         .WithEnvironment("OpenApi__Enabled", "true")
         .WithReference(ServiceDatabase("rides"))
         .WithReference(redis!)
+        .WithReference(rabbitMq)
         .WithReference(fleet!)
         .WithReference(accounts!)
         .WithVault(openBao!, "rides", approleSecretIds["rides"])
@@ -275,11 +290,25 @@ var rides = profile.Runs("rides")
         .WaitForCompletion(setup)
         .WaitFor(openBao!)
         .WaitFor(redis!)
+        .WaitFor(rabbitMq)
         .WaitFor(fleet!)
         .WaitFor(accounts!)
         .WithHttpHealthCheck("/health")
         .PublishToCompose(ComposeHealthchecks.Http("${RIDES_PORT}", "/health"), ["5103:${RIDES_PORT}"])
     : null;
+
+// Rides.Worker consumes the events of Fleet, so a ride starts or fails when the vehicle is unlocked, and fails the rides
+// that stay pending too long. It shares the database of the Rides API.
+if (profile.Runs("rides"))
+{
+    builder.AddDotnetProject("rides-worker", "../../Services/Rides/Rotamo.Rides.Worker/Rotamo.Rides.Worker.csproj")
+        .WithReference(ServiceDatabase("rides"))
+        .WithReference(rabbitMq)
+        .WaitForCompletion(setup)
+        .WaitFor(rabbitMq)
+        .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${RIDES_WORKER_PORT}", "/health"), ["5112:${RIDES_WORKER_PORT}"]);
+}
 
 // The gateway is the only entry point for clients outside the system. It publishes the public routes of Accounts, Fleet
 // and Rides, and the API reference at /scalar. The reference is a tool for development, and both modes are local, so it is
@@ -319,11 +348,18 @@ await builder.Build().RunAsync();
 return;
 
 // The "<service>-db" connection string of one service: its own database, reached with its own login.
+// A service and its worker share the resource, so it is created once.
 IResourceBuilder<IResourceWithConnectionString> ServiceDatabase(string service)
 {
+    if (serviceDatabases.TryGetValue(service, out var existing))
+        return existing;
+
     var endpoint = sql.Resource.PrimaryEndpoint;
     var password = loginPasswords[service].Resource;
 
-    return builder.AddConnectionString($"{service}-db", ReferenceExpression.Create(
+    var database = builder.AddConnectionString($"{service}-db", ReferenceExpression.Create(
         $"Server={endpoint.Property(EndpointProperty.IPV4Host)},{endpoint.Property(EndpointProperty.Port)};Database={service}-db;User ID={service};Password={password};TrustServerCertificate=true"));
+    serviceDatabases.Add(service, database);
+
+    return database;
 }

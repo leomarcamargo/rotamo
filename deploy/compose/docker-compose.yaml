@@ -408,6 +408,44 @@ services:
       timeout: "5s"
       retries: 30
       start_period: "10s"
+  fleet-worker:
+    image: "${FLEET_WORKER_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${FLEET_WORKER_PORT}"
+      ConnectionStrings__fleet-db: "Server=sql,1433;Database=fleet-db;User ID=fleet;Password=${SQL_LOGIN_FLEET_PASSWORD};TrustServerCertificate=true"
+      ConnectionStrings__fleet_db: "Server=sql,1433;Database=fleet-db;User ID=fleet;Password=${SQL_LOGIN_FLEET_PASSWORD};TrustServerCertificate=true"
+      ConnectionStrings__rabbitmq: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      RABBITMQ_HOST: "rabbitmq"
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      RABBITMQ_URI: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "fleet-worker"
+    ports:
+      - "127.0.0.1:5111:${FLEET_WORKER_PORT}"
+    expose:
+      - "${FLEET_WORKER_PORT}"
+    depends_on:
+      setup:
+        condition: "service_completed_successfully"
+      rabbitmq:
+        condition: "service_healthy"
+    networks:
+      - "aspire"
+    healthcheck:
+      test:
+        - "CMD"
+        - "bash"
+        - "-c"
+        - "exec 3<>/dev/tcp/127.0.0.1/${FLEET_WORKER_PORT} && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"
+      interval: "5s"
+      timeout: "5s"
+      retries: 30
+      start_period: "10s"
   rides:
     image: "${RIDES_IMAGE}"
     environment:
@@ -422,6 +460,12 @@ services:
       REDIS_PORT: "6379"
       REDIS_PASSWORD: "${REDIS_PASSWORD}"
       REDIS_URI: "redis://:${REDIS_PASSWORD}@redis:6379"
+      ConnectionStrings__rabbitmq: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      RABBITMQ_HOST: "rabbitmq"
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      RABBITMQ_URI: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
       FLEET_HTTP: "http://fleet:${FLEET_PORT}"
       services__fleet__http__0: "http://fleet:${FLEET_PORT}"
       FLEET_HTTPS: "https://fleet:${FLEET_PORT}"
@@ -453,6 +497,8 @@ services:
         condition: "service_healthy"
       redis:
         condition: "service_healthy"
+      rabbitmq:
+        condition: "service_healthy"
       fleet:
         condition: "service_healthy"
       accounts:
@@ -465,6 +511,44 @@ services:
         - "bash"
         - "-c"
         - "exec 3<>/dev/tcp/127.0.0.1/${RIDES_PORT} && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"
+      interval: "5s"
+      timeout: "5s"
+      retries: 30
+      start_period: "10s"
+  rides-worker:
+    image: "${RIDES_WORKER_IMAGE}"
+    environment:
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: "in_memory"
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      HTTP_PORTS: "${RIDES_WORKER_PORT}"
+      ConnectionStrings__rides-db: "Server=sql,1433;Database=rides-db;User ID=rides;Password=${SQL_LOGIN_RIDES_PASSWORD};TrustServerCertificate=true"
+      ConnectionStrings__rides_db: "Server=sql,1433;Database=rides-db;User ID=rides;Password=${SQL_LOGIN_RIDES_PASSWORD};TrustServerCertificate=true"
+      ConnectionStrings__rabbitmq: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      RABBITMQ_HOST: "rabbitmq"
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      RABBITMQ_URI: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
+      OTEL_SERVICE_NAME: "rides-worker"
+    ports:
+      - "127.0.0.1:5112:${RIDES_WORKER_PORT}"
+    expose:
+      - "${RIDES_WORKER_PORT}"
+    depends_on:
+      setup:
+        condition: "service_completed_successfully"
+      rabbitmq:
+        condition: "service_healthy"
+    networks:
+      - "aspire"
+    healthcheck:
+      test:
+        - "CMD"
+        - "bash"
+        - "-c"
+        - "exec 3<>/dev/tcp/127.0.0.1/${RIDES_WORKER_PORT} && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"
       interval: "5s"
       timeout: "5s"
       retries: 30

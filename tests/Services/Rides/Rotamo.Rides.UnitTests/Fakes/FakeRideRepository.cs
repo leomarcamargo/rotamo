@@ -53,6 +53,17 @@ public sealed class FakeRideRepository : IRideRepository
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public Task<Ride?> FindAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(Stored.Find(ride => ride.Id == id));
+
+    public Task<IReadOnlyList<Guid>> ListPendingIdsAsync(
+        DateTimeOffset requestedBefore,
+        int take,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public Task<Ride?> GetByIdAsync(
         Guid id,
         Guid accountId,

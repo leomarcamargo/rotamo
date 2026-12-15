@@ -27,6 +27,25 @@ public sealed class Reservation : AuditableEntity
     /// <summary>The current state.</summary>
     public ReservationStatus Status { get; private set; }
 
+    /// <summary>The version of the ride in the last event applied to this reservation, zero before the first one.</summary>
+    public long RideVersion { get; private set; }
+
+    /// <summary>
+    /// Takes note of an event of the ride. An event that carries a version no newer than the last one applied arrived
+    /// late or twice, and its effect must be dropped.
+    /// </summary>
+    /// <param name="rideVersion">The aggregate version in the envelope of the event.</param>
+    /// <returns><see langword="true"/> when the event is newer and has to be applied.</returns>
+    public bool TryAccept(long rideVersion)
+    {
+        if (rideVersion <= RideVersion)
+            return false;
+
+        RideVersion = rideVersion;
+
+        return true;
+    }
+
     /// <summary>Whether the reservation still holds its vehicle.</summary>
     /// <param name="timeProvider">The clock.</param>
     /// <returns><see langword="true"/> when confirmed, or active and not past its deadline.</returns>

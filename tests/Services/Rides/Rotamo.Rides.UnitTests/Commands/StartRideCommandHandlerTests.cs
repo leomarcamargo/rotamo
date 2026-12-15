@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Rotamo.Contracts.Events.Rides;
 using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Application.Commands.StartRide;
 using Rotamo.Rides.Application.Locking;
@@ -15,6 +16,7 @@ namespace Rotamo.Rides.UnitTests.Commands;
 public sealed class StartRideCommandHandlerTests
 {
     private readonly FakeRideRepository _fakeRideRepository = new();
+    private readonly FakeOutbox _fakeOutbox = new();
     private readonly FakeVehicleReleaseService _fakeVehicleReleaseService = new();
     private readonly FakeAccountsClient _fakeAccountsClient = new();
     private readonly FakeFleetClient _fakeFleetClient = new();
@@ -34,6 +36,7 @@ public sealed class StartRideCommandHandlerTests
             _fakeAccountsClient,
             _fakeFleetClient,
             rideStartLock,
+            _fakeOutbox,
             TimeProvider.System,
             _fakeVehicleReleaseService);
     }
@@ -41,12 +44,26 @@ public sealed class StartRideCommandHandlerTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Handle_ShouldStartTheRideWithoutReleasingTheVehicle()
+    public async Task Handle_ShouldStoreAPendingRideWithoutReleasingTheVehicle()
     {
         var ride = await _startRideCommandHandler.Handle(_command, Cancellation);
 
-        ride.Status.ShouldBe(RideStatus.InProgress);
+        ride.Status.ShouldBe(RideStatus.Pending);
         _fakeVehicleReleaseService.Releases.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_ShouldEnqueueRideRequestedWithTheVersionOfTheRide()
+    {
+        var ride = await _startRideCommandHandler.Handle(_command, Cancellation);
+
+        var (payload, subject, aggregateVersion) = _fakeOutbox.Enqueued.ShouldHaveSingleItem();
+        var rideRequested = payload.ShouldBeOfType<RideRequested>();
+        rideRequested.RideId.ShouldBe(ride.Id);
+        rideRequested.AccountId.ShouldBe(_command.AccountId);
+        rideRequested.VehicleId.ShouldBe(_command.VehicleId);
+        subject.ShouldBe(ride.Id.ToString());
+        aggregateVersion.ShouldBe(1);
     }
 
     [Fact]
@@ -99,7 +116,7 @@ public sealed class StartRideCommandHandlerTests
 
         var ride = await _startRideCommandHandler.Handle(_command, Cancellation);
 
-        ride.Status.ShouldBe(RideStatus.InProgress);
+        ride.Status.ShouldBe(RideStatus.Pending);
         _fakeVehicleReleaseService.Releases.ShouldBeEmpty();
     }
 

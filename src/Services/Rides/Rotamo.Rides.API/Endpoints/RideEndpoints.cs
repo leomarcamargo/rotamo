@@ -87,7 +87,7 @@ internal static class RideEndpoints
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id, user.GetSubjectId()), cancellationToken));
 
-    private static async Task<Created<RideDto>> StartAsync(
+    private static async Task<Accepted<RideDto>> StartAsync(
         StartRideRequest request,
         ClaimsPrincipal user,
         IMediator mediator,
@@ -95,7 +95,9 @@ internal static class RideEndpoints
     {
         var command = new StartRideCommand(request.VehicleId, user.GetSubjectId());
         var ride = await mediator.Send(command, cancellationToken);
-        return TypedResults.Created($"/api/v1/rides/{ride.Id}", ride);
+
+        // The ride is pending: it starts when Fleet unlocks the vehicle, which the account sees by reading the ride.
+        return TypedResults.Accepted($"/api/v1/rides/{ride.Id}", ride);
     }
 
     private static async Task<Ok<RideDto>> FinishAsync(

@@ -39,10 +39,17 @@ jobs:
           dotnet publish src/Services/Fleet/Rotamo.Fleet.API --configuration Release -t:PublishContainer
           -p:ContainerArchiveOutputPath="$GITHUB_WORKSPACE/artifacts/rotamo-fleet.tar.gz"
 
+      - name: Build the container image of the worker
+        run: >-
+          dotnet publish src/Services/Fleet/Rotamo.Fleet.Worker --configuration Release -t:PublishContainer
+          -p:ContainerArchiveOutputPath="$GITHUB_WORKSPACE/artifacts/rotamo-fleet-worker.tar.gz"
+
       - name: Upload the container image
         uses: actions/upload-artifact@v7
         with:
           name: rotamo-fleet-image
-          path: artifacts/rotamo-fleet.tar.gz
+          path: |
+            artifacts/rotamo-fleet.tar.gz
+            artifacts/rotamo-fleet-worker.tar.gz
           if-no-files-found: error
           retention-days: 7

@@ -26,10 +26,10 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0016](0016-start-rides-without-locks-when-redis-fails.md) | Start rides without locks when Redis fails | Accepted | 0012 | |
 | [0017](0017-one-client-per-service-one-audience-per-api-scopes-per-call.md) | Give each microservice its own client id, each API its own audience, and grant scopes per call | Accepted | 0004, 0007 | 0018, 0019, 0020, 0021, 0025, 0026, 0027 |
 | [0018](0018-store-secrets-in-openbao-with-one-approle-per-service.md) | Store secrets in OpenBao instead of HashiCorp Vault or an emulated Key Vault, with one AppRole per service | Accepted | 0004, 0017 | |
-| [0019](0019-check-the-account-status-synchronously-before-a-ride-starts.md) | Check the account status synchronously before a ride starts | Accepted | 0012, 0016, 0017 | |
+| [0019](0019-check-the-account-status-synchronously-before-a-ride-starts.md) | Check the account status synchronously before a ride starts | Accepted | 0012, 0016, 0017 | 0032 |
 | [0020](0020-keep-the-payment-method-in-accounts-until-payments-exists.md) | Keep the payment method in Accounts until the Payments service exists | Accepted | 0001, 0017 | 0024 |
 | [0021](0021-keep-every-user-file-in-a-dedicated-files-service.md) | Keep every user file in a dedicated Files service | Accepted | 0001, 0017 | 0022, 0023, 0025, 0027 |
-| [0022](0022-run-maintenance-jobs-inside-the-api-and-message-consumers-in-a-worker.md) | Run maintenance jobs inside the API and message consumers in a Worker | Accepted | 0013, 0015, 0021 | 0028 |
+| [0022](0022-run-maintenance-jobs-inside-the-api-and-message-consumers-in-a-worker.md) | Run maintenance jobs inside the API and message consumers in a Worker | Accepted | 0013, 0015, 0021 | 0028, 0032 |
 | [0023](0023-model-account-documents-as-a-generic-document-with-parameters.md) | Model account documents as a generic document with parameters | Accepted | 0015, 0021 | |
 | [0024](0024-keep-the-status-history-when-an-account-is-deleted.md) | Keep the status history when an account is deleted | Accepted | 0020 | |
 | [0025](0025-expose-the-system-through-a-yarp-gateway-that-publishes-only-public-routes.md) | Expose the system through a YARP gateway that publishes only public routes | Accepted | 0004, 0017, 0021 | 0026, 0027 |
@@ -38,4 +38,5 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0028](0028-use-rabbitmq-as-the-event-bus-with-one-exchange-per-context-and-one-queue-per-consumer.md) | Use RabbitMQ as the event bus with one exchange per context and one queue per consumer | Accepted | 0001, 0009, 0022 | 0029, 0030, 0031 |
 | [0029](0029-version-events-and-carry-a-cloudevents-like-envelope-in-amqp-properties.md) | Version events and carry a CloudEvents-like envelope in AMQP properties | Accepted | 0028 | 0030, 0031 |
 | [0030](0030-retry-with-delay-queues-and-park-failed-messages-in-a-dead-letter-table.md) | Retry with delay queues and park failed messages in a dead-letter table | Accepted | 0009, 0028, 0029 | 0031 |
-| [0031](0031-publish-through-a-transactional-outbox-and-consume-through-an-inbox-without-a-messaging-framework.md) | Publish through a transactional outbox and consume through an inbox, without a messaging framework | Accepted | 0028, 0029, 0030 | |
+| [0031](0031-publish-through-a-transactional-outbox-and-consume-through-an-inbox-without-a-messaging-framework.md) | Publish through a transactional outbox and consume through an inbox, without a messaging framework | Accepted | 0028, 0029, 0030 | 0032 |
+| [0032](0032-start-a-ride-with-events-and-handle-them-in-a-worker-through-application-services.md) | Start a ride with events and handle them in a worker through Application services | Accepted | 0019, 0022, 0028, 0029, 0030, 0031 | |

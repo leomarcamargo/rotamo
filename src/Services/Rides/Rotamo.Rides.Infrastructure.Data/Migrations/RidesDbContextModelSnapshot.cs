@@ -16,7 +16,7 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213011636_RenameRiderToAccount";
+    public override string LastMigrationId => "20261215144929_AddMessagingAndVersions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,151 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("Rotamo.Infrastructure.CrossCutting.Messaging.Records.DeadLetter", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<long?>("AggregateVersion")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Attempt")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("Body")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<string>("CorrelationId")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Error")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("nvarchar(4000)");
+
+                b.Property<Guid?>("MessageId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("OccurredAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Queue")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Source")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Subject")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Traceparent")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Type")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.HasIndex("MessageId");
+
+                b.ToTable("DeadLetters", "messaging");
+            });
+
+        modelBuilder.Entity("Rotamo.Infrastructure.CrossCutting.Messaging.Records.InboxMessage", b =>
+            {
+                b.Property<string>("Consumer")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<Guid>("MessageId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("ProcessedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Consumer", "MessageId");
+
+                b.ToTable("InboxMessages", "messaging");
+            });
+
+        modelBuilder.Entity("Rotamo.Infrastructure.CrossCutting.Messaging.Records.OutboxMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<long>("AggregateVersion")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("int");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("CorrelationId")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Exchange")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset?>("PublishedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Traceparent")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.HasKey("Id");
+
+                b.HasIndex(new[] { "CreatedAt" }, "IX_OutboxMessages_Pending")
+                    .HasFilter("[PublishedAt] IS NULL");
+
+                b.ToTable("OutboxMessages", "messaging");
+            });
 
         modelBuilder.Entity("Rotamo.Rides.Domain.Entities.Ride", b =>
             {
@@ -72,6 +217,9 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("VehicleId")
                     .HasColumnType("uniqueidentifier");
+
+                b.Property<long>("Version")
+                    .HasColumnType("bigint");
 
                 b.HasKey("Id");
 

@@ -38,12 +38,14 @@
     <Project Path="src/Services/Fleet/Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
     <Project Path="src/Services/Fleet/Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
     <Project Path="src/Services/Fleet/Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
+    <Project Path="src/Services/Fleet/Rotamo.Fleet.Worker/Rotamo.Fleet.Worker.csproj" />
   </Folder>
   <Folder Name="/src/Services/Rides/">
     <Project Path="src/Services/Rides/Rotamo.Rides.API/Rotamo.Rides.API.csproj" />
     <Project Path="src/Services/Rides/Rotamo.Rides.Application/Rotamo.Rides.Application.csproj" />
     <Project Path="src/Services/Rides/Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
     <Project Path="src/Services/Rides/Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
+    <Project Path="src/Services/Rides/Rotamo.Rides.Worker/Rotamo.Rides.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/BuildingBlocks/">
     <Project Path="tests/BuildingBlocks/Rotamo.BuildingBlocks.Tests/Rotamo.BuildingBlocks.Tests.csproj" />

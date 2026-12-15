@@ -83,7 +83,9 @@ $projects = @(
     'src/Services/Accounts/Rotamo.Accounts.API'
     'src/Services/Files/Rotamo.Files.API'
     'src/Services/Fleet/Rotamo.Fleet.API'
+    'src/Services/Fleet/Rotamo.Fleet.Worker'
     'src/Services/Rides/Rotamo.Rides.API'
+    'src/Services/Rides/Rotamo.Rides.Worker'
     'src/Gateway/Rotamo.Gateway.API'
     'src/Web/Rotamo.Backoffice'
 )
@@ -112,7 +114,7 @@ try {
     Assert-Equal 'Keycloak token audience' 'rotamo-fleet-api' $claims.aud
     Assert-Equal 'Keycloak token scopes' 'fleet.reservations.write fleet.telemetry.read' (($claims.scope -split ' ' | Sort-Object) -join ' ')
 
-    foreach ($service in @{ Name = 'accounts'; Port = 5101 }, @{ Name = 'files'; Port = 5106 }, @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }, @{ Name = 'gateway'; Port = 5000 }, @{ Name = 'backoffice'; Port = 5100 }) {
+    foreach ($service in @{ Name = 'accounts'; Port = 5101 }, @{ Name = 'files'; Port = 5106 }, @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'fleet-worker'; Port = 5111 }, @{ Name = 'rides'; Port = 5103 }, @{ Name = 'rides-worker'; Port = 5112 }, @{ Name = 'gateway'; Port = 5000 }, @{ Name = 'backoffice'; Port = 5100 }) {
         $status = (Invoke-WebRequest -Uri "http://localhost:$($service.Port)/health").StatusCode
         Assert-Equal "$($service.Name) /health" 200 $status
     }

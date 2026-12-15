@@ -1,4 +1,6 @@
 using Mediator;
+using Rotamo.Application.Core.Messaging.Abstractions;
+using Rotamo.Contracts.Events.Rides;
 using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Application.Clients.Accounts;
 using Rotamo.Rides.Application.Clients.Fleet;
@@ -14,13 +16,15 @@ namespace Rotamo.Rides.Application.Commands.StartRide;
 /// <summary>
 /// Handles <see cref="StartRideCommand"/>. A blocked account is refused first, before any lock is taken. Locks on the
 /// vehicle and on the account serialize concurrent starts, and the
-/// operation stops if either lock is lost. The vehicle is reserved and confirmed in Fleet before the ride is stored;
-/// if anything fails after the reservation, it is released.
+/// operation stops if either lock is lost. The vehicle is reserved in Fleet before the ride is stored. The ride is
+/// stored as pending with its <see cref="RideRequested"/> event in the outbox, in one transaction: Fleet unlocks the
+/// vehicle later and the ride starts when it says so. If anything fails after the reservation, it is released.
 /// </summary>
 /// <param name="rideRepository">The ride repository.</param>
 /// <param name="accountsClient">The Accounts service, which knows whether the account is blocked.</param>
 /// <param name="fleetClient">The Fleet service.</param>
 /// <param name="rideStartLock">The locks that serialize starts.</param>
+/// <param name="outbox">Holds the <see cref="RideRequested"/> event until the ride is saved.</param>
 /// <param name="timeProvider">The clock.</param>
 /// <param name="vehicleReleaseService">Releases the vehicle when the start fails.</param>
 public sealed class StartRideCommandHandler(
@@ -28,6 +32,7 @@ public sealed class StartRideCommandHandler(
     IAccountsClient accountsClient,
     IFleetClient fleetClient,
     RideStartLock rideStartLock,
+    IOutbox outbox,
     TimeProvider timeProvider,
     IVehicleReleaseService vehicleReleaseService)
     : IRequestHandler<StartRideCommand, RideDto>
@@ -88,11 +93,13 @@ public sealed class StartRideCommandHandler(
         {
             // The ride id is the idempotency key of the reservation. Fleet refuses a vehicle that is not available.
             await fleetClient.ReserveVehicleAsync(vehicleId, ride.Id, leaseToken);
-            await fleetClient.ConfirmReservationAsync(vehicleId, ride.Id, leaseToken);
 
-            // Pending to in progress is immediate until the vehicle is unlocked through events. The ride starts
-            // when the vehicle is held, not before the calls to Fleet.
-            ride.Start(timeProvider);
+            // The ride stays pending until Fleet unlocks the vehicle and says so through an event. The event is saved
+            // with the ride, so a ride is never stored without it.
+            outbox.Enqueue(
+                new RideRequested(ride.Id, ride.AccountId, vehicleId, timeProvider.GetUtcNow()),
+                ride.Id.ToString(),
+                ride.Version);
             leaseToken.ThrowIfCancellationRequested();
             await rideRepository.AddAsync(ride, cancellationToken);
         }

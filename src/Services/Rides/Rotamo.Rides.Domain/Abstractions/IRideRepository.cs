@@ -57,6 +57,24 @@ public interface IRideRepository
         Guid accountId,
         CancellationToken cancellationToken);
 
+    /// <summary>Finds a ride by identifier, whoever owns it, to change it. Used by the consumers of events.</summary>
+    /// <param name="id">The identifier.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The ride, or <see langword="null"/>.</returns>
+    Task<Ride?> FindAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
+    /// <summary>Lists the identifiers of the rides that are still pending since before a moment, the oldest first.</summary>
+    /// <param name="requestedBefore">The moment: a ride requested at or before it is stale.</param>
+    /// <param name="take">The most identifiers to return.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The identifiers.</returns>
+    Task<IReadOnlyList<Guid>> ListPendingIdsAsync(
+        DateTimeOffset requestedBefore,
+        int take,
+        CancellationToken cancellationToken);
+
     /// <summary>Reads a ride of an account that will not be changed. A ride of another account is not found.</summary>
     /// <param name="id">The identifier.</param>
     /// <param name="accountId">The account who owns the ride.</param>

@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.Persistence\Rotamo.Infrastructure.Persistence.csproj" />
     <ProjectReference Include="..\Rotamo.Rides.Domain\Rotamo.Rides.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Rotamo.Infrastructure.CrossCutting.Messaging\Rotamo.Infrastructure.CrossCutting.Messaging.csproj" />
   </ItemGroup>
 
 </Project>

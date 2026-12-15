@@ -67,33 +67,6 @@ public sealed class FleetClient(HttpClient httpClient) : IFleetClient
     }
 
     /// <inheritdoc />
-    public async Task ConfirmReservationAsync(
-        Guid vehicleId,
-        Guid rideId,
-        CancellationToken cancellationToken)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Put, ReservationUri(vehicleId, rideId, "/confirmation"))
-            .WithTokenScope(Audiences.FleetApi, Scopes.FleetReservationsWrite);
-
-        using var response = await httpClient.SendAsync(request, cancellationToken);
-
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            throw new EntityNotFoundException("Reservation", rideId);
-
-        if (response.StatusCode == HttpStatusCode.Conflict)
-        {
-            var message = await ConflictMessageAsync(
-                response,
-                $"The reservation of vehicle '{vehicleId}' could not be confirmed",
-                cancellationToken);
-
-            throw new BusinessException(message);
-        }
-
-        EnsureSuccess(response);
-    }
-
-    /// <inheritdoc />
     public async Task ReleaseReservationAsync(
         Guid vehicleId,
         Guid rideId,

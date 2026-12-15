@@ -31,6 +31,7 @@ internal sealed class RideConfiguration : EntityConfiguration<Ride>
         builder.Property(ride => ride.OdometerKm).HasPrecision(12, 3);
         builder.Property(ride => ride.EnergyPercent);
         builder.Property(ride => ride.FailureReason).HasMaxLength(500);
+        builder.Property(ride => ride.Version).IsRequired();
 
         builder.HasIndex(ride => ride.VehicleId, ActiveVehicleIndexName)
             .IsUnique()

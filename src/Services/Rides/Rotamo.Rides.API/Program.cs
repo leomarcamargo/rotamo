@@ -1,4 +1,6 @@
 using Rotamo.Infrastructure.Api.Extensions;
+using Rotamo.Infrastructure.CrossCutting.Messaging.Extensions;
+using Rotamo.Infrastructure.CrossCutting.RabbitMQ.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Redis.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Security.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Vault.Extensions;
@@ -7,6 +9,7 @@ using Rotamo.Rides.Application.Clients.Accounts;
 using Rotamo.Rides.Application.Clients.Fleet;
 using Rotamo.Rides.Application.Extensions;
 using Rotamo.Rides.Application.Options;
+using Rotamo.Rides.Infrastructure.Data.Contexts;
 using Rotamo.Rides.Infrastructure.Data.Extensions;
 using Rotamo.ServiceDefaults;
 using StackExchange.Redis;
@@ -18,6 +21,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddVault();
 builder.AddServiceDefaults();
 builder.AddRidesData();
+
+// The events of a ride are saved with it in the outbox and published to RabbitMQ in the background (ADR 0031).
+builder.AddRabbitMqMessaging("rabbitmq");
+builder.Services.AddReliableMessaging<RidesDbContext>();
 
 // Commands fail at once while Redis is down, instead of waiting in the backlog until the lock times out. A start then
 // sees the failure of the lock store and goes on with the database guarantee alone.

@@ -20,7 +20,7 @@ GET {{host}}/api/v1/rides/vehicle/{{vehicleId}}
 Accept: application/json
 Authorization: Bearer {{token}}
 
-### Start a ride
+### Request a ride (answers 202: the ride is Pending until the vehicle is unlocked)
 POST {{host}}/api/v1/rides
 Content-Type: application/json
 Authorization: Bearer {{token}}

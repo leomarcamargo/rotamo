@@ -23,6 +23,9 @@ public static class FleetApplicationExtensions
         services.AddValidatorsFromAssemblyContaining(typeof(FleetApplicationExtensions));
         services.AddScoped<IVehicleFileService, VehicleFileService>();
 
+        // The telematics provider is simulated until v0.5 replaces it with the real adapters.
+        services.AddSingleton<IVehicleLocker, FakeVehicleLocker>();
+
         return services;
     }
 }
