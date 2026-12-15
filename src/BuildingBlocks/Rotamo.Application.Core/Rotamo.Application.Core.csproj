@@ -5,4 +5,8 @@
     <PackageReference Include="Mediator.Abstractions" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Rotamo.Contracts\Rotamo.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>
