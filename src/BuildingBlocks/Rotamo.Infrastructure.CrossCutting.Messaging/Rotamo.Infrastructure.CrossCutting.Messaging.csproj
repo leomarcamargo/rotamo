@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rotamo.Application.Core\Rotamo.Application.Core.csproj" />
+    <ProjectReference Include="..\Rotamo.Infrastructure.CrossCutting.RabbitMQ\Rotamo.Infrastructure.CrossCutting.RabbitMQ.csproj" />
+    <ProjectReference Include="..\Rotamo.Infrastructure.Persistence\Rotamo.Infrastructure.Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rotamo.BuildingBlocks.Tests" />
+  </ItemGroup>
+
+</Project>

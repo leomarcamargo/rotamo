@@ -5,6 +5,8 @@
     <Project Path="src/BuildingBlocks/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
+    <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Messaging/Rotamo.Infrastructure.CrossCutting.Messaging.csproj" />
+    <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.RabbitMQ/Rotamo.Infrastructure.CrossCutting.RabbitMQ.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.Security/Rotamo.Infrastructure.CrossCutting.Security.csproj" />
     <Project Path="src/BuildingBlocks/Rotamo.Infrastructure.CrossCutting.StorageAccount/Rotamo.Infrastructure.CrossCutting.StorageAccount.csproj" />
