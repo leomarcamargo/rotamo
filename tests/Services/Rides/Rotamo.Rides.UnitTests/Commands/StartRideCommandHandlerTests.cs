@@ -67,15 +67,6 @@ public sealed class StartRideCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ShouldNotConfirmTheReservation()
-    {
-        await _startRideCommandHandler.Handle(_command, Cancellation);
-
-        // Fleet confirms it when it unlocks the vehicle.
-        _fakeFleetClient.Confirmations.ShouldBe(0);
-    }
-
-    [Fact]
     public async Task Handle_WhenTheAccountIsBlocked_ShouldRefuseWithoutReservingTheVehicle()
     {
         _fakeAccountsClient.Blocked = true;

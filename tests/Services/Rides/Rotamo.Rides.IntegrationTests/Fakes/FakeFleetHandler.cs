@@ -19,9 +19,6 @@ public sealed class FakeFleetHandler : HttpMessageHandler
     /// <summary>Gets or sets what runs, with the vehicle, when Fleet receives a reservation, before it answers.</summary>
     public Action<Guid>? OnReservation { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether releases fail with a server error.</summary>
-    public bool FailReleases { get; set; }
-
     /// <summary>Gets how many reservations Fleet created; a repeated key does not create another.</summary>
     public int ReservationsCreated => Volatile.Read(ref _reservationsCreated);
 
@@ -72,7 +69,7 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         OnRequest?.Invoke();
 
         // The routes Rides calls, all under /api/v1/vehicles/{id}: telemetry/latest, reservations,
-        // reservations/{rideId}/confirmation and reservations/{rideId}.
+        // and reservations/{rideId}.
         var segments = request.RequestUri!.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var vehicleId = Guid.Parse(segments[3]);
         if (!_statuses.ContainsKey(vehicleId))
@@ -121,20 +118,9 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         }
 
         var heldRideId = Guid.Parse(segments[5]);
-        if (request.Method == HttpMethod.Put)
-        {
-            if (!_holders.TryGetValue(vehicleId, out var holder) || holder != heldRideId)
-                return Respond(HttpStatusCode.NotFound);
-
-            _statuses[vehicleId] = "InRide";
-            return Respond(HttpStatusCode.NoContent);
-        }
 
         // DELETE: releasing is idempotent, and a ride that holds nothing is a no-op.
         _releases.Enqueue((vehicleId, heldRideId));
-        if (FailReleases)
-            return Respond(HttpStatusCode.InternalServerError);
-
         if (_holders.TryGetValue(vehicleId, out var current) && current == heldRideId)
         {
             _holders.TryRemove(vehicleId, out _);

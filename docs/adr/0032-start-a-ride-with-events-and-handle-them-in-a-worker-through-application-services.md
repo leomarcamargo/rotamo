@@ -57,6 +57,11 @@ Order and repetition:
 
 - A ride is `Pending` for a moment: the account reads it to see `InProgress` or `Failed`. A client that expected `201` and
   an `InProgress` ride has to change.
+- Finishing a ride frees the vehicle in Rides at once, but Fleet frees it when the worker consumes `RideFinished`. A rider who
+  starts another ride on the same vehicle in that short window gets a 409 from the reservation, and the vehicle stays
+  `InRide` for as long as Fleet.Worker is down. This is accepted as eventual consistency.
+- `PendingRides:Timeout` (Rides) has to stay below `Reservations:Duration` (Fleet). The settings live in two services, so
+  nothing checks the pair: a timeout above the reservation lets Fleet expire it before the ride fails.
 - The vehicle is `Reserved` between the request and the unlock. If nothing answers, the ride fails by timeout and Fleet
   releases it, and the reservation sweep of Fleet remains as the last safety net.
 - The worker hosts have no Mediator, no pipeline and no validators. A new event handler is a method of the service, tested

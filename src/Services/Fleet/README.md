@@ -46,7 +46,7 @@ release remain, and Rides still releases over HTTP to compensate a start that fa
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `Reservations:Duration` | `00:05:00` | How long a ride has to confirm |
+| `Reservations:Duration` | `00:05:00` | How long a ride has to confirm; keep it above `PendingRides:Timeout` of Rides |
 | `Reservations:SweepInterval` | `00:00:30` | How often the job runs |
 
 Both accept from 1 second to 1 day; the API does not start with a value outside that range.

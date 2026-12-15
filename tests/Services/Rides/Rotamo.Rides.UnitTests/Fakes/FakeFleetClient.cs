@@ -18,9 +18,6 @@ public sealed class FakeFleetClient : IFleetClient
     /// <summary>Gets how many vehicles were reserved.</summary>
     public int Reservations { get; private set; }
 
-    /// <summary>Gets how many reservations were confirmed.</summary>
-    public int Confirmations { get; private set; }
-
     /// <summary>Gets the token of the last release.</summary>
     public CancellationToken LastReleaseToken { get; private set; }
 
@@ -54,15 +51,6 @@ public sealed class FakeFleetClient : IFleetClient
         CancellationToken cancellationToken)
     {
         Reservations++;
-        return Task.CompletedTask;
-    }
-
-    public Task ConfirmReservationAsync(
-        Guid vehicleId,
-        Guid rideId,
-        CancellationToken cancellationToken)
-    {
-        Confirmations++;
         return Task.CompletedTask;
     }
 }

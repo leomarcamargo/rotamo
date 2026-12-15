@@ -74,7 +74,9 @@ in `Rotamo.Rides.Worker`
 | `RideFinished`, `RideCancelled` | the ride is finished or cancelled; Fleet locks and releases the vehicle |
 
 The worker consumes `rides.fleet-events` (a single active consumer) and ignores a message for a ride that is no longer
-`Pending`.
+`Pending`, and the Fleet events it does not use (such as `VehicleStatusChanged`). Fleet frees the vehicle of a finished or
+cancelled ride when it consumes the event, so starting another ride on the same vehicle right away can answer 409 until
+then.
 
 | Setting | Default | Meaning |
 |---|---|---|

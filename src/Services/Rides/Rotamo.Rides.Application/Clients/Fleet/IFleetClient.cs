@@ -27,18 +27,6 @@ public interface IFleetClient
         Guid rideId,
         CancellationToken cancellationToken);
 
-    /// <summary>Confirms the reservation of a ride, which puts the vehicle in a ride.</summary>
-    /// <param name="vehicleId">The vehicle identifier.</param>
-    /// <param name="rideId">The ride that holds the vehicle.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>A task that completes when the reservation is confirmed.</returns>
-    /// <exception cref="EntityNotFoundException">The vehicle or the reservation does not exist.</exception>
-    /// <exception cref="BusinessException">Fleet refused the confirmation, for example because it expired.</exception>
-    Task ConfirmReservationAsync(
-        Guid vehicleId,
-        Guid rideId,
-        CancellationToken cancellationToken);
-
     /// <summary>Releases the vehicle held by a ride. A vehicle or reservation that is gone counts as released.</summary>
     /// <param name="vehicleId">The vehicle identifier.</param>
     /// <param name="rideId">The ride that holds the vehicle.</param>

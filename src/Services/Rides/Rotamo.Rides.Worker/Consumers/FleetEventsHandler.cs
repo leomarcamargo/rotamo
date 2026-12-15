@@ -38,6 +38,11 @@ internal sealed class FleetEventsHandler(IPendingRideService pendingRideService)
                     await pendingRideService.FailAsync(messageId, failed.RideId, failed.Reason, cancellationToken);
                     break;
 
+                // The queue is bound to every Fleet event, but the saga only needs these two. The others are for
+                // other consumers, so they are acknowledged and dropped instead of parked as dead letters.
+                case var type when type == VehicleStatusChanged.Type:
+                    break;
+
                 default:
                     throw new PermanentMessageException($"The queue does not handle the event type '{message.Envelope.Type}'.");
             }

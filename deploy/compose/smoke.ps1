@@ -83,7 +83,9 @@ $projects = @(
     'src/Services/Accounts/Rotamo.Accounts.API'
     'src/Services/Files/Rotamo.Files.API'
     'src/Services/Fleet/Rotamo.Fleet.API'
+    'src/Services/Fleet/Rotamo.Fleet.Worker'
     'src/Services/Rides/Rotamo.Rides.API'
+    'src/Services/Rides/Rotamo.Rides.Worker'
     'src/Gateway/Rotamo.Gateway.API'
     'src/Web/Rotamo.Backoffice'
 )
