@@ -56,7 +56,7 @@ pwsh -File .github/licenses/update-report.ps1
 | BSD-3-Clause | 5 |
 | LicenseRef-Microsoft-Identity-Native | 1 |
 | LicenseRef-Microsoft-SqlClient-SNI | 1 |
-| MIT | 177 |
+| MIT | 178 |
 
 | Package | License |
 |---|---|
@@ -73,6 +73,7 @@ pwsh -File .github/licenses/update-report.ps1
 | Aspire.Hosting.SqlServer | MIT |
 | Aspire.Hosting.Testing | MIT |
 | Aspire.Microsoft.EntityFrameworkCore.SqlServer | MIT |
+| Aspire.RabbitMQ.Client | MIT |
 | Aspire.StackExchange.Redis | MIT |
 | AspNetCore.HealthChecks.Azure.Storage.Blobs | Apache-2.0 |
 | AspNetCore.HealthChecks.Azure.Storage.Queues | Apache-2.0 |

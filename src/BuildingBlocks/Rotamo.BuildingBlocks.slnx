@@ -15,4 +15,5 @@
     <Project Path="../../tests/BuildingBlocks/Rotamo.BuildingBlocks.Tests/Rotamo.BuildingBlocks.Tests.csproj" />
     <Project Path="../../tests/BuildingBlocks/Rotamo.Security.TestSupport/Rotamo.Security.TestSupport.csproj" />
   </Folder>
+  <Project Path="Rotamo.Infrastructure.CrossCutting.RabbitMQ/Rotamo.Infrastructure.CrossCutting.RabbitMQ.csproj" />
 </Solution>
