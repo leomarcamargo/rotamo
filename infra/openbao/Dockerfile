@@ -1,6 +1,6 @@
 # OpenBao in dev mode (in-memory, unsealed, HTTP) with a seed script. For local development only: nothing is
 # persisted, so the seed runs again on every start.
-FROM openbao/openbao:2.7.3
+FROM openbao/openbao:2.7.4
 
 # The scripts run through sh, so they need no execute bit: COPY --chmod needs BuildKit, which the Testcontainers image
 # builder does not use, and the image runs as a non-root user.
